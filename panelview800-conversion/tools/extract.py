@@ -43,7 +43,7 @@ def build(path):
         elif t == 'State' and el is not None:
             el['states'].append({'v': d.get('Value'), 'text': d.get('wTextLen0', ''), 'bg': d.get('BgColor'),
                                  'fg': d.get('FgColor'), 'font': d.get('FontColor'), 'size': d.get('FontSize0'),
-                                 'blink': d.get('Twinkles'), 'picture': d.get('Picture Name')})
+                                 'blink': d.get('Twinkles'), 'picture': d.get('Picture Name'), 'align': d.get('FontAlign')})
     import re
     for r in tagblk.split(b'\r\n'):
         if len(r) >= 300:

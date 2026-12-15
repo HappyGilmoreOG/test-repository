@@ -6,7 +6,8 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 * **Font sizes:** roughly double the original (the old panel mostly used 10-14 pt; use about 20-28 pt).
 * **Tag** column: `PV800 tag name (PLC address)`. Every tag is in `tags/PV800_External_Tags.csv`.
 * **Indicator states** are listed as `value: "text"`. The original panel was monochrome (grey shades only), so you're free to add color.
-* Objects are listed top-to-bottom, left-to-right. Empty spacer text objects from the original are left out.
+* **Mockups:** each screen starts with a drawing of the proposed 800x480 layout. The blue numbered markers match the `#` column of that screen's table. Grey dashed boxes are things to drop or that are optional, blue dashed boxes are invisible touch areas, and counters the PanelView can't combine are drawn as split fields.
+* Objects are listed top-to-bottom, left-to-right. Plain frame rectangles appear in the mockups but aren't listed, and empty spacer text objects from the original are left out.
 * Anything the PanelView can't do the same way (macros, HMI internal memory, function keys, per-button security) is flagged under **Notes** for that screen.
 
 ## Screen list
@@ -45,6 +46,8 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 ## 1. Startup
 
+![Screen 1 mockup](mockups/01_Startup.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | Goto Screen Button | 10, 0 | 780 x 472 |  | (invisible touch area) | Go to: **Main Menu**; had macro - see notes |
@@ -64,18 +67,20 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 **Function keys on the old panel:** F1 -> Recipe, F2 -> Alarm Screen, F3 -> Threading, F4 -> System Setup Menu (level 6)
 
+![Screen 2 mockup](mockups/02_Main_Menu.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | Multistate Indicator | 0, 0 | 198 x 158 | old HMI memory $2.0 -> LBLR1_ALARM_WORD (N7:33) &gt; 2 | 0: image HMI001.png |  |
 | 2 | Multistate Indicator | 202, 2 | 280 x 78 | LOW_LABEL_SUPPLY (B3:0/4) | 0: image HMI006.png |  |
-| 3 | Text | 550, 4 | 248 x 28 |  | F1-RECIPES |  |
+| 3 | Goto Screen Button (replaces F1 key) | 550, 4 | 248 x 28 |  | "RECIPES" | Go to: **Recipe** |
 | 4 | Multistate Indicator | 210, 8 | 75 x 60 | LOW_LABEL_SUPPLY (B3:0/4) | 1: flashing |  |
 | 5 | Multistate Indicator | 290, 8 | 180 x 64 | LOW_LABEL_SUPPLY (B3:0/4) | 1: "LOW LABEL<br>SUPPLY" |  |
 | 6 | Multistate Indicator | 15, 10 | 158 x 64 | old HMI memory $2.0 -> LBLR1_ALARM_WORD (N7:33) &gt; 2 | 1: "LABELER<br>FAULT" |  |
-| 7 | Text | 550, 36 | 248 x 28 |  | F2-ALARMS |  |
-| 8 | Text | 500, 68 | 298 x 28 |  | F3- WEB THREADING |  |
+| 7 | Goto Screen Button (replaces F2 key) | 550, 36 | 248 x 28 |  | "ALARMS" | Go to: **Alarm Screen** |
+| 8 | Goto Screen Button (replaces F3 key) | 500, 68 | 298 x 28 |  | "WEB THREADING" | Go to: **Threading** |
 | 9 | Multistate Indicator | 58, 82 | 75 x 60 | old HMI memory $2.0 -> LBLR1_ALARM_WORD (N7:33) &gt; 2 | 1: flashing |  |
-| 10 | Text | 500, 100 | 298 x 28 |  | F4-MAINTENANCE |  |
+| 10 | Goto Screen Button (replaces F4 key) | 500, 100 | 298 x 28 |  | "MAINTENANCE" | Go to: **System Setup Menu**; **security level 6** |
 | 11 | Multistate Indicator | 250, 140 | 300 x 312 | old HMI memory $4 -> spare N7 word set by PLC (0-3) | 0: image HMI002.png; 1: image HMI003.png; 2: image HMI004.png; 3: image HMI005.png |  |
 | 12 | Goto Screen Button | 250, 140 | 300 x 312 |  | (invisible touch area) | Go to: **Labeler Settings**; **security level 5** |
 | 13 | Goto Screen Button | 0, 180 | 230 x 78 |  | "COUNTDOWN<br>COUNTER" | Go to: **Countdown Counter** |
@@ -108,6 +113,8 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 ## 3. Alarm Screen
 
+![Screen 3 mockup](mockups/03_Alarm_Screen.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | Alarm Table (active alarms) | 0, 0 | 800 x 310 |  |  |  |
@@ -127,6 +134,8 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 ## 4. Alarm History
 
+![Screen 4 mockup](mockups/04_Alarm_History.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | Alarm Table (history) | 2, 0 | 798 x 400 |  |  |  |
@@ -143,19 +152,20 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 ## 5. Recipe
 
+![Screen 5 mockup](mockups/05_Recipe.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | Text | 0, 0 | 508 x 46 |  | RECIPE CONTROL |  |
-| 2 | Rectangle | 0, 56 | 390 x 168 |  |  |  |
-| 3 | + button (no PV800 equivalent - see notes) | 422, 56 | 128 x 70 | old HMI memory $509 -> RECIPE_NUMBER (N7:55) | "+" | + by 1, limit 20; had macro - see notes |
-| 4 | Text | 30, 64 | 330 x 64 |  | RECIPE NUMBER |  |
-| 5 | Numeric Entry (keypad) | 30, 136 | 330 x 72 | old HMI memory $509 -> RECIPE_NUMBER (N7:55) |  | format `##`; Min 1 / Max 20; had macro - see notes |
-| 6 | - button (no PV800 equivalent - see notes) | 422, 146 | 128 x 70 | old HMI memory $509 -> RECIPE_NUMBER (N7:55) | "-" | - by 1, limit 1; had macro - see notes |
-| 7 | (see notes) | 0, 224 | 798 x 80 | old HMI memory *$510 -> recipe names on RECIPE_NUMBER (N7:55) |  |  |
-| 8 | Goto Screen Button | 552, 312 | 248 x 78 |  | "RECIPE<br>NAME EDIT" | Go to: **Recipe Name Edit**; **security level 6** |
-| 9 | Momentary Push Button | 0, 336 | 210 x 144 | old HMI memory $1.0 -> RECIPE_LOAD_REQ (B3:0/6) | "LOAD<br>RECIPE" (pressed: "LOADING<br>RECIPE") | 1 while pressed, 0 on release; had macro - see notes |
-| 10 | Momentary Push Button | 258, 336 | 210 x 144 | old HMI memory $1.1 -> RECIPE_SAVE_REQ (B3:0/7) | "SAVE<br>RECIPE" (pressed: "SAVING<br>RECIPE") | 1 while pressed, 0 on release; **security level 6**; had macro - see notes |
-| 11 | Goto Screen Button | 550, 400 | 248 x 78 |  | "MAIN<br>MENU" | Go to: **Main Menu** |
+| 2 | + button (no PV800 equivalent - see notes) | 422, 56 | 128 x 70 | old HMI memory $509 -> RECIPE_NUMBER (N7:55) | "+" | + by 1, limit 20; had macro - see notes |
+| 3 | Text | 30, 64 | 330 x 64 |  | RECIPE NUMBER |  |
+| 4 | Numeric Entry (keypad) | 30, 136 | 330 x 72 | old HMI memory $509 -> RECIPE_NUMBER (N7:55) |  | format `##`; Min 1 / Max 20; had macro - see notes |
+| 5 | - button (no PV800 equivalent - see notes) | 422, 146 | 128 x 70 | old HMI memory $509 -> RECIPE_NUMBER (N7:55) | "-" | - by 1, limit 1; had macro - see notes |
+| 6 | (see notes) | 0, 224 | 798 x 80 | old HMI memory *$510 -> recipe names on RECIPE_NUMBER (N7:55) |  |  |
+| 7 | Goto Screen Button | 552, 312 | 248 x 78 |  | "RECIPE<br>NAME EDIT" | Go to: **Recipe Name Edit**; **security level 6** |
+| 8 | Momentary Push Button | 0, 336 | 210 x 144 | old HMI memory $1.0 -> RECIPE_LOAD_REQ (B3:0/6) | "LOAD<br>RECIPE" (pressed: "LOADING<br>RECIPE") | 1 while pressed, 0 on release; had macro - see notes |
+| 9 | Momentary Push Button | 258, 336 | 210 x 144 | old HMI memory $1.1 -> RECIPE_SAVE_REQ (B3:0/7) | "SAVE<br>RECIPE" (pressed: "SAVING<br>RECIPE") | 1 while pressed, 0 on release; **security level 6**; had macro - see notes |
+| 10 | Goto Screen Button | 550, 400 | 248 x 78 |  | "MAIN<br>MENU" | Go to: **Main Menu** |
 
 **Notes**
 
@@ -172,6 +182,8 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 ---
 
 ## 6. System Setup Menu
+
+![Screen 6 mockup](mockups/06_System_Setup_Menu.png)
 
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
@@ -193,25 +205,26 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 **Function keys on the old panel:** F1 -> Jog Screen, F2 -> Input Display
 
+![Screen 7 mockup](mockups/07_Tech_Menu.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | Text | 0, 0 | 195 x 32 |  | USER LEVEL |  |
 | 2 | Text | 260, 0 | 310 x 60 |  | DISPENSE COUNTER<br>(LIFETIME) |  |
-| 3 | Text | 605, 8 | 192 x 56 |  | F1-<br>JOG SETUP |  |
+| 3 | Goto Screen Button (replaces F1 key) | 605, 8 | 192 x 56 |  | "JOG SETUP" | Go to: **Jog Screen** |
 | 4 | Numeric Display | 40, 34 | 108 x 60 | USER_LEVEL (N7:229) |  | 1 digits |
 | 5 | Numeric Display | 295, 58 | 240 x 50 | old HMI memory $40 -> LIFETIME_MILLIONS / _THOUSANDS / _UNITS (N7:120-122) |  | 10 digits |
-| 6 | Text | 605, 100 | 192 x 56 |  | F2-<br>I/O DISPLAY |  |
+| 6 | Goto Screen Button (replaces F2 key) | 605, 100 | 192 x 56 |  | "I/O DISPLAY" | Go to: **Input Display** |
 | 7 | Login Button | 0, 102 | 215 x 96 |  | "ENTER<br> PASSWORD" |  |
 | 8 | Maintained Push Button | 388, 130 | 200 x 98 | FLOW_CONTROL_DISABLE (B3:2/8) | 0: "FLOW<br>CONTROL<br>ENABLED"; 1: "FLOW<br>CONTROL<br>DISABLED" | toggles 0/1 |
 | 9 | (see notes - users are set up in CCW) | 0, 198 | 215 x 98 |  | "EDIT<br>PASSWORD<br>TABLE" |  |
 | 10 | Text | 388, 248 | 198 x 72 |  | STEPPER<br>RESOLUTION |  |
 | 11 | Text | 622, 248 | 175 x 48 |  | HEAD<br>DIRECTION |  |
 | 12 | Maintained Push Button | 620, 298 | 180 x 80 | HEAD_LEFT_HAND (B3:6/4) | 0: "RIGHT<br>HAND"; 1: "LEFT<br>HAND" | toggles 0/1 |
-| 13 | Rectangle | 0, 320 | 340 x 160 |  |  |  |
-| 14 | Multistate Push Button | 388, 328 | 200 x 104 | STEPPER_RESOLUTION (N7:29) | 0: "1600<br>PULSES<br>/ REV"; 1: "2000<br>PULSES<br>/ REV"; 2: "3200<br>PULSES<br>/ REV" |  |
-| 15 | Text | 12, 330 | 310 x 64 |  | BROKEN WEB SETUP<br>(MISSING LABELS) |  |
-| 16 | Numeric Entry (keypad) | 20, 398 | 285 x 72 | BROKEN_WEB_MISSING_LABELS (N7:30) |  | format `####`; Min 0 / Max 9999 |
-| 17 | Goto Screen Button | 625, 402 | 175 x 78 |  | "SYSTEM<br>SETUP" | Go to: **System Setup Menu** |
+| 13 | Multistate Push Button | 388, 328 | 200 x 104 | STEPPER_RESOLUTION (N7:29) | 0: "1600<br>PULSES<br>/ REV"; 1: "2000<br>PULSES<br>/ REV"; 2: "3200<br>PULSES<br>/ REV" |  |
+| 14 | Text | 12, 330 | 310 x 64 |  | BROKEN WEB SETUP<br>(MISSING LABELS) |  |
+| 15 | Numeric Entry (keypad) | 20, 398 | 285 x 72 | BROKEN_WEB_MISSING_LABELS (N7:30) |  | format `####`; Min 0 / Max 9999 |
+| 16 | Goto Screen Button | 625, 402 | 175 x 78 |  | "SYSTEM<br>SETUP" | Go to: **System Setup Menu** |
 
 **Notes**
 
@@ -225,22 +238,20 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 ## 8. Labeler Settings
 
+![Screen 8 mockup](mockups/08_Labeler_Settings.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | Text | 0, 0 | 508 x 46 |  | LABELER SETUP |  |
-| 2 | Rectangle | 0, 56 | 390 x 168 |  |  |  |
-| 3 | Rectangle | 410, 56 | 390 x 168 |  |  |  |
-| 4 | Text | 30, 64 | 330 x 64 |  | LABELER SPEED<br>(INCHES / MINUTE) |  |
-| 5 | Text | 440, 64 | 330 x 64 |  | LABEL FLAG<br>(INCHES) |  |
-| 6 | Numeric Entry (keypad) | 30, 136 | 330 x 72 | LBLR1_SPEED (N7:0) |  | format `####`; Min 100 / Max 2400 |
-| 7 | Numeric Entry (keypad) | 440, 136 | 330 x 72 | LBLR1_FLAG (N7:1) |  | format `#.###`; 3 decimal places (tag holds value x1000); Min 0.095 / Max 9.999 (raw 95-9999) |
-| 8 | Rectangle | 0, 224 | 390 x 168 |  |  |  |
-| 9 | Rectangle | 410, 224 | 390 x 168 |  |  |  |
-| 10 | Text | 30, 232 | 330 x 64 |  | LABEL DELAY<br>(SECONDS) |  |
-| 11 | Text | 440, 232 | 330 x 64 |  | LABEL PITCH<br>(INCHES) |  |
-| 12 | Numeric Entry (keypad) | 30, 304 | 330 x 72 | LBLR1_DELAY (N7:2) |  | format `#.###`; 3 decimal places (tag holds value x1000); Min 0 / Max 9.999 (raw 0-9999) |
-| 13 | Numeric Entry (keypad) | 440, 304 | 330 x 72 | LBLR1_PITCH (N7:3) |  | format `##.###`; 3 decimal places (tag holds value x1000); Min 0.375 / Max 25 (raw 375-25000) |
-| 14 | Goto Screen Button | 625, 402 | 175 x 78 |  | "MAIN<br>MENU" | Go to: **Main Menu** |
+| 2 | Text | 30, 64 | 330 x 64 |  | LABELER SPEED<br>(INCHES / MINUTE) |  |
+| 3 | Text | 440, 64 | 330 x 64 |  | LABEL FLAG<br>(INCHES) |  |
+| 4 | Numeric Entry (keypad) | 30, 136 | 330 x 72 | LBLR1_SPEED (N7:0) |  | format `####`; Min 100 / Max 2400 |
+| 5 | Numeric Entry (keypad) | 440, 136 | 330 x 72 | LBLR1_FLAG (N7:1) |  | format `#.###`; 3 decimal places (tag holds value x1000); Min 0.095 / Max 9.999 (raw 95-9999) |
+| 6 | Text | 30, 232 | 330 x 64 |  | LABEL DELAY<br>(SECONDS) |  |
+| 7 | Text | 440, 232 | 330 x 64 |  | LABEL PITCH<br>(INCHES) |  |
+| 8 | Numeric Entry (keypad) | 30, 304 | 330 x 72 | LBLR1_DELAY (N7:2) |  | format `#.###`; 3 decimal places (tag holds value x1000); Min 0 / Max 9.999 (raw 0-9999) |
+| 9 | Numeric Entry (keypad) | 440, 304 | 330 x 72 | LBLR1_PITCH (N7:3) |  | format `##.###`; 3 decimal places (tag holds value x1000); Min 0.375 / Max 25 (raw 375-25000) |
+| 10 | Goto Screen Button | 625, 402 | 175 x 78 |  | "MAIN<br>MENU" | Go to: **Main Menu** |
 
 **Notes**
 
@@ -251,16 +262,16 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 ## 9. Labeler Motion
 
+![Screen 9 mockup](mockups/09_Labeler_Motion.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | Text | 0, 0 | 790 x 46 |  | LABELER MOTION SETTINGS |  |
-| 2 | Rectangle | 0, 56 | 390 x 168 |  |  |  |
-| 3 | Rectangle | 410, 56 | 390 x 168 |  |  |  |
-| 4 | Text | 30, 64 | 330 x 64 |  | LABEL ACCEL<br>(INCHES) |  |
-| 5 | Text | 440, 64 | 330 x 64 |  | LABEL DECEL<br>(INCHES) |  |
-| 6 | Numeric Entry (keypad) | 30, 136 | 330 x 72 | LBLR1_ACCEL (N7:4) |  | format `#.###`; 3 decimal places (tag holds value x1000); Min 0.063 / Max 9.999 (raw 63-9999); **security level 6** |
-| 7 | Numeric Entry (keypad) | 440, 136 | 330 x 72 | LBLR1_DECEL (N7:5) |  | format `#.###`; 3 decimal places (tag holds value x1000); Min 0.063 / Max 9.999 (raw 63-9999); **security level 6** |
-| 8 | Goto Screen Button | 625, 402 | 175 x 78 |  | "SYSTEM<br>SETUP" | Go to: **System Setup Menu** |
+| 2 | Text | 30, 64 | 330 x 64 |  | LABEL ACCEL<br>(INCHES) |  |
+| 3 | Text | 440, 64 | 330 x 64 |  | LABEL DECEL<br>(INCHES) |  |
+| 4 | Numeric Entry (keypad) | 30, 136 | 330 x 72 | LBLR1_ACCEL (N7:4) |  | format `#.###`; 3 decimal places (tag holds value x1000); Min 0.063 / Max 9.999 (raw 63-9999); **security level 6** |
+| 5 | Numeric Entry (keypad) | 440, 136 | 330 x 72 | LBLR1_DECEL (N7:5) |  | format `#.###`; 3 decimal places (tag holds value x1000); Min 0.063 / Max 9.999 (raw 63-9999); **security level 6** |
+| 6 | Goto Screen Button | 625, 402 | 175 x 78 |  | "SYSTEM<br>SETUP" | Go to: **System Setup Menu** |
 
 **Notes**
 
@@ -270,6 +281,8 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 ---
 
 ## 10. Maintenance Counter
+
+![Screen 10 mockup](mockups/10_Maintenance_Counter.png)
 
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
@@ -293,6 +306,8 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 ## 11. Countdown Counter
 
+![Screen 11 mockup](mockups/11_Countdown_Counter.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | Text | 0, 0 | 790 x 46 |  | COUNTDOWN COUNTER |  |
@@ -315,12 +330,14 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 **Function keys on the old panel:** F4 -> Main Menu
 
+![Screen 12 mockup](mockups/12_Threading.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | Multistate Indicator | 5, 4 | 425 x 468 | HEAD_LEFT_HAND (B3:6/4) | 0: image HMI007.png; 1: image HMI008.png |  |
 | 2 | Multistate Indicator | 468, 4 | 325 x 164 | HEAD_LEFT_HAND (B3:6/4) | 0: image HMI009.png; 1: image HMI010.png |  |
 | 3 | Text | 468, 174 | 325 x 40 |  | PEEL EDGE DETAIL |  |
-| 4 | Text | 635, 440 | 165 x 40 |  | F4-RETURN |  |
+| 4 | Goto Screen Button (replaces F4 key) | 635, 440 | 165 x 40 |  | "RETURN" | Go to: **Main Menu** |
 
 **Notes**
 
@@ -333,22 +350,21 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 **Function keys on the old panel:** F4 -> Tech Menu
 
+![Screen 13 mockup](mockups/13_Jog_Screen.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | Text | 0, 0 | 392 x 46 |  | JOG SETUP |  |
-| 2 | Rectangle | 0, 56 | 390 x 168 |  |  |  |
-| 3 | Rectangle | 408, 56 | 390 x 168 |  |  |  |
-| 4 | Text | 30, 64 | 330 x 64 |  | LABELER SPEED<br>(INCHES / MINUTE) |  |
-| 5 | Text | 422, 64 | 358 x 64 |  | PULL ROLL<br>SPEED TESTING |  |
-| 6 | Numeric Entry (keypad) | 30, 136 | 330 x 72 | LBLR1_SPEED (N7:0) |  | format `####`; Min 100 / Max 2400 |
-| 7 | Momentary Push Button | 422, 136 | 175 x 80 | PULL_ROLL_TEST_START (B3:4/0) | "START" | 1 while pressed, 0 on release |
-| 8 | Momentary Push Button | 610, 136 | 175 x 80 | PULL_ROLL_TEST_STOP (B3:4/1) | "STOP" | 1 while pressed, 0 on release |
-| 9 | Rectangle | 0, 268 | 390 x 208 |  |  |  |
-| 10 | Text | 30, 276 | 330 x 98 |  | MANUAL LABEL<br>DISPENSE SPEED<br>(INCHES / MINUTE) |  |
-| 11 | Momentary Push Button | 415, 280 | 175 x 80 | LBLR1_JOG (B3:4/4) | "DISPENSE<br>LABEL" | 1 while pressed, 0 on release |
-| 12 | Momentary Push Button | 615, 280 | 175 x 80 | RESET_FAULTS (B3:4/7) | "RESET<br>FAULTS" | 1 while pressed, 0 on release; had macro - see notes |
-| 13 | Numeric Entry (keypad) | 30, 384 | 330 x 72 | MANUAL_DISPENSE_SPEED (N7:40) |  | format `####`; Min 100 / Max 2400 |
-| 14 | Text | 635, 440 | 165 x 40 |  | F4-RETURN |  |
+| 2 | Text | 30, 64 | 330 x 64 |  | LABELER SPEED<br>(INCHES / MINUTE) |  |
+| 3 | Text | 422, 64 | 358 x 64 |  | PULL ROLL<br>SPEED TESTING |  |
+| 4 | Numeric Entry (keypad) | 30, 136 | 330 x 72 | LBLR1_SPEED (N7:0) |  | format `####`; Min 100 / Max 2400 |
+| 5 | Momentary Push Button | 422, 136 | 175 x 80 | PULL_ROLL_TEST_START (B3:4/0) | "START" | 1 while pressed, 0 on release |
+| 6 | Momentary Push Button | 610, 136 | 175 x 80 | PULL_ROLL_TEST_STOP (B3:4/1) | "STOP" | 1 while pressed, 0 on release |
+| 7 | Text | 30, 276 | 330 x 98 |  | MANUAL LABEL<br>DISPENSE SPEED<br>(INCHES / MINUTE) |  |
+| 8 | Momentary Push Button | 415, 280 | 175 x 80 | LBLR1_JOG (B3:4/4) | "DISPENSE<br>LABEL" | 1 while pressed, 0 on release |
+| 9 | Momentary Push Button | 615, 280 | 175 x 80 | RESET_FAULTS (B3:4/7) | "RESET<br>FAULTS" | 1 while pressed, 0 on release; had macro - see notes |
+| 10 | Numeric Entry (keypad) | 30, 384 | 330 x 72 | MANUAL_DISPENSE_SPEED (N7:40) |  | format `####`; Min 100 / Max 2400 |
+| 11 | Goto Screen Button (replaces F4 key) | 635, 440 | 165 x 40 |  | "RETURN" | Go to: **Tech Menu** |
 
 **Notes**
 
@@ -360,16 +376,17 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 ## 14. Recipe Name Edit
 
+![Screen 14 mockup](mockups/14_Recipe_Name_Edit.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | (see notes) | 0, 2 | 800 x 160 | old HMI memory $920 (drop - recipe name edit) |  |  |
-| 2 | Rectangle | 0, 180 | 390 x 168 |  |  |  |
-| 3 | + button (no PV800 equivalent - see notes) | 402, 184 | 128 x 70 | old HMI memory $509 -> RECIPE_NUMBER (N7:55) | "+" | + by 1, limit 20; had macro - see notes |
-| 4 | Text | 30, 188 | 330 x 64 |  | RECIPE NUMBER<br>SELECTOR |  |
-| 5 | Numeric Entry (keypad) | 30, 260 | 330 x 72 | old HMI memory $509 -> RECIPE_NUMBER (N7:55) |  | format `##`; Min 1 / Max 20; had macro - see notes |
-| 6 | - button (no PV800 equivalent - see notes) | 402, 274 | 128 x 70 | old HMI memory $509 -> RECIPE_NUMBER (N7:55) | "-" | - by 1, limit 1; had macro - see notes |
-| 7 | Momentary Push Button | 0, 376 | 318 x 104 | old HMI memory $511.1 (drop - recipe name edit) | "ASSIGN NAME<br>TO SELECTED<br>RECIPE" | 1 while pressed, 0 on release; had macro - see notes |
-| 8 | Goto Screen Button | 625, 402 | 175 x 78 |  | "RECIPE<br>SCREEN" | Go to: **Recipe** |
+| 2 | + button (no PV800 equivalent - see notes) | 402, 184 | 128 x 70 | old HMI memory $509 -> RECIPE_NUMBER (N7:55) | "+" | + by 1, limit 20; had macro - see notes |
+| 3 | Text | 30, 188 | 330 x 64 |  | RECIPE NUMBER<br>SELECTOR |  |
+| 4 | Numeric Entry (keypad) | 30, 260 | 330 x 72 | old HMI memory $509 -> RECIPE_NUMBER (N7:55) |  | format `##`; Min 1 / Max 20; had macro - see notes |
+| 5 | - button (no PV800 equivalent - see notes) | 402, 274 | 128 x 70 | old HMI memory $509 -> RECIPE_NUMBER (N7:55) | "-" | - by 1, limit 1; had macro - see notes |
+| 6 | Momentary Push Button | 0, 376 | 318 x 104 | old HMI memory $511.1 (drop - recipe name edit) | "ASSIGN NAME<br>TO SELECTED<br>RECIPE" | 1 while pressed, 0 on release; had macro - see notes |
+| 7 | Goto Screen Button | 625, 402 | 175 x 78 |  | "RECIPE<br>SCREEN" | Go to: **Recipe** |
 
 **Notes**
 
@@ -379,53 +396,41 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 ## 15. Input Display
 
+![Screen 15 mockup](mockups/15_Input_Display.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
-| 1 | Rectangle | 0, 0 | 290 x 56 |  |  |  |
-| 2 | Rectangle | 422, 0 | 290 x 56 |  |  |  |
-| 3 | Multistate Indicator | 290, 2 | 85 x 52 | IN_00_PULSE_TRAIN (I:0/0) | 0: "OFF"; 1: "ON" |  |
-| 4 | Multistate Indicator | 712, 2 | 85 x 52 | IN_07_MCR_SIGNAL (I:0/7) | 0: "OFF"; 1: "ON" |  |
-| 5 | Text | 12, 4 | 270 x 48 |  | PULSE TRAIN |  |
-| 6 | Text | 435, 4 | 270 x 48 |  | MCR SIGNAL |  |
-| 7 | Rectangle | 0, 52 | 290 x 56 |  |  |  |
-| 8 | Rectangle | 422, 52 | 290 x 56 |  |  |  |
-| 9 | Multistate Indicator | 290, 54 | 85 x 52 | IN_01_LABEL_DETECT (I:0/1) | 0: "OFF"; 1: "ON" |  |
-| 10 | Multistate Indicator | 712, 54 | 85 x 52 | IN_08_EXTERNAL_RUN (I:0/8) | 0: "OFF"; 1: "ON" |  |
-| 11 | Text | 12, 56 | 270 x 48 |  | LABEL DETECT |  |
-| 12 | Text | 435, 56 | 270 x 48 |  | EXTERNAL RUN |  |
-| 13 | Rectangle | 0, 104 | 290 x 56 |  |  |  |
-| 14 | Rectangle | 422, 104 | 290 x 56 |  |  |  |
-| 15 | Multistate Indicator | 290, 106 | 85 x 52 | IN_02_PRODUCT_DETECT (I:0/2) | 0: "OFF"; 1: "ON" |  |
-| 16 | Multistate Indicator | 712, 106 | 85 x 52 | IN_09_INPUT_9 (I:0/9) | 0: "OFF"; 1: "ON" |  |
-| 17 | Text | 12, 108 | 270 x 48 |  | PRODUCT DETECT |  |
-| 18 | Text | 435, 108 | 270 x 48 |  | INPUT 9 |  |
-| 19 | Rectangle | 0, 156 | 290 x 56 |  |  |  |
-| 20 | Rectangle | 422, 156 | 290 x 56 |  |  |  |
-| 21 | Multistate Indicator | 290, 158 | 85 x 52 | IN_03_INPUT_3 (I:0/3) | 0: "OFF"; 1: "ON" |  |
-| 22 | Multistate Indicator | 712, 158 | 85 x 52 | IN_10_INPUT_10 (I:0/10) | 0: "OFF"; 1: "ON" |  |
-| 23 | Text | 12, 160 | 270 x 48 |  | INPUT 3 |  |
-| 24 | Text | 435, 160 | 270 x 48 |  | INPUT 10 |  |
-| 25 | Rectangle | 0, 208 | 290 x 56 |  |  |  |
-| 26 | Rectangle | 422, 208 | 290 x 56 |  |  |  |
-| 27 | Multistate Indicator | 290, 210 | 85 x 52 | IN_04_PULL_ROLL_JAM (I:0/4) | 0: "OFF"; 1: "ON" |  |
-| 28 | Multistate Indicator | 712, 210 | 85 x 52 | IN_11_INPUT_11 (I:0/11) | 0: "OFF"; 1: "ON" |  |
-| 29 | Text | 12, 212 | 270 x 48 |  | PULL ROLL JAM |  |
-| 30 | Text | 435, 212 | 270 x 48 |  | INPUT 11 |  |
-| 31 | Rectangle | 0, 260 | 290 x 56 |  |  |  |
-| 32 | Rectangle | 422, 260 | 290 x 56 |  |  |  |
-| 33 | Multistate Indicator | 290, 262 | 85 x 52 | IN_05_PULL_ROLL_GUARD (I:0/5) | 0: "OFF"; 1: "ON" |  |
-| 34 | Multistate Indicator | 712, 262 | 85 x 52 | IN_12_INPUT_12 (I:0/12) | 0: "OFF"; 1: "ON" |  |
-| 35 | Text | 12, 264 | 270 x 48 |  | PULL ROLL GUARD |  |
-| 36 | Text | 435, 264 | 270 x 48 |  | INPUT 12 |  |
-| 37 | Rectangle | 0, 312 | 290 x 56 |  |  |  |
-| 38 | Rectangle | 422, 312 | 290 x 56 |  |  |  |
-| 39 | Multistate Indicator | 290, 314 | 85 x 52 | IN_06_LOW_LEVEL (I:0/6) | 0: "OFF"; 1: "ON" |  |
-| 40 | Multistate Indicator | 712, 314 | 85 x 52 | IN_13_INPUT_13 (I:0/13) | 0: "OFF"; 1: "ON" |  |
-| 41 | Text | 12, 316 | 270 x 48 |  | LOW LEVEL |  |
-| 42 | Text | 435, 316 | 270 x 48 |  | INPUT 13 |  |
-| 43 | Goto Screen Button | 432, 402 | 175 x 78 |  | "OUTPUT<br>DISPLAY" | Go to: **Output Display** |
-| 44 | Goto Screen Button | 625, 402 | 175 x 78 |  | "TECH<br>MENU" | Go to: **Tech Menu** |
-| 45 | Text | 0, 434 | 392 x 46 |  | PLC INPUTS |  |
+| 1 | Multistate Indicator | 290, 2 | 85 x 52 | IN_00_PULSE_TRAIN (I:0/0) | 0: "OFF"; 1: "ON" |  |
+| 2 | Multistate Indicator | 712, 2 | 85 x 52 | IN_07_MCR_SIGNAL (I:0/7) | 0: "OFF"; 1: "ON" |  |
+| 3 | Text | 12, 4 | 270 x 48 |  | PULSE TRAIN |  |
+| 4 | Text | 435, 4 | 270 x 48 |  | MCR SIGNAL |  |
+| 5 | Multistate Indicator | 290, 54 | 85 x 52 | IN_01_LABEL_DETECT (I:0/1) | 0: "OFF"; 1: "ON" |  |
+| 6 | Multistate Indicator | 712, 54 | 85 x 52 | IN_08_EXTERNAL_RUN (I:0/8) | 0: "OFF"; 1: "ON" |  |
+| 7 | Text | 12, 56 | 270 x 48 |  | LABEL DETECT |  |
+| 8 | Text | 435, 56 | 270 x 48 |  | EXTERNAL RUN |  |
+| 9 | Multistate Indicator | 290, 106 | 85 x 52 | IN_02_PRODUCT_DETECT (I:0/2) | 0: "OFF"; 1: "ON" |  |
+| 10 | Multistate Indicator | 712, 106 | 85 x 52 | IN_09_INPUT_9 (I:0/9) | 0: "OFF"; 1: "ON" |  |
+| 11 | Text | 12, 108 | 270 x 48 |  | PRODUCT DETECT |  |
+| 12 | Text | 435, 108 | 270 x 48 |  | INPUT 9 |  |
+| 13 | Multistate Indicator | 290, 158 | 85 x 52 | IN_03_INPUT_3 (I:0/3) | 0: "OFF"; 1: "ON" |  |
+| 14 | Multistate Indicator | 712, 158 | 85 x 52 | IN_10_INPUT_10 (I:0/10) | 0: "OFF"; 1: "ON" |  |
+| 15 | Text | 12, 160 | 270 x 48 |  | INPUT 3 |  |
+| 16 | Text | 435, 160 | 270 x 48 |  | INPUT 10 |  |
+| 17 | Multistate Indicator | 290, 210 | 85 x 52 | IN_04_PULL_ROLL_JAM (I:0/4) | 0: "OFF"; 1: "ON" |  |
+| 18 | Multistate Indicator | 712, 210 | 85 x 52 | IN_11_INPUT_11 (I:0/11) | 0: "OFF"; 1: "ON" |  |
+| 19 | Text | 12, 212 | 270 x 48 |  | PULL ROLL JAM |  |
+| 20 | Text | 435, 212 | 270 x 48 |  | INPUT 11 |  |
+| 21 | Multistate Indicator | 290, 262 | 85 x 52 | IN_05_PULL_ROLL_GUARD (I:0/5) | 0: "OFF"; 1: "ON" |  |
+| 22 | Multistate Indicator | 712, 262 | 85 x 52 | IN_12_INPUT_12 (I:0/12) | 0: "OFF"; 1: "ON" |  |
+| 23 | Text | 12, 264 | 270 x 48 |  | PULL ROLL GUARD |  |
+| 24 | Text | 435, 264 | 270 x 48 |  | INPUT 12 |  |
+| 25 | Multistate Indicator | 290, 314 | 85 x 52 | IN_06_LOW_LEVEL (I:0/6) | 0: "OFF"; 1: "ON" |  |
+| 26 | Multistate Indicator | 712, 314 | 85 x 52 | IN_13_INPUT_13 (I:0/13) | 0: "OFF"; 1: "ON" |  |
+| 27 | Text | 12, 316 | 270 x 48 |  | LOW LEVEL |  |
+| 28 | Text | 435, 316 | 270 x 48 |  | INPUT 13 |  |
+| 29 | Goto Screen Button | 432, 402 | 175 x 78 |  | "OUTPUT<br>DISPLAY" | Go to: **Output Display** |
+| 30 | Goto Screen Button | 625, 402 | 175 x 78 |  | "TECH<br>MENU" | Go to: **Tech Menu** |
+| 31 | Text | 0, 434 | 392 x 46 |  | PLC INPUTS |  |
 
 **Notes**
 
@@ -436,41 +441,33 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 ## 16. Output Display
 
+![Screen 16 mockup](mockups/16_Output_Display.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
-| 1 | Rectangle | 0, 0 | 290 x 56 |  |  |  |
-| 2 | Rectangle | 422, 0 | 290 x 56 |  |  |  |
-| 3 | Multistate Indicator | 290, 2 | 85 x 52 | OUT_00_ACCY_MOTOR (O:0/0) | 0: "OFF"; 1: "ON" |  |
-| 4 | Multistate Indicator | 712, 2 | 85 x 52 | OUT_05_OUTPUT_5 (O:0/5) | 0: "OFF"; 1: "ON" |  |
-| 5 | Text | 12, 4 | 270 x 48 |  | ACCY. MOTOR |  |
-| 6 | Text | 435, 4 | 270 x 48 |  | OUTPUT 5 |  |
-| 7 | Rectangle | 0, 52 | 290 x 56 |  |  |  |
-| 8 | Rectangle | 422, 52 | 290 x 56 |  |  |  |
-| 9 | Multistate Indicator | 290, 54 | 85 x 52 | OUT_01_OUTPUT_1 (O:0/1) | 0: "OFF"; 1: "ON" |  |
-| 10 | Multistate Indicator | 712, 54 | 85 x 52 | OUT_06_HEAD_DIRECTION (O:0/6) | 0: "OFF"; 1: "ON" |  |
-| 11 | Text | 12, 56 | 270 x 48 |  | OUTPUT 1 |  |
-| 12 | Text | 435, 56 | 270 x 48 |  | HEAD DIRECTION |  |
-| 13 | Rectangle | 0, 104 | 290 x 56 |  |  |  |
-| 14 | Rectangle | 422, 104 | 290 x 56 |  |  |  |
-| 15 | Multistate Indicator | 290, 106 | 85 x 52 | OUT_02_PULSE_TRAIN_OUT (O:0/2) | 0: "OFF"; 1: "ON" |  |
-| 16 | Multistate Indicator | 712, 106 | 85 x 52 | OUT_07_OUTPUT_7 (O:0/7) | 0: "OFF"; 1: "ON" |  |
-| 17 | Text | 12, 108 | 270 x 48 |  | PULSE TRAIN OUT |  |
-| 18 | Text | 435, 108 | 270 x 48 |  | OUTPUT 7 |  |
-| 19 | Rectangle | 0, 156 | 290 x 56 |  |  |  |
-| 20 | Rectangle | 422, 156 | 290 x 56 |  |  |  |
-| 21 | Multistate Indicator | 290, 158 | 85 x 52 | OUT_03_OUTPUT_3 (O:0/3) | 0: "OFF"; 1: "ON" |  |
-| 22 | Multistate Indicator | 712, 158 | 85 x 52 | OUT_08_OUTPUT_8 (O:0/8) | 0: "OFF"; 1: "ON" |  |
-| 23 | Text | 12, 160 | 270 x 48 |  | OUTPUT 3 |  |
-| 24 | Text | 435, 160 | 270 x 48 |  | OUTPUT 8 |  |
-| 25 | Rectangle | 0, 208 | 290 x 56 |  |  |  |
-| 26 | Rectangle | 422, 208 | 290 x 56 |  |  |  |
-| 27 | Multistate Indicator | 290, 210 | 85 x 52 | OUT_04_OUTPUT_4 (O:0/4) | 0: "OFF"; 1: "ON" |  |
-| 28 | Multistate Indicator | 712, 210 | 85 x 52 | OUT_09_OUTPUT_9 (O:0/9) | 0: "OFF"; 1: "ON" |  |
-| 29 | Text | 12, 212 | 270 x 48 |  | OUTPUT 4 |  |
-| 30 | Text | 435, 212 | 270 x 48 |  | OUTPUT 9 |  |
-| 31 | Goto Screen Button | 432, 402 | 175 x 78 |  | "INPUT<br>DISPLAY" | Go to: **Input Display** |
-| 32 | Goto Screen Button | 625, 402 | 175 x 78 |  | "TECH<br>MENU" | Go to: **Tech Menu** |
-| 33 | Text | 0, 434 | 392 x 46 |  | PLC OUTPUTS |  |
+| 1 | Multistate Indicator | 290, 2 | 85 x 52 | OUT_00_ACCY_MOTOR (O:0/0) | 0: "OFF"; 1: "ON" |  |
+| 2 | Multistate Indicator | 712, 2 | 85 x 52 | OUT_05_OUTPUT_5 (O:0/5) | 0: "OFF"; 1: "ON" |  |
+| 3 | Text | 12, 4 | 270 x 48 |  | ACCY. MOTOR |  |
+| 4 | Text | 435, 4 | 270 x 48 |  | OUTPUT 5 |  |
+| 5 | Multistate Indicator | 290, 54 | 85 x 52 | OUT_01_OUTPUT_1 (O:0/1) | 0: "OFF"; 1: "ON" |  |
+| 6 | Multistate Indicator | 712, 54 | 85 x 52 | OUT_06_HEAD_DIRECTION (O:0/6) | 0: "OFF"; 1: "ON" |  |
+| 7 | Text | 12, 56 | 270 x 48 |  | OUTPUT 1 |  |
+| 8 | Text | 435, 56 | 270 x 48 |  | HEAD DIRECTION |  |
+| 9 | Multistate Indicator | 290, 106 | 85 x 52 | OUT_02_PULSE_TRAIN_OUT (O:0/2) | 0: "OFF"; 1: "ON" |  |
+| 10 | Multistate Indicator | 712, 106 | 85 x 52 | OUT_07_OUTPUT_7 (O:0/7) | 0: "OFF"; 1: "ON" |  |
+| 11 | Text | 12, 108 | 270 x 48 |  | PULSE TRAIN OUT |  |
+| 12 | Text | 435, 108 | 270 x 48 |  | OUTPUT 7 |  |
+| 13 | Multistate Indicator | 290, 158 | 85 x 52 | OUT_03_OUTPUT_3 (O:0/3) | 0: "OFF"; 1: "ON" |  |
+| 14 | Multistate Indicator | 712, 158 | 85 x 52 | OUT_08_OUTPUT_8 (O:0/8) | 0: "OFF"; 1: "ON" |  |
+| 15 | Text | 12, 160 | 270 x 48 |  | OUTPUT 3 |  |
+| 16 | Text | 435, 160 | 270 x 48 |  | OUTPUT 8 |  |
+| 17 | Multistate Indicator | 290, 210 | 85 x 52 | OUT_04_OUTPUT_4 (O:0/4) | 0: "OFF"; 1: "ON" |  |
+| 18 | Multistate Indicator | 712, 210 | 85 x 52 | OUT_09_OUTPUT_9 (O:0/9) | 0: "OFF"; 1: "ON" |  |
+| 19 | Text | 12, 212 | 270 x 48 |  | OUTPUT 4 |  |
+| 20 | Text | 435, 212 | 270 x 48 |  | OUTPUT 9 |  |
+| 21 | Goto Screen Button | 432, 402 | 175 x 78 |  | "INPUT<br>DISPLAY" | Go to: **Input Display** |
+| 22 | Goto Screen Button | 625, 402 | 175 x 78 |  | "TECH<br>MENU" | Go to: **Tech Menu** |
+| 23 | Text | 0, 434 | 392 x 46 |  | PLC OUTPUTS |  |
 
 **Notes**
 
@@ -480,16 +477,16 @@ Generated from `JN70353_Hiland_Dairy.dop` (HMI04BU 8 Blue, HMiSoft/DOPSoft 1.21.
 
 ## 17. Gate Control
 
+![Screen 17 mockup](mockups/17_Gate_Control.png)
+
 | # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |
 |---|---|---|---|---|---|---|
 | 1 | Text | 0, 0 | 595 x 46 |  | FLOW CONTROL SETUP |  |
-| 2 | Rectangle | 0, 56 | 390 x 250 |  |  |  |
-| 3 | Rectangle | 410, 56 | 390 x 250 |  |  |  |
-| 4 | Text | 30, 64 | 330 x 146 |  | DOWNTREAM<br>FLOW CONTROL<br>STOP DELAY<br>(SECONDS) |  |
-| 5 | Text | 440, 64 | 330 x 146 |  | DOWNTREAM<br>FLOW CONTROL<br>START DELAY<br>(SECONDS) |  |
-| 6 | Numeric Entry (keypad) | 30, 220 | 330 x 72 | FLOW_STOP_DELAY (N7:6) |  | format `#.###`; 3 decimal places (tag holds value x1000); Min 0.001 / Max 9.999 (raw 1-9999) |
-| 7 | Numeric Entry (keypad) | 440, 220 | 330 x 72 | FLOW_START_DELAY (N7:7) |  | format `#.###`; 3 decimal places (tag holds value x1000); Min 0.001 / Max 9.999 (raw 1-9999) |
-| 8 | Goto Screen Button | 625, 402 | 175 x 78 |  | "SYSTEM<br>SETUP" | Go to: **System Setup Menu** |
+| 2 | Text | 30, 64 | 330 x 146 |  | DOWNTREAM<br>FLOW CONTROL<br>STOP DELAY<br>(SECONDS) |  |
+| 3 | Text | 440, 64 | 330 x 146 |  | DOWNTREAM<br>FLOW CONTROL<br>START DELAY<br>(SECONDS) |  |
+| 4 | Numeric Entry (keypad) | 30, 220 | 330 x 72 | FLOW_STOP_DELAY (N7:6) |  | format `#.###`; 3 decimal places (tag holds value x1000); Min 0.001 / Max 9.999 (raw 1-9999) |
+| 5 | Numeric Entry (keypad) | 440, 220 | 330 x 72 | FLOW_START_DELAY (N7:7) |  | format `#.###`; 3 decimal places (tag holds value x1000); Min 0.001 / Max 9.999 (raw 1-9999) |
+| 6 | Goto Screen Button | 625, 402 | 175 x 78 |  | "SYSTEM<br>SETUP" | Go to: **System Setup Menu** |
 
 **Notes**
 

@@ -12,6 +12,7 @@ import csv, io, json, os, re, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from extract import build  # noqa: E402
+import mockup  # noqa: E402
 
 # Original panel is 320x240; the 7" PanelView 800 (2711R-T7T) is 800x480.
 SX, SY = 2.5, 2.0
@@ -279,6 +280,7 @@ def main():
 
     os.makedirs(os.path.join(outdir, 'tags'), exist_ok=True)
     os.makedirs(os.path.join(outdir, 'images'), exist_ok=True)
+    os.makedirs(os.path.join(outdir, 'mockups'), exist_ok=True)
 
     # --- tags
     with open(os.path.join(outdir, 'tags', 'PV800_External_Tags.csv'), 'w', newline='') as f:
@@ -333,7 +335,8 @@ def main():
 * **Font sizes:** roughly double the original (the old panel mostly used 10-14 pt; use about 20-28 pt).
 * **Tag** column: `PV800 tag name (PLC address)`. Every tag is in `tags/PV800_External_Tags.csv`.
 * **Indicator states** are listed as `value: "text"`. The original panel was monochrome (grey shades only), so you're free to add color.
-* Objects are listed top-to-bottom, left-to-right. Empty spacer text objects from the original are left out.
+* **Mockups:** each screen starts with a drawing of the proposed 800x480 layout. The blue numbered markers match the `#` column of that screen's table. Grey dashed boxes are things to drop or that are optional, blue dashed boxes are invisible touch areas, and counters the PanelView can't combine are drawn as split fields.
+* Objects are listed top-to-bottom, left-to-right. Plain frame rectangles appear in the mockups but aren't listed, and empty spacer text objects from the original are left out.
 * Anything the PanelView can't do the same way (macros, HMI internal memory, function keys, per-button security) is flagged under **Notes** for that screen.
 
 ## Screen list
@@ -375,18 +378,33 @@ def main():
                 'F%d -> %s%s' % (int(k['KeyID']) + 1, scr_by_id.get(int(k['GoToScreenID']), k['GoToScreenName']),
                                  ' (level %s)' % k['Level'] if k.get('Level', '0') != '0' else '')
                 for k in s['fkeys']) + '\n\n')
-        L.append('| # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |\n|---|---|---|---|---|---|---|\n')
-        els = [e for e in s['elements'] if not (e['kind'] == 'Static Text' and not (e['states'] and e['states'][0]['text']))]
+        # plain frame rectangles are drawn in the mockup but not listed; empty spacer texts are left out
+        els = [e for e in s['elements']
+               if not (e['kind'] == 'Static Text' and not (e['states'] and e['states'][0]['text']))
+               and not (e['kind'] == 'Rectangle' and not any(st.get('picture') for st in e['states']))]
         els.sort(key=lambda e: (int(e['Y']), int(e['X'])))
+        fk = {int(k['KeyID']) + 1: (scr_by_id.get(int(k['GoToScreenID']), k['GoToScreenName']), k.get('Level', '0'))
+              for k in s.get('fkeys', [])}
+        mock = 'mockups/%02d_%s.png' % (s['id'], re.sub(r'\W+', '_', s['name']).strip('_'))
+        mockup.draw(s, els, os.path.join(outdir, 'images'), os.path.join(outdir, mock), scr_by_id,
+                    banner='SCREEN NOT NEEDED - see notes' if s['name'] == 'Recipe Name Edit' else None)
+        L.append('![Screen %d mockup](%s)\n\n' % (s['id'], mock))
+        L.append('| # | PV800 object | X, Y | W x H | Tag | Text / states | Settings |\n|---|---|---|---|---|---|---|\n')
         for i, e in enumerate(els, 1):
             x, y = round(int(e['X']) * SX), round(int(e['Y']) * SY)
             wd, ht = round(int(e['Width']) * SX), round(int(e['Height']) * SY)
             tag = tagref(e.get('WriteVar') if e.get('WriteVar') not in (None, 'None') else e.get('ReadVar'), tagtable)
             kind = DELTA_TO_PV[e['kind']]
+            text, sets = states_text(e), settings(e)
             if e['kind'] == 'Rectangle' and any(st.get('picture') for st in e['states']):
                 kind = 'Image'
-            L.append('| %d | %s | %d, %d | %d x %d | %s | %s | %s |\n' % (
-                i, kind, x, y, wd, ht, tag, states_text(e), settings(e)))
+            m = mockup.FKEY.match(text.replace('<br>', ' ').strip()) if e['kind'] == 'Static Text' else None
+            if m and int(m.group(1)) in fk:
+                tgt, lv = fk[int(m.group(1))]
+                kind = 'Goto Screen Button (replaces F%s key)' % m.group(1)
+                text = '"%s"' % m.group(2).strip()
+                sets = 'Go to: **%s**%s' % (tgt, '; **security level %s**' % lv if lv != '0' else '')
+            L.append('| %d | %s | %d, %d | %d x %d | %s | %s | %s |\n' % (i, kind, x, y, wd, ht, tag, text, sets))
         L.append('\n**Notes**\n\n' + NOTES.get(s['id'], '* Straight copy - no special handling.') + '\n\n')
     open(os.path.join(outdir, 'REBUILD_GUIDE.md'), 'w').write(''.join(L))
     print('tags: %d + 16 alarm bits, alarms: %d, images: %d, screens: %d' % (len(TAGS), len(o['alarms']), n, len(o['screens'])))

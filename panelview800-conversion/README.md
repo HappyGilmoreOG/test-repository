@@ -13,8 +13,10 @@ addresses, limits, texts and alarm messages match what's on the machine today.
 | `tags/PV800_External_Tags.csv` | **69 PLC tags + 16 alarm-bit tags.** Name, data type, MicroLogix address, controller, description. For import into Connected Components Workbench (CCW). |
 | `tags/PV800_Alarms.csv` | The 16 alarms: trigger tag, PLC bit (N7:33/0 to /15) and message text. |
 | `REBUILD_GUIDE.md` | **Screen-by-screen rebuild guide** for all 17 screens: every object with its PanelView object type, position and size already scaled to 800x480, tag, button/indicator texts per state, number formats and limits, security, and notes on anything that has to change. |
+| `mockups/*.png` | **Drawn mockup of each screen** at 800x480 as proposed for the PanelView. Numbered markers match the rows in the rebuild guide. |
+| `JN70353_Hiland_Dairy_PanelView800_Conversion.docx` | **Word version** of this README and the whole rebuild guide, with the mockups, as one document. |
 | `images/HMI001-010.png` | The 10 pictures from the original project (logo, labeler head views, threading diagrams, peel edge details). |
-| `tools/` | The scripts that decoded the .dop file and generated all of the above. Re-run with `python3 tools/generate.py <file.dop> <output folder>`. |
+| `tools/` | The scripts that decoded the .dop file and generated all of the above. Re-run with `python3 tools/generate.py <file.dop> <output folder>`, then `node tools/make_docx.js <output folder> <file.docx>` for the Word version. |
 
 ## Suggested order of work
 
