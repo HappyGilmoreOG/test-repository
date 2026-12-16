@@ -1,0 +1,41 @@
+VFD01 FL253 Outfeed Start/Stop/Speed Control                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0321  Segment: 03
+
+ │                               CHEESE
+ │                DOCK COOLING   COOLER TEMP
+ │                RTD INPUT      SCALE HOLD
+1┼              ┬┬────────────┬┬┬────────────┬─
+ │              ││   300050   │││   407667   │
+ │              ││CHEESE COOL │││CHEESE COOL │
+ │              ││DOCK OFFSET │││DOCK SPAN   │
+ │              ││SCALING REG │││SCALING REG │
+2├              ┼┤            ├┼┤            ├─
+ │              ││   407715   │││   407716   │
+ │              ││CHEESE      │││CHEESE      │
+ │              ││COOLER TEMP │││COOLER TEMP │
+ │              ││SCALE HOLD  │││SCALE HOLD  │
+3├              ┼┤    SUB     ├┴┤    MULT    ├─
+ │              │└───407666───┘ └───407669───┘
+ │              │
+ │ 1 MINUTE     │
+ │ TIMER PULSE  │
+4├──] [─────────┼────────────────────────────────────────────┬─────────────────────────────┬──────────────┬
+ │006495        │                                            │                             │              │
+ │              │ CHEESE         CHEESE                      │                             │ CHEESE COOL  │
+ │              │ COOLER TEMP    COOLER TEMP                 │                             │ DOCK SCALED  │
+ │              │ SCALE HOLD     SCALE HOLD                  │                             │ TEMP IN      │
+5├──────────────┴┬────────────┬─┬────────────┬─              ┴                             ┴┬────────────┬┴┬────────────┬─
+ │               │   407666   │ │   407669   │                                              │   407719   │ │   407681   │
+ │               │CHEESE COOL │ │CHEESE COOL │                                              │            │ │            │
+ │               │DOCK RANGE  │ │DOCK ADJUST │                                              │            │ │            │
+ │               │SCALING REG │ │SCALING REG │                                              │            │ │            │
+6├               ┤            ├─┤            ├─                                             ┤            ├─┤            ├─
+ │               │   407717   │ │   407718   │                                              │   #00000   │ │   #00010   │
+ │               │CHEESE      │ │CHEESE COOL │                                              │            │ │CHEESE COOL │
+ │               │COOLER TEMP │ │DOCK SCALED │                                              │            │ │DOCK SCALED │
+ │               │SCALE HOLD  │ │TEMP IN     │                                              │            │ │TEMP        │
+7├               ┤    DIV     ├─┤    ADD     ├─                                             ┤    SUB     ├─┤    DIV     ├─
+ │               └───407667───┘ └───407719───┘                                              └───407682───┘ └───407683───┘
+ │

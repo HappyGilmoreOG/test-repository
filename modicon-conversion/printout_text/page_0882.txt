@@ -1,0 +1,36 @@
+VFD02 FL251 Caser Start/Stop/Speed Control                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0911  Segment: 06
+
+ │ ELAPSED        BATCH 1        BATCH 1
+ │ MILK           TOTAL          TOTAL
+ │ TO BATCH1      ELAPSED        ELAPSED
+1┼┬────────────┬─┬────────────┬─┬────────────┬─
+ ││   412421   │ │   412430   │ │   412430   │
+ ││ELAPSED     │ │ELAPSED     │ │ELAPSED     │
+ ││CREAM       │ │HFCS        │ │DRY INGRED  │
+ ││TO BATCH1   │ │TO BATCH1   │ │TO BATCH1   │
+2├┤            ├─┤            ├─┤            ├─
+ ││   412422   │ │   412424   │ │   412426   │
+ ││BATCH 1     │ │BATCH 1     │ │BATCH 1     │
+ ││TOTAL       │ │TOTAL       │ │TOTAL       │
+ ││ELAPSED     │ │ELAPSED     │ │ELAPSED     │
+3├┤    AD16    ├─┤    AD16    ├─┤    AD16    ├─
+ │└───412430───┘ └───412430───┘ └───412430───┘
+ │ BATCH 1        BATCH 1
+ │ TOTAL          TOTAL
+ │ ELAPSED        ELAPSED
+4├┬────────────┬─┬────────────┬─
+ ││   412430   │ │   412430   │
+ ││ELAPSED     │ │ELAPSED     │
+ ││WATER       │ │RECOVERY    │
+ ││TO BATCH1   │ │TO BATCH1   │
+5├┤            ├─┤            ├─
+ ││   412423   │ │   412425   │
+ ││BATCH 1     │ │BATCH 1     │
+ ││TOTAL       │ │TOTAL       │
+ ││ELAPSED     │ │ELAPSED     │
+6├┤    AD16    ├─┤    AD16    ├─
+ │└───412430───┘ └───412430───┘
+ │

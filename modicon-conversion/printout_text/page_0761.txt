@@ -1,0 +1,36 @@
+Pulse non parallel inlet and outlet valves                                                                                                                 03·24 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0787  Segment: 06
+
+ │ CS402 AT                      BM/JUICE LNS
+ │ BY-PRODUCT                    VS STEP
+ │ CLUSTER                       NUMBER
+1┼──]\[────────────────────────┬┬────────────┬─
+ │011709                       ││   414601   │
+ │ JUICE/BM       RESET CYCLE  ││BM/JUICE LNS│
+ │ LINE VS        BM/JUICE LNS ││VS STEP     │
+ │ ADVANCE        CIP PULSE    ││NUMBER      │
+2├──]P[─────────┬──] [─────────┴┤            ├─
+ │011391        │016176         │   414601   │
+ │              │               │            │
+ │              │               │            │
+ │              │               │            │
+3├              ┼               ┤     XOR    ├─
+ │              │               └───#00009───┘
+ │              │                               BY-PROD        BY-PROD        BY-PROD
+ │              │                               VALVE SEO      VALVE SEO      VALVE SEO
+ │              │                               HEX VALUES     HEX VALUES     HEX VALUES
+4├              ┴───────────────┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─
+ │                              │   416921   │ │   417851   │ │   417861   │ │   417871   │
+ │                              │BM/JUICE LNS│ │BM/JUICE LNS│ │BM/JUICE LNS│ │BM/JUICE LNS│
+ │                              │VS STEP     │ │VS STEP     │ │VS STEP     │ │VS STEP     │
+ │                              │NUMBER      │ │HEX 1 PNTR  │ │HEX2 PNTR   │ │HEX3 PNTR   │
+5├                              ┤            ├─┤            ├─┤            ├─┤            ├─
+ │                              │   414601   │ │   414604   │ │   414606   │ │   414608   │
+ │                              │            │ │            │ │            │ │            │
+ │                              │            │ │            │ │            │ │            │
+ │                              │            │ │            │ │            │ │            │
+6├                              ┤    T->R    ├─┤    T->R    ├─┤    T->R    ├─┤    T->R    ├─
+ │                              └───#00010───┘ └───#00010───┘ └───#00010───┘ └───#00010───┘
+ │

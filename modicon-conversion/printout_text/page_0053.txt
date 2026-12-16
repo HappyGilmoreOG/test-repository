@@ -1,0 +1,36 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0053  Segment: 01
+
+ │ PASTEURIZED    HLD REG
+ │ TEMPERTURE     PAST TEMP
+ │ 2 OF DUAL      #2 SCALE
+1┼┬────────────┬┬┬────────────┬─
+ ││   401628   │││   400281   │
+ ││SET VALUE   │││SET VALUE   │
+ ││PAST TEMP   │││PAST TEMP   │
+ ││#2 OFFSET   │││#2 SCALING  │
+2├┤            ├┼┤            ├─
+ ││   400180   │││   400182   │
+ ││HLD REG     │││HLD REG     │
+ ││PAST TEMP   │││PAST TEMP   │
+ ││#2 OFFSET   │││#2 SCALE    │
+3├┤    SUB     ├┴┤    DIV     ├─
+ │└───400280───┘ └───400283───┘
+ │ HLD REG        HLD REG
+ │ PAST TEMP      PAST TEMP
+ │ #2 OFFSET      #2 SCALE
+4├┬────────────┬─┬────────────┬─
+ ││   400280   │ │   400283   │
+ ││SET VALUE   │ │SET VALUE   │
+ ││PAST TEMP   │ │PAST TEMP   │
+ ││#2 SCALING  │ │#2 SCALING  │
+5├┤            ├─┤            ├─
+ ││   400181   │ │   400183   │
+ ││HLD REG     │ │HLD REG     │
+ ││PAST TEMP   │ │PAST TEMP   │
+ ││#2 SCALE    │ │#2 SCALE    │
+6├┤    MULT    ├─┤    ADD     ├─
+ │└───400281───┘ └───400285───┘
+ │

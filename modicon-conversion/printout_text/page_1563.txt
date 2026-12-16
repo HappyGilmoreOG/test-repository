@@ -1,0 +1,44 @@
+SET PP213 SPEED                                                                                                                                            03·31 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1614  Segment: 09
+
+ │
+ │
+ │
+ │                PP213 PRIME    CS403 AT       CHEESE         PP213
+ │                PL CHEESE      CHZ DRSNG LN   FILLER         CHEESE PUMP
+ │                PUMP           ACTIVE         SUPPLY         SANITIZE PL
+1┼─────────────────]\[────────────]\[────────────]\[────────────]\[──────────┬────────────┬─
+ │               010647         011912         010644         010642         │   #00000   │
+ │ CHEESE         PP213 CHEESE                                               │            │
+ │ FILLER         PUMP RUN &                                                 │            │
+ │ SUPPLY         SANITI SPEED                                               │            │
+2├──] [─────────┬┬────────────┬─                                             ┤            ├─
+ │010644        ││   414754   │                                              │   #00000   │
+ │ PP213        ││            │                                              │PP213 CHEESE│
+ │ CHEESE PUMP  ││            │                                              │PUMP SPEED  │
+ │ SANITIZE PL  ││            │                                              │OUTPUT      │
+3├──] [─────────┴┤            ├─                                             ┤    SUB     ├─
+ │010642         │   #00000   │                                              └───400727───┘
+ │               │PP213 CHEESE│
+ │               │PUMP SPEED  │
+ │               │OUTPUT      │
+4├               ┤    SUB     ├─
+ │               └───400727───┘
+ │ CS403 AT       PP213 CHEESE
+ │ CHZ DRSNG LN   PUMP PRIME &
+ │ ACTIVE         CIP SPEED
+5├──] [─────────┬┬────────────┬┬
+ │011912        ││   414756   ││
+ │ PP213 PRIME  ││            ││
+ │ PL CHEESE    ││            ││
+ │ PUMP         ││            ││
+6├──] [─────────┴┤            ├┼
+ │010647         │   #00000   ││
+ │               │PP213 CHEESE││
+ │               │PUMP SPEED  ││
+ │               │OUTPUT      ││
+7├               ┤    SUB     ├┴
+ │               └───400727───┘
+ │

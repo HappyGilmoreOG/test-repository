@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0012  Segment: 01
+
+ │ B-FAT          B-FAT                                                                                                    B-FAT VALVE
+ │ AVERAGING      SCALING                       B-FAT VALVE                                                 B-FAT PID      OUTPUT HOLD
+ │ HOLD REG       HOLD REG                      PROCESS                                                     OUTPUT         REG
+1┼┬────────────┬┬┬────────────┬───────────────┬──] [─────────┬──] [─────────┬─────────────────────────────┬┬────────────┬─┬────────────┬─
+ ││   400067   │││   401336   │               │000107        │000108        │                             ││   401302   │ │   401345   │
+ ││            │││            │               │              │              │ B-FAT PID                   ││B-FAT VALVE │ │B-FAT VALVE │
+ ││B-FAT       │││            │               │              │              │ SCALED                      ││OUTPUT      │ │OUTPUT      │
+ ││OFFSET      │││B-FAT RANGE │               │              │              │ PROCESS                     ││OFFSET      │ │RANGE       │
+2├┤            ├┼┤            ├─              ┼──────────────┴              ┴┬────────────┬─              ┼┤            ├─┤            ├─
+ ││   401330   │││   401331   │               │                              │   401300   │               ││   401035   │ │   401340   │
+ ││B-FAT       │││B-FAT       │               │                              │B-FAT PID   │               ││B-FAT VALVE │ │B-FAT VALVE │
+ ││SCALING     │││SCALING     │               │                              │LOOP STATUS │               ││OUTPUT HOLD │ │OUTPUT HOLD │
+ ││HOLD REG    │││HOLD REG    │               │                              │REG         │               ││REG         │ │REG         │
+3├┤    SUB     ├┴┤    MULT    ├─              ┼                              ┤            ├─              ┼┤    SUB     ├─┤    MULT    ├─
+ │└───401334───┘ └───401338───┘               │                              │   401321   │               │└───401343───┘ └───401347───┘
+ │ B-FAT          B-FAT                       │                              │            │               │ B-FAT VALVE    B-FAT VALVE
+ │ SCALING        SCALING                     │                              │            │               │ OUTPUT HOLD    OUTPUT HOLD
+ │ HOLD REG       HOLD REG                    │                              │            │               │ REG            REG
+4├┬────────────┬─┬────────────┬─              ┴               ───────────────┤    PID2    ├─              ┼┬────────────┬─┬────────────┬─
+ ││   401334   │ │   401338   │                                              └───#00005───┘               ││   401343   │ │   401347   │
+ ││            │ │            │                                                                           ││            │ │B-FAT VALVE │
+ ││            │ │B-FAT       │                 B-FAT                                                     ││B-FAT VALVE │ │OUTPUT      │
+ ││B-FAT SPAN  │ │ADJUST      │                 AUTO/MANUAL                                               ││OUTPUT SPAN │ │ADJUST      │
+5├┤            ├─┤            ├─              ┬┬────────────┬─                                            ┴┤            ├─┤            ├─
+ ││   401332   │ │   401333   │               ││   401299   │                                              │   401341   │ │   401342   │
+ ││B-FAT       │ │B-FAT PID   │               ││            │                                              │B-FAT VALVE │ │BUTTER-FAT  │
+ ││SCALING     │ │RAW ANALOG  │               ││            │                                              │OUTPUT HOLD │ │CONTROL     │
+ ││HOLD REG    │ │INPUT       │               ││            │                                              │REG         │ │VALVE       │
+6├┤    DIV     ├─┤    ADD     ├─              ┼┤            ├─                                             ┤    DIV     ├─┤    ADD     ├─
+ │└───401336───┘ └───401313───┘               ││   #00001   │                                              └───401345───┘ └───400024───┘
+ │                                            ││            │
+ │                                            ││            │
+ │                                            ││            │
+7├────────────────────────────────────────────┴┤    SUB     ├─··························································································───( )─────────
+ │                                             └───400967───┘                                                                                           000108
+ │

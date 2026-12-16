@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0167  Segment: 02
+
+ │                PROCESS                       TAKE SYSTEM    TIMING PUMP    TAKE SYSTEM                   BALANCE                                      BALANCE
+ │ SYSTEM ON      MODE INPUT                    TO WATER       VERIFY         TO MILK                       TANK LEVEL                                   TANK NEEDS
+ │ WATER          PLC10                         COIL           INPUT PLC10    COIL                          PROBE ON                                     WATER WHILE
+1┼──] [────────────] [───────────────────────────]\[────────────] [────────────]\[─────────┬─────────────────] [─────────┬······························───( )─────────
+ │002405         002306                        002415         002316         002416        │               001688        │                              002441
+ │                                                                                         │ STOP ADDING    BALANCE      │ FILL BAL                      STOP ADDING
+ │                                                                                         │ WATER TO       TANK NEEDS   │ TANK WHILE                    WATER TO
+ │                                                                                         │ BALANCE        WATER WHILE  │ SYSTEM IS                     BALANCE
+2├                                                                                         ┴──]\[────────────] [─────────┼┬────────────┬─···············───( )─────────
+ │                                                                                          002442         002441        ││   403257   │                002442
+ │                                                                                                                       ││            │  BALANCE        OPEN 16
+ │                                                                                                                       ││            │  TANK NEEDS     WATER VALVE
+ │                                                                                                                       ││            │  WATER WHILE    BALANCE
+3├                                                                                                                       ┴┤    T1.0    ├───] [─────────────( )─────────
+ │                                                                                                                        └───403258───┘ 002441         002443
+ │                TIMING PUMP    SYSTEM DUMP    REGEN BYPAS    SEP FEED       DIVERT                                                                     HTST1 IN
+ │ CLEAN MODE     VERIFY         VALVE          VALVE          VALVE OPEN     VALVE                                                                      FORWARD FLOW
+ │ INPUT PLC10    INPUT PLC10    CLOSED         CLOSED         INPUT PLC10    FORWARD                                                                    DURING CIP
+4├──] [────────────] [────────────] [────────────] [────────────] [────────────] [─────────────────────────────────────────────────────────────────────────( )─────────
+ │002307         002316         002313         002314         002315         002311                                                                     002444
+ │                TIMING PUMP                                                                               BALANCE                                      BAL TANK
+ │ CLEAN MODE     VERIFY                                                                                    TANK LEVEL                                   NEEDS WATER
+ │ INPUT PLC10    INPUT PLC10                                                                               PROBE ON                                     WHILE ON
+5├──] [────────────] [─────────────────────────────────────────────────────────────────────┬─────────────────] [─────────┬······························───( )─────────
+ │002307         002316                                                                    │               001688        │                              002445
+ │                                                                                         │ BAL TANK       BAL TANK     │ FILL BAL                      BAL TANK
+ │                                                                                         │ NEEDS WATER    FULL WHILE   │ TANK DURING                   FULL WHILE
+ │                                                                                         │ WHILE ON       ON CIP       │ CIP                           ON CIP
+6├                                                                                         ┴──] [────────────]\[─────────┼┬────────────┬─···············───( )─────────
+ │                                                                                          002445         002446        ││   403259   │                002446
+ │                                                                                                                       ││FILL BAL    │  BAL TANK       OPEN BAL
+ │                                                                                                                       ││TANK DURING │  NEEDS WATER    TANK WATER
+ │                                                                                                                       ││CIP TIMER   │  WHILE ON       VALVE
+7├                                                                                                                       ┴┤    T1.0    ├───] [─────────────( )─────────
+ │                                                                                                                        └───403260───┘ 002445         002447
+ │

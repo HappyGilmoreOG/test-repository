@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0148  Segment: 02
+
+ │ TS209 ST209    TANK TEMP                     TS210 ST210    TANK TEMP                     ST211 TEMP     TEMP
+ │ AVERAGED RAW   LEVEL                         TEMP           LEVEL                         AVERAGED RAW   AVERAGING
+ │ COUNTS         SCALING HOLD                  AVERAGED RAW   SCALING HOLD                  COUNTS         HOLD REG
+1┼┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─
+ ││   403886   │││   403889   │               ││   403898   │││   403901   │               ││   410506   │││   410509   │
+ ││TS209 ST209 │││TS209 ST209 │               ││TS210 ST210 │││TS210 ST210 │               ││TS211 TEMP  │││            │
+ ││TEMP OFFSET │││TEMP RANGE  │               ││TEMP OFFSET │││TEMP RANGE  │               ││SCALE       │││TS211 TEMP  │
+ ││SCALING     │││SCALING     │               ││SCALING     │││SCALING     │               ││SUBTRACT    │││SCALE RANGE │
+2├┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─
+ ││   405576   │││   405577   │               ││   405580   │││   405581   │               ││   410420   │││   410421   │
+ ││TANK TEMP   │││TANK TEMP   │               ││TANK TEMP   │││TANK TEMP   │               ││            │││TEMP        │
+ ││LEVEL       │││LEVEL       │               ││LEVEL       │││LEVEL       │               ││TEMP SCALING│││AVERAGING   │
+ ││SCALING HOLD│││SCALING HOLD│               ││SCALING HOLD│││SCALING HOLD│               ││HOLD REG    │││HOLD REG    │
+3├┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─
+ │└───403887───┘ └───403891───┘               │└───403899───┘ └───403903───┘               │└───410507───┘ └───410511───┘
+ │                                            │                                            │
+ │                                            │                                            │
+ │                                            │                                            │
+4├────────────────────────────────────────────┼────────────────────────────────────────────┼──────────────────────────────
+ │                                            │                                            │
+ │ TANK TEMP      TANK TEMP                   │ TANK TEMP      TANK TEMP                   │                TEMP
+ │ LEVEL          LEVEL                       │ LEVEL          LEVEL                       │ TEMP SCALING   AVERAGING
+ │ SCALING HOLD   SCALING HOLD                │ SCALING HOLD   SCALING HOLD                │ HOLD REG       HOLD REG
+5├┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─
+ ││   403887   │ │   403891   │                │   403899   │ │   403903   │                │   410507   │ │   410511   │
+ ││TS209 ST209 │ │TS209 ST209 │                │TS210 ST210 │ │TS210 ST210 │                │            │ │            │
+ ││TEMP SPAN   │ │TEMP ADJUST │                │TEMP SPAN   │ │TEMP ADJUST │                │TS211 TEMP  │ │TS211 TEMP  │
+ ││SCALING     │ │SCALING     │                │SCALING     │ │SCALING     │                │SCALE SPAN  │ │SCALE ADJUST│
+6├┤            ├─┤            ├─               ┤            ├─┤            ├─               ┤            ├─┤            ├─
+ ││   405578   │ │   405579   │                │   405582   │ │   405583   │                │   410422   │ │   410423   │
+ ││TANK TEMP   │ │            │                │TANK TEMP   │ │            │                │TEMP        │ │TS211 ST211 │
+ ││LEVEL       │ │TS209 ST209 │                │LEVEL       │ │TS210 ST210 │                │AVERAGING   │ │TEMP SCALED │
+ ││SCALING HOLD│ │SCALED TEMP │                │SCALING HOLD│ │SCALED TEMP │                │HOLD REG    │ │OUTPUT      │
+7├┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │└───403889───┘ └───412319───┘                └───403901───┘ └───412320───┘                └───410509───┘ └───410400───┘
+ │

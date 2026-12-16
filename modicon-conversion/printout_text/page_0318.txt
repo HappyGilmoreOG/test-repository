@@ -1,0 +1,41 @@
+VFD01 FL253 Outfeed Start/Stop/Speed Control                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0336  Segment: 03
+
+ │                               CHEESE COOL                                                                                                             CHEESE COOL
+ │                1 MINUTE       S/E TIME                                                                                                                S/E IN
+ │                TIMER PULSE    BETWEEN                                                                                                                 DEFROST
+1┼─────────────────]P[──────────┬────────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────( )─────────
+ │               006495         │   407740   │                                                                                                          006756
+ │                CHEESE COOL   │CHEESE COOL │                                                              CHEESE COOL                                  CHEESE COOL
+ │                S/E DEFROST   │S/E TIME    │                                                              S/E                                          S/E DEFROST
+ │                DONE          │SINCE LAST  │                                                              DEFROST                                      DONE
+2├─────────────────]\[──────────┤    UCTR    ├─              ┬─────────────────────────────────────────────┬────────────┬──────────────────────────────────( )─────────
+ │               006761         └───407741───┘               │                                             │   407748   │                               006761
+ │                                                           │                CHEESE COOL                  │CHEESE COOL │  CHEESE COOL                   CHEESE COOL
+ │                               1 MINUTE                    │                S/E DEFROST                  │S/E AMM ON  │  S/E FAN ON                    S/E FAN
+ │                               TIMER PULSE                 │                FAN ON DELAY                 │DELAY       │  DELAY DONE                    RUNNING IN
+3├─────────────────────────────┬──] [─────────┬──────────────┴───────────────┬────────────┬───────────────┬┤    UCTR    ├───] [────────────────────────────( )─────────
+ │                             │006495        │                              │   407746   │               │└───407749───┘ 006759                        006760
+ │                             │              │                CHEESE COOL   │CHEESE COOL │               │                                              CHEESE COOL
+ │                             │              │                S/E DEFROST   │S/E FAN ON  │               │                                              S/E FAN ON
+ │                             │              │                HOT GAS       │DELAY       │               │                                              DELAY DONE
+4├                             ┼              ┼───────────────┬────────────┬─┤    UCTR    ├─              ┴────────────────────────────────────────────────( )─────────
+ │                             │              │               │   407744   │ └───407747───┘                                                             006759
+ │                             │              │ CHEESE COOL   │CHEESE COOL │  CHEESE COOL    CHEESE COOL
+ │                             │              │ S/E DEFROST   │S/E H GAS   │  S/E IN         S/E FAN RUN                                                 CHEESE COOL
+ │                             │              │ FAN OFF       │DURATION    │  DEFROST        IN DEFROST                                                  S/E HOT GAS
+5├                             ┼              ┴┬────────────┬─┤    UCTR    ├───] [────────────]\[──────────────────────────────────────────────────────────( )─────────
+ │                             │               │   407742   │ └───407745───┘ 006756         006757                                                      006758
+ │                             │ CHEESE COOL   │CHEESE COOL │  CHEESE COOL                                                                               CHEESE COOL
+ │                             │ S/E IN        │S/E FAN OFF │  S/E IN                                                                                    S/E FAN RUN
+ │                             │ DEFROST       │DELAY       │  DEFROST                                                                                   IN DEFROST
+6├                             ┼──] [──────────┤    UCTR    ├───] [─────────┬──────────────────────────────────────────────────────────────────────────────( )─────────
+ │                             │006756         └───407743───┘ 006756        │                                                                           006757
+ │                             │                CHEESE COOL                 │
+ │                             │                S/E FAN                     │
+ │                             │                RUNNING IN                  │
+7├                             ┴─────────────────] [────────────────────────┴
+ │                                             006760
+ │

@@ -1,0 +1,36 @@
+VFD01 FL253 Outfeed Start/Stop/Speed Control                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0333  Segment: 03
+
+ │
+ │
+ │
+1┼
+ │
+ │                                                                                           BIG COOLER     B COOLER
+ │                                                                                           CEN TEMP       CEN RTD
+ │                                                                                           SETPOINT       SCALED TEMP
+2├─────────────────────────────────────────────────────────────────────────────────────────┬┬────────────┬┬┬────────────┬─
+ │                                                                                         ││   407305   │││   407220   │
+ │                                              B COOLER E     B COOLER                    ││            │││BIG COOLER  │
+ │                                              TEMP           EAST RTD                    ││            │││CEN LOW     │
+ │                                              SETTING        SCALED TEMP                 ││            │││TEMP ALARM  │
+3├────────────────────────────────────────────┬┬────────────┬┬┬────────────┬─              ┼┤            ├┼┤            ├┬
+ │                                            ││   407303   │││   407215   │               ││   #00003   │││   407572   ││
+ │                                            ││            │││BIG COOLER  │               ││BIG COOLER  │││            ││
+ │                                            ││            │││EAST LOW    │               ││CEN LOW     │││            ││
+ │                                            ││            │││TEMP ALARM  │               ││TEMP ALARM  │││JUNK        ││
+4├                                            ┼┤            ├┼┤            ├┬              ┼┤    SUB     ├┴┤    SUB     ├┼
+ │                                            ││   #00003   │││   407571   ││              │└───407572───┘ └───406074───┘│
+ │                                            ││BIG COOLER  │││            ││              │ BIG COOLER     B COOLER S   │                               BIG COOLER
+ │                                            ││EAST LOW    │││            ││              │ CEN UNITS      CEN CALLING  │                               CEN UNITS
+ │                                            ││TEMP ALARM  │││JUNK        ││              │ SHUTDOWN       FOR COOLING  │                               SHUTDOWN
+5├                                            ┼┤    SUB     ├┴┤    SUB     ├┼              ┴──] [────────────]\[─────────┴······························───( )─────────
+ │                                            │└───407571───┘ └───406074───┘│               006623         006501                                       006623
+ │                                            │ BIG COOLER     B COOLER NE  │                                                                            BIG COOLER
+ │                                            │ EAST UNITS     CALLING FOR  │                                                                            EAST UNITS
+ │                                            │ SHUTDOWN       COOLING      │                                                                            SHUTDOWN
+6├                                            ┴──] [────────────]\[─────────┴···········································································───( )─────────
+ │                                             006622         006498                                                                                    006622
+ │

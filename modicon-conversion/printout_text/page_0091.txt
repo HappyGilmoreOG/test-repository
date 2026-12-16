@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0092  Segment: 01
+
+ │
+ │ 1 SECOND
+ │ PULSE
+1┼──] [─────────┬──────────────┬──────────────┬────────────────────────────────────────────┬──────────────┬──────────────┬
+ │002200        │              │              │                                            │              │              │
+ │              │ LS101 ST101  │              │ TANK TEMP                                  │ LS102 ST102  │              │ TANK TEMP
+ │              │ LEVEL RAW    │              │ LEVEL                                      │ LEVEL        │              │ LEVEL
+ │              │ COUNTS       │              │ SCALING HOLD                               │ RAW COUNTS   │              │ SCALING HOLD
+2├              ┴┬────────────┬┴┬────────────┬┴┬────────────┬─┬────────────┬─              ┴┬────────────┬┴┬────────────┬┴┬────────────┬─┬────────────┬─
+ │               │   300005   │ │   405400   │ │   403401   │ │   #00001   │                │   300001   │ │   405402   │ │   403413   │ │   #00001   │
+ │               │            │ │            │ │TANK TEMP   │ │TANK TEMP   │                │            │ │            │ │TANK TEMP   │ │TANK TEMP   │
+ │               │            │ │            │ │LEVEL       │ │LEVEL       │                │            │ │            │ │LEVEL       │ │LEVEL       │
+ │               │            │ │            │ │SCALING HOLD│ │SCALING HOLD│                │            │ │            │ │SCALING HOLD│ │SCALING HOLD│
+3├               ┤            ├─┤            ├─┤            ├─┤            ├─               ┤            ├─┤            ├─┤            ├─┤            ├─
+ │               │   #00000   │ │   #00010   │ │   403404   │ │   403403   │                │   #00000   │ │   #00010   │ │   403416   │ │   403415   │
+ │               │            │ │TANK TEMP   │ │TANK TEMP   │ │TANK TEMP   │                │            │ │TANK TEMP   │ │TANK TEMP   │ │TANK TEMP   │
+ │               │            │ │LEVEL       │ │LEVEL       │ │LEVEL       │                │            │ │LEVEL       │ │LEVEL       │ │LEVEL       │
+ │               │            │ │SCALING HOLD│ │SCALING HOLD│ │SCALING HOLD│                │            │ │SCALING HOLD│ │SCALING HOLD│ │SCALING HOLD│
+4├               ┤    SUB     ├─┤    DIV     ├─┤    ADD     ├─┤    ADD     ├─               ┤    SUB     ├─┤    DIV     ├─┤    ADD     ├─┤    ADD     ├─
+ │               └───405401───┘ └───403401───┘ └───403404───┘ └───403403───┘                └───405403───┘ └───403413───┘ └───403416───┘ └───403415───┘
+ │                                                             TANK TEMP                                                                  TANK TEMP
+ │ AVERAGE NOW                                                 LEVEL                                                                      LEVEL
+ │ PULSE                                                       SCALING HOLD                                                               SCALING HOLD
+5├──] [───────────────────────────────────────────────────────┬────────────┬─────────────────────────────────────────────────────────────┬────────────┬─
+ │002201                                                      │   403403   │                                                             │   403415   │
+ │                                                            │COUNT THAT  │                                                             │COUNT THAT  │
+ │                                                            │SAMPLES WIL │                                                             │SAMPLES WIL │
+ │                                                            │BE AVERAGED │                                                             │BE AVERAGED │
+6├                                                            ┤            ├─                                                            ┤            ├─
+ │                                                            │   402007   │                                                             │   402007   │
+ │                                                            │LS101 ST101 │                                                             │LS102 ST102 │
+ │                                                            │LEVEL       │                                                             │LEVEL       │
+ │                                                            │AVERAGED    │                                                             │AVERAGED    │
+7├                                                            ┤    DIV     ├─                                                            ┤    DIV     ├─
+ │                                                            └───403406───┘                                                             └───403418───┘
+ │

@@ -1,0 +1,36 @@
+FL253 Milk Control                                                                                                                                         03·28 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1168  Segment: 07
+
+ │ ST207                         FILLER 5       FILLER 5
+ │ TO FILLERS                    SUPPLY         SUPPLY
+ │ AB ACTIVE                     PROC PB        SELECTOR
+1┼──]\[─────────┬─────────────────]P[─────────┬┬────────────┬─
+ │015207        │               010085        ││   412185   │
+ │              │ ST207          FILLER 5     ││            │  FILLER 5       CS402 AT       ST207 AB       CS402 AT                                     FILLER 5
+ │              │ TO FILLERS     SUPPLY       ││            │  SUPPLY         ST207          TO FILLERS     BY-PRODUCT                                   SUPPLY AT
+ │              │ PROC ACTIVE    AB PB        ││            │  INTERLOCK      ACTIVE         COMPLETE       CLUSTER                                      ST207
+2├              ┴──]\[────────────]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[──────────······························───( )─────────
+ │               015187         010086        ││   #00007   │ 015150         011707         015242         011709                                       015157
+ │                               FILLER 5     ││            │
+ │                               SUPPLY AT    ││WORKSPACE   │
+ │                               ST207        ││REGISTER    │
+3├────────────────────────────────] [─────────┴┤    SUB     ├─
+ │                              015157         └───410099───┘
+ │ ST208                         FILLER 5       FILLER 5
+ │ TO FILLERS                    SUPPLY         SUPPLY
+ │ AB ACTIVE                     PROC PB        SELECTOR
+4├──]\[─────────┬─────────────────]P[─────────┬┬────────────┬─
+ │015208        │               010085        ││   412185   │
+ │              │ ST208          FILLER 5     ││            │  FILLER 5       CS402 AT       ST208 AB       CS402 AT                                     FILLER 5
+ │              │ TO FILLERS     SUPPLY       ││            │  SUPPLY         ST208          TO FILLERS     BY-PRODUCT                                   SUPPLY AT
+ │              │ PROC ACTIVE    AB PB        ││            │  INTERLOCK      ACTIVE         COMPLETE       CLUSTER                                      ST208
+5├              ┴──]\[────────────]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[──────────······························───( )─────────
+ │               015188         010086        ││   #00008   │ 015150         011708         015245         011709                                       015158
+ │                               FILLER 5     ││            │
+ │                               SUPPLY AT    ││WORKSPACE   │
+ │                               ST208        ││REGISTER    │
+6├────────────────────────────────] [─────────┴┤    SUB     ├─
+ │                              015158         └───410099───┘
+ │

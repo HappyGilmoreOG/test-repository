@@ -1,0 +1,41 @@
+                                                                                                                                                           03·31 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1541  Segment: 09
+
+ │ VAT-E          VAT-E AMP                                    VAT-E HOT                                                   VAT-E          VAT-E PROD
+ │ PP218          DRAW SCALING                  VAT-E HOT      WATER                                                       PROD IN        IN SCALING
+ │ AMP DRAW       HOLD REG                      WATER TEMP     SCALING HOLD                                                TO HEAT        HOLD REG
+1┼┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─                                            ┬┬────────────┬┬┬────────────┬─
+ ││   300055   │││   406502   │               ││   300060   │││   406508   │                                             ││   300065   │││   406514   │
+ ││VAT-E       │││VAT-E       │               ││VAT-E  HOT  │││VAT-E  HOT  │                                             ││VAT-E  PROD │││VAT-E  PROD │
+ ││PP-117 AMPS │││PP-117 AMPS │               ││WATER       │││WATER       │                                             ││IN          │││IN          │
+ ││OFFSET      │││RANGE       │               ││OFFSET      │││RANGE       │                                             ││OFFSET      │││RANGE       │
+2├┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─                                            ┼┤            ├┼┤            ├─
+ ││   406615   │││   406616   │               ││   406619   │││   406620   │                                             ││   406623   │││   406624   │
+ ││VAT-E AMP   │││VAT-E AMP   │               ││VAT-E HOT   │││VAT-E HOT   │                                             ││VAT-E PROD  │││VAT-E PROD  │
+ ││DRAW SCALING│││DRAW SCALING│               ││WATER       │││WATER       │                                             ││IN SCALING  │││IN SCALING  │
+ ││HOLD REG    │││HOLD REG    │               ││SCALING HOLD│││SCALING HOLD│                                             ││HOLD REG    │││HOLD REG    │
+3├┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─                                            ┼┤    SUB     ├┴┤    MULT    ├─
+ │└───406500───┘ └───406504───┘               │└───406506───┘ └───406510───┘                                             │└───406512───┘ └───406516───┘
+ │                                            │                                                                          │
+ │                                            │                                                                          │
+ │                                            │                                                                          │
+4├────────────────────────────────────────────┼────────────────────────────────────────────┬─────────────────────────────┼
+ │                                            │                                            │                             │
+ │ VAT-E AMP      VAT-E AMP                   │ VAT-E HOT      VAT-E HOT                   │ VAT-E HOT                   │ VAT-E PROD     VAT-E PROD
+ │ DRAW SCALING   DRAW SCALING                │ WATER          WATER                       │ WATER SCALED                │ IN SCALING     IN SCALING
+ │ HOLD REG       HOLD REG                    │ SCALING HOLD   SCALING HOLD                │ OUTPUT FOR                  │ HOLD REG       HOLD REG
+5├┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─              ┴┬────────────┬─              ┴┬────────────┬─┬────────────┬─
+ ││   406500   │ │   406504   │                │   406506   │ │   406510   │                │   406679   │                │   406512   │ │   406516   │
+ ││VAT-E       │ │VAT-E       │                │VAT-E  HOT  │ │VAT-E  HOT  │                │            │                │VAT-E  PROD │ │VAT-E  PROD │
+ ││PP-117 AMPS │ │PP-117 AMPS │                │WATER       │ │WATER       │                │            │                │IN          │ │IN          │
+ ││SPAN        │ │ADJUST      │                │SPAN        │ │ADJUST      │                │            │                │SPAN        │ │ADJUST      │
+6├┤            ├─┤            ├─               ┤            ├─┤            ├─               ┤            ├─               ┤            ├─┤            ├─
+ ││   406617   │ │   406618   │                │   406621   │ │   406622   │                │   #00000   │                │   406625   │ │   406626   │
+ ││VAT-E AMP   │ │VAT-E AMP   │                │VAT-E HOT   │ │VAT-E HOT   │                │VAT-E HOT   │                │VAT-E PROD  │ │VAT-E PROD  │
+ ││DRAW SCALING│ │DRAW SCALED │                │WATER       │ │WATER SCALED│                │WATER PID   │                │IN SCALING  │ │IN SCALED   │
+ ││HOLD REG    │ │OUTPUT      │                │SCALING HOLD│ │OUTPUT FOR  │                │RAW ANALOG  │                │HOLD REG    │ │OUTPUT      │
+7├┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─               ┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │└───406502───┘ └───406678───┘                └───406508───┘ └───406679───┘                └───407034───┘                └───406514───┘ └───406680───┘
+ │

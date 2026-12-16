@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0103  Segment: 01
+
+ │
+ │ 1 SECOND
+ │ PULSE
+1┼──] [─────────┬──────────────┬──────────────┬────────────────────────────────────────────┬──────────────┬──────────────┬
+ │002200        │              │              │                                            │              │              │
+ │              │ TS101 ST101  │              │ TANK TEMP                                  │ TS102 ST102  │              │ TANK TEMP
+ │              │ TEMP RAW     │              │ LEVEL                                      │ TEMP RAW     │              │ LEVEL
+ │              │ COUNTS       │              │ SCALING HOLD                               │ COUNTS       │              │ SCALING HOLD
+2├              ┴┬────────────┬┴┬────────────┬┴┬────────────┬─┬────────────┬─              ┴┬────────────┬┴┬────────────┬┴┬────────────┬─┬────────────┬─
+ │               │   300006   │ │   405444   │ │   403665   │ │   #00001   │                │   300002   │ │   405446   │ │   403677   │ │   #00001   │
+ │               │            │ │            │ │TANK TEMP   │ │TANK TEMP   │                │            │ │            │ │TANK TEMP   │ │TS102 ST102 │
+ │               │            │ │            │ │LEVEL       │ │LEVEL       │                │            │ │            │ │LEVEL       │ │TEMP        │
+ │               │            │ │            │ │SCALING HOLD│ │SCALING HOLD│                │            │ │            │ │SCALING HOLD│ │AVERAGED RAW│
+3├               ┤            ├─┤            ├─┤            ├─┤            ├─               ┤            ├─┤            ├─┤            ├─┤            ├─
+ │               │   #00000   │ │   #00010   │ │   403668   │ │   403667   │                │   #00000   │ │   #00010   │ │   403680   │ │   403679   │
+ │               │            │ │TANK TEMP   │ │TANK TEMP   │ │TANK TEMP   │                │            │ │TANK TEMP   │ │TANK TEMP   │ │TS102 ST102 │
+ │               │            │ │LEVEL       │ │LEVEL       │ │LEVEL       │                │            │ │LEVEL       │ │LEVEL       │ │TEMP        │
+ │               │            │ │SCALING HOLD│ │SCALING HOLD│ │SCALING HOLD│                │            │ │SCALING HOLD│ │SCALING HOLD│ │AVERAGED RAW│
+4├               ┤    SUB     ├─┤    DIV     ├─┤    ADD     ├─┤    ADD     ├─               ┤    SUB     ├─┤    DIV     ├─┤    ADD     ├─┤    ADD     ├─
+ │               └───405445───┘ └───403665───┘ └───403668───┘ └───403667───┘                └───405447───┘ └───403677───┘ └───403680───┘ └───403679───┘
+ │                                                             TANK TEMP                                                                  TS102 ST102
+ │ AVERAGE NOW                                                 LEVEL                                                                      TEMP
+ │ PULSE                                                       SCALING HOLD                                                               AVERAGED RAW
+5├──] [───────────────────────────────────────────────────────┬────────────┬─────────────────────────────────────────────────────────────┬────────────┬─
+ │002201                                                      │   403667   │                                                             │   403679   │
+ │                                                            │COUNT THAT  │                                                             │COUNT THAT  │
+ │                                                            │SAMPLES WIL │                                                             │SAMPLES WIL │
+ │                                                            │BE AVERAGED │                                                             │BE AVERAGED │
+6├                                                            ┤            ├─                                                            ┤            ├─
+ │                                                            │   402007   │                                                             │   402007   │
+ │                                                            │TS101 ST101 │                                                             │TANK TEMP   │
+ │                                                            │TEMP        │                                                             │LEVEL       │
+ │                                                            │AVERAGED RAW│                                                             │SCALING HOLD│
+7├                                                            ┤    DIV     ├─                                                            ┤    DIV     ├─
+ │                                                            └───403670───┘                                                             └───403682───┘
+ │

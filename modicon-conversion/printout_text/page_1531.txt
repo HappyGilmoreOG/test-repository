@@ -1,0 +1,41 @@
+                                                                                                                                                           03·31 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1580  Segment: 09
+
+ │ CHEESE SKIM                   CHEESE SKIM    CHEESE SKIM    CHEESE SKIM                   CHEESE SKIM    CHEESE SKIM                                  CHEESE SKIN
+ │ VLV PULSE                     CLUSTER        CLUSTER VLV    CLUSTER T>R                   VLV PULSE      CLUSTER VLV                                  CLUSTER VLV
+ │ SEOUENCE                      VALVE PULSE    PULSE TIMER    OUTPUT WORD                   SEOUENCE       PULSE                                        PULSE RESET
+1┼──]P[─────────────────────────┬────────────┬─┬────────────┬─┬────────────┬─              ┬──] [──────────┬────────────┬────────────────···············───( )─────────
+ │016288                        │   405701   │ │   405721   │ │   405751   │               │016288         │   405755   │                               016287
+ │                              │CHEESE SKIM │ │CHEESE SKIM │ │CHEESE SKIM │               │ CHEESE SKIN   │CHEESE SKIM │
+ │                              │CLUSTER T>R │ │CLUSTER VLV │ │CLUSTER     │               │ CLUSTER VLV   │CLUSTER VLV │
+ │                              │POINTER     │ │PULSE       │ │PULSE OUTPUT│               │ PULSE RESET   │PULSE       │
+2├                              ┤            ├─┤            ├─┤            ├─              ┼──]\[──────────┤    UCTR    ├─
+ │                              │   405750   │ │   405752   │ │   016289   │               │016287         └───405756───┘
+ │                              │            │ │            │ │            │               │
+ │                              │            │ │            │ │            │               │
+ │                              │            │ │            │ │            │               │
+3├                             ┬┤    T->R    ├┬┤    T->R    ├─┤    BLKM    ├─              ┼
+ │                             │└───#00011───┘│└───#00011───┘ └───#00001───┘               │
+ │                CHEESE SKIN  │              │                                            │
+ │                CLUSTER VLV  │              │                                            │
+ │                PULSE RESET  │              │                                            │
+4├─────────────────] [─────────┴──────────────┴                                            ┼
+ │               016287                                                                    │
+ │                                                                                         │
+ │                                                                                         │
+ │                                                                                         │
+5├─────────────────────────────────────────────────────────────────────────────────────────┴
+ │
+ │ CS403 AT                                                                   CHEESE SKIM
+ │ CHZ SKM LNS                                                                CLUSTER VLV
+ │ ACTIVE                                                                     PULSE TIMER
+6├──] [──────────────────────────────────────────────────────────────────────┬────────────┬──────────────────────────────┬
+ │011913                                                                     │   405753   │                              │
+ │ CHEESE SKIM                                                               │CHEESE SKIM │                              │                               CHEESE SKIM
+ │ VLV PULSE                                                                 │CLUSTER VLV │                              │                               VLV PULSE
+ │ SEOUENCE                                                                  │PULSE TIMER │                              │                               SEOUENCE
+7├──]\[──────────────────────────────────────────────────────────────────────┤    T1.0    ├─                             ┴······························───( )─────────
+ │016288                                                                     └───405754───┘                                                             016288
+ │

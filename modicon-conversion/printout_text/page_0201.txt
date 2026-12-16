@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0216  Segment: 02
+
+ │                HOT WATER      HOT WATER      HOT WATER                                    HOT WATER      HOT WATER      HOT WATER      HOT WATER
+ │                SYSTEM RTD     SYSTEM         SYSTEM                                       SYSTEM PID     SYSTEM         SYSTEM         SYSTEM
+ │                INPUT          SCALING HOLD   SCALING HOLD                                 CONTROL        OUTPUT         OUTPUT         OUTPUT
+1┼───────────────┬────────────┬┬┬────────────┬┬┬────────────┬┬┬────────────┬┬              ┬┬────────────┬─┬────────────┬─┬────────────┬┬┬────────────┬─
+ │               │   300034   │││   404313   │││   404317   │││   #00000   ││              ││   404282   │ │   404326   │ │   404330   │││   404333   │
+ │               │HOT WATER   │││HOT WATER   │││HOT WATER   │││HOT WATER   ││              ││HOT WATER   │ │HOT WATER   │ │HOT WATER   │││            │
+ │               │SYSTEM      │││SYSTEM      │││SYSTEM      │││SYSTEM      ││              ││SYSTEM      │ │SYSTEM      │ │SYSTEM      │││            │
+ │               │SCALING REG │││SCALING HOLD│││SCALING REG │││SCALING HOLD││              ││OUTPUT      │ │OUTPUT      │ │OUTPUT      │││            │
+2├               ┤            ├┼┤            ├┼┤            ├┼┤            ├┼              ┼┤            ├─┤            ├─┤            ├┼┤            ├─
+ │               │   404312   │││   404315   │││   404319   │││   404321   ││              ││   404327   │ │   404328   │ │   404333   │││   #00000   │
+ │               │HOT WATER   │││HOT WATER   │││HOT WATER   │││HOT WATER   ││              ││            │ │            │ │            │││HOT WATER   │
+ │               │SYSTEM      │││SYSTEM      │││SYSTEM      │││SYSTEM PID  ││              ││            │ │            │ │            │││SYSTEM 4-20 │
+ │               │SCALING HOLD│││SCALING HOLD│││SCALING HOLD│││CONTROL     ││              ││            │ │            │ │            │││MA OUTPUT   │
+3├               ┤    SUB     ├┴┤    DIV     ├┴┤    MULT    ├┴┤    ADD     ├┼              ┼┤    BLKM    ├─┤    EMTH    ├─┤    FTOI    ├┼┤    SUB     ├─
+ │               └───404313───┘ └───404317───┘ └───404321───┘ └───404293───┘│              │└───#00001───┘ └───#00012───┘ └───#00001───┘│└───400047───┘
+ │                                                                          │              │                                            │
+ │                                                                          │              │                                            │
+ │                                                                          │              │                                            │
+4├──────────────────────────────────────────────────────────────────────────┴──────────────┴────────────────────────────────────────────┴
+ │
+ │                                              HOT WATER
+ │                                              SYSTEM PID
+ │                                              CONTROL
+5├─────────────────────────────────────────────┬────────────┬─
+ │                                             │   404280   │
+ │                                             │HOT WATER   │
+ │                                             │SYSTEM PID  │
+ │                                             │CONTROL     │
+6├                                             ┤            ├─
+ │                                             │   404301   │
+ │                                             │            │
+ │                                             │            │
+ │                                             │            │
+7├                                             ┤    PID2    ├─
+ │                                             └───#00007───┘
+ │

@@ -1,0 +1,36 @@
+VFD03 FL251 Infeed Start/Stop/Speed Control                                                                                                                03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1108  Segment: 06
+
+ │ ST201                         FILLER 1       FILLER 1
+ │ TO FILLERS                    SUPPLY         SUPPLY
+ │ AB ACTIVE                     PROC PB        SELECTOR
+1┼──]\[─────────┬─────────────────]P[─────────┬┬────────────┬─
+ │015201        │               010065        ││   412181   │
+ │              │ ST201          FILLER 1     ││            │  FILLER 1       CS402 AT       ST201 AB       CS401 AT       PP202                         FILLER 1
+ │              │ TO FILLERS     SUPPLY       ││            │  SUPPLY         ST201          TO FILLERS     WHITE CLUSTE   ST202 DISCH                   SUPPLY AT
+ │              │ PROC ACTIVE    AB PB        ││            │  INTERLOCK      ACTIVE         COMPLETE       ACTIVE         VFD RESET                     ST201
+2├              ┴──]\[────────────]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[────────────]\[──────────···············───( )─────────
+ │               015181         010066        ││   #00001   │ 015030         011701         015224         011504         010501                        015031
+ │                               FILLER 1     ││            │
+ │                               SUPPLY AT    ││WORKSPACE   │
+ │                               ST201        ││REGISTER    │
+3├────────────────────────────────] [─────────┴┤    SUB     ├─
+ │                              015031         └───410099───┘
+ │ ST202                         FILLER 1       FILLER 1
+ │ TO FILLERS                    SUPPLY         SUPPLY
+ │ AB ACTIVE                     PROC PB        SELECTOR
+4├──]\[─────────┬─────────────────]P[─────────┬┬────────────┬─
+ │015202        │               010065        ││   412181   │
+ │              │ ST202          FILLER 1     ││            │  FILLER 1       CS402 AT       ST202 AB       CS401 AT       PP201                         FILLER 1
+ │              │ TO FILLERS     SUPPLY       ││            │  SUPPLY         ST202          TO FILLERS     WHITE CLUSTE   ST201 DISCH                   SUPPLY AT
+ │              │ PROC ACTIVE    AB PB        ││            │  INTERLOCK      ACTIVE         COMPLETE       ACTIVE         VFD RESET                     ST202
+5├              ┴──]\[────────────]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[────────────]\[──────────···············───( )─────────
+ │               015182         010066        ││   #00002   │ 015030         011702         015227         011504         010502                        015032
+ │                               FILLER 1     ││            │
+ │                               SUPPLY AT    ││WORKSPACE   │
+ │                               ST202        ││REGISTER    │
+6├────────────────────────────────] [─────────┴┤    SUB     ├─
+ │                              015032         └───410099───┘
+ │

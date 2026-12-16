@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0149  Segment: 02
+
+ │ ST212 TEMP                                   ST213                                        ST214
+ │ AVERAGED RAW   TEMP SCALING                  AVERAGED RAW   TEMP SCALING                  AVERAGED RAW   TEMP SCALING
+ │ COUNTS         HOLD REG                      COUNTS         HOLD REG                      COUNTS         HOLD REG
+1┼┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─
+ ││   410518   │││   410521   │               ││   410530   │││   410533   │               ││   410542   │││   410545   │
+ ││TS212 TEMP  │││            │               ││TS213 TEMP  │││            │               ││TS214 TEMP  │││            │
+ ││SCALE       │││TS212 TEMP  │               ││SCALE       │││TS213 TEMP  │               ││SCALE       │││TS214 TEMP  │
+ ││SUBTRACT    │││SCALE RANGE │               ││SUBTRACT    │││SCALE RANGE │               ││SUBTRACT    │││SCALE RANGE │
+2├┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─
+ ││   410425   │││   410426   │               ││   410430   │││   410431   │               ││   410435   │││   410436   │
+ ││            │││            │               ││            │││            │               ││            │││            │
+ ││TEMP SCALING│││TEMP SCALING│               ││TEMP SCALING│││TEMP SCALING│               ││TEMP SCALING│││TEMP SCALING│
+ ││HOLD REG    │││HOLD REG    │               ││HOLD REG    │││HOLD REG    │               ││HOLD REG    │││HOLD REG    │
+3├┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─
+ │└───410519───┘ └───410523───┘               │└───410531───┘ └───410535───┘               │└───410543───┘ └───410547───┘
+ │                                            │                                            │
+ │                                            │                                            │
+ │                                            │                                            │
+4├────────────────────────────────────────────┼────────────────────────────────────────────┼──────────────────────────────
+ │                                            │                                            │
+ │                                            │                                            │
+ │ TEMP SCALING   TEMP SCALING                │ TEMP SCALING   TEMP SCALING                │ TEMP SCALING   TEMP SCALING
+ │ HOLD REG       HOLD REG                    │ HOLD REG       HOLD REG                    │ HOLD REG       HOLD REG
+5├┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─
+ ││   410519   │ │   410523   │                │   410531   │ │   410535   │                │   410543   │ │   410547   │
+ ││            │ │            │                │            │ │            │                │            │ │            │
+ ││TS212 TEMP  │ │TS212 TEMP  │                │TS213 TEMP  │ │TS213 TEMP  │                │TS214 TEMP  │ │TS214 TEMP  │
+ ││SCALE SPAN  │ │SCALE ADJUST│                │SCALE SPAN  │ │SCALE ADJUST│                │SCALE SPAN  │ │SCALE ADJUST│
+6├┤            ├─┤            ├─               ┤            ├─┤            ├─               ┤            ├─┤            ├─
+ ││   410427   │ │   410428   │                │   410432   │ │   410433   │                │   410437   │ │   410438   │
+ ││            │ │TS212 ST212 │                │            │ │TS213 ST213 │                │            │ │TS214 ST214 │
+ ││TEMP SCALING│ │TEMP SCALED │                │TEMP SCALING│ │TEMP SCALED │                │TEMP SCALING│ │TEMP SCALED │
+ ││HOLD REG    │ │OUTPUT      │                │HOLD REG    │ │OUTPUT      │                │HOLD REG    │ │OUTPUT      │
+7├┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │└───410521───┘ └───410401───┘                └───410533───┘ └───410402───┘                └───410545───┘ └───410403───┘
+ │

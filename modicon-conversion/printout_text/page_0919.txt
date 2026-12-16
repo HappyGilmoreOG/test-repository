@@ -1,0 +1,36 @@
+VFD02 FL251 Caser Start/Stop/Speed Control                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0948  Segment: 06
+
+ │                BATCH 1        BATCH 1        BATCH 2        BATCH 2                       BATCH2         BATCH 2                                      BATCH 2
+ │ DRUM FILL      MIXER          AB TO          MIXER          MIXER          BATCH 2        SMALL          AB TO                                        MIXER
+ │ FROM ST109     RECIRCULATE    BLENDER        RECIRCULATE    RECIRCULATE    ACTIVE         BATCH          BLENDER                                      RECIRCULATE
+1┼──]\[────────────]\[────────────]\[─────────┬──]P[─────────┬──]\[─────────┬──]\[─────────┬──]\[─────────┬──]\[─────────┬······························───( )─────────
+ │001228         001121         001122        │010201        │010201        │001183        │001223        │001222        │                              010601
+ │                                            │ BATCH 2      │ BATCH 2      │ BATCH 2      │              │              │                               BATCH 2
+ │                                            │ MIXER        │ MIXER        │ ADD          │ BL101 LEVEL  │              │                               MIXER
+ │                                            │ RECIRCULATE  │ RECIRCULATE  │ DRY INGRED   │ AT MID LEVEL │              │                               RECIRCULATE
+2├                                            ┼──] [─────────┴──]\[─────────┴──] [─────────┴──]\[─────────┴              ┴······························───( )─────────
+ │                                            │010601         010601         001217         001387                                                      001221
+ │                                            │ BATCH 2        BATCH 2                       BLENDER                                                     BATCH 2
+ │                                            │ DRY INGRED     DRY INGRED     BATCH 2        AB/EMPTY                                                    DRY INGRED
+ │                                            │ COMPLETE PB    COMPLETE PB    ACTIVE         COMPLETE                                                    COMPLETE PL
+3├                                            ┼──]P[─────────┬──]\[─────────┬──]\[─────────┬──]\[─────────┬·············································───( )─────────
+ │                                            │010202        │010202        │001183        │001287        │                                             010602
+ │                                            │ BATCH 2      │ BATCH 2      │ BATCH 2      │              │                                              BATCH 2
+ │                                            │ DRY INGRED   │ DRY INGRED   │ ADD          │              │                                              AB TO
+ │                                            │ COMPLETE PL  │ COMPLETE PL  │ DRY INGRED   │              │                                              BLENDER
+4├                                            ┼──] [─────────┴──]\[─────────┴──] [─────────┴              ┴·············································───( )─────────
+ │                                            │010602         010602         001217                                                                     001222
+ │                                            │ BATCH2         BATCH2                        BATCH 2                                                     BATCH2
+ │                                            │ SMALL          SMALL          BATCH 2        AB TO                                                       SMALL
+ │                                            │ BATCH PB       BATCH PB       ACTIVE         BLENDER                                                     BATCH PL
+5├                                            ┼──]P[─────────┬──]\[─────────┬──]\[─────────┬──]\[─────────┬·············································───( )─────────
+ │                                            │010207        │010207        │001183        │001222        │                                             010607
+ │                                            │ BATCH2       │ BATCH2       │ BATCH 2      │              │                                              BATCH2
+ │                                            │ SMALL        │ SMALL        │ ADD          │              │                                              SMALL
+ │                                            │ BATCH        │ BATCH        │ DRY INGRED   │              │                                              BATCH
+6├                                            ┴──] [─────────┴──]\[─────────┴──] [─────────┴              ┴·············································───( )─────────
+ │                                             001223         001223         001217                                                                     001223
+ │

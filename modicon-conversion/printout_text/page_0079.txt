@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0080  Segment: 01
+
+ │                                                                                                          OUTPUT PAST
+ │                                                                                                          PRESSURE
+ │                                                                                                          SACLE
+1┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┬────────────┬─
+ │                                                                                                         │   400226   │
+ │                PASTEURIZED    PASTEURIZED    HLD REG        HOLD REG       HOLD REG                     │GLOBAL      │
+ │                PRESSURE       PRESSURE       PAST           PAST           PAST                         │GLOGAL      │
+ │                RAW 4-20       RAW 4-20       PRESSURE       PRESSURE       PRESSURE                     │OUPTUT FOR  │
+2├───────────────┬────────────┬┬┬────────────┬┬┬────────────┬─┬────────────┬─┬────────────┬─               ┤            ├─
+ │               │   401622   │││   401622   │││   400220   │ │   400221   │ │   400223   │                │   401012   │
+ │               │            │││SET VALUE   │││SET VALUE   │ │SET VALUE   │ │SET VALUE   │                │            │
+ │               │            │││PAST PRESS  │││PAST PRESS  │ │PAST PRESS  │ │PAST PRESS  │                │            │
+ │               │            │││OFFSET      │││SCALING     │ │SCALING     │ │SCALING     │                │            │
+3├               ┤            ├┴┤            ├┼┤            ├─┤            ├─┤            ├─               ┤    BLKM    ├─
+ │               │   #00000   │ │   400120   │││   400121   │ │   400122   │ │   400123   │                └───#00001───┘
+ │               │            │ │HLD REG     │││HOLD REG    │ │HOLD REG    │ │OUTPUT PAST │
+ │               │            │ │PAST        │││PAST        │ │PAST        │ │PRESSURE    │
+ │               │            │ │PRESSURE    │││PRESSURE    │ │PRESSURE    │ │SACLE       │
+4├               ┤    SUB     ├┬┤    SUB     ├┴┤    MULT    ├─┤    DIV     ├─┤    ADD     ├─
+ │               └───400229───┘│└───400220───┘ └───400221───┘ └───400223───┘ └───400226───┘
+ │                             │ PASTEURIZED    HLD REG        HOLD REG       HOLD REG                                                                   COIL PAST
+ │                             │ PRESSURE       PAST           PAST           PAST                                                                       PRESS
+ │                             │ RAW 4-20       PRESSURE       PRESSURE       PRESSURE                                                                   NEGATIVE
+5├                             ┴┬────────────┬┬┬────────────┬─┬────────────┬─┬────────────┬─····························································───( )─────────
+ │                              │   401622   │││   400220   │ │   400221   │ │   400223   │                                                             000130
+ │                              │SET VALUE   │││SET VALUE   │ │SET VALUE   │ │SET VALUE   │
+ │                              │PAST PRESS  │││PAST PRESS  │ │PAST PRESS  │ │PAST PRESS  │
+ │                              │OFFSET      │││SCALING     │ │SCALING     │ │SCALING     │
+6├                              ┤            ├┼┤            ├─┤            ├─┤            ├─
+ │                              │   400120   │││   400124   │ │   400125   │ │   400126   │
+ │                              │HLD REG     │││HOLD REG    │ │HOLD REG    │ │OUTPUT PAST │
+ │                              │PAST        │││PAST        │ │PAST        │ │PRESSURE    │
+ │                              │PRESSURE    │││PRESSURE    │ │PRESSURE    │ │SCALE       │
+7├                              ┤    SUB     ├┴┤    MULT    ├─┤    DIV     ├─┤    MULT    ├─
+ │                              └───400220───┘ └───400221───┘ └───400223───┘ └───400225───┘
+ │

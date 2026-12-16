@@ -1,0 +1,36 @@
+VFD02 FL251 Caser Start/Stop/Speed Control                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0923  Segment: 06
+
+ │ BATCH 2                       BATCH 2        BATCH 2        BATCH 2
+ │ RECALCULATE                   DRY INGRED4    DRY INGRED5    DRY INGRED6
+ │ SIZE PB                       SETPOINT       SETPOINT       SETPOINT
+1┼──]P[─────────┬───────────────┬────────────┬─┬────────────┬─┬────────────┬─
+ │010205        │               │   412449   │ │   412450   │ │   412451   │
+ │              │               │BATCH2      │ │BATCH2      │ │BATCH2      │
+ │              │               │RECALCULATE │ │RECALCULATE │ │RECALCULATE │
+ │              │               │FACTOR      │ │FACTOR      │ │FACTOR      │
+2├              ┼               ┤            ├─┤            ├─┤            ├─
+ │              │               │   404621   │ │   404621   │ │   404621   │
+ │              │               │            │ │            │ │            │
+ │              │               │WORKSPACE   │ │WORKSPACE   │ │WORKSPACE   │
+ │              │               │REGISTER    │ │REGISTER    │ │REGISTER    │
+3├              ┼               ┤    MULT    ├─┤    MULT    ├─┤    MULT    ├─
+ │              │               └───410099───┘ └───410099───┘ └───410099───┘
+ │              │
+ │              │                WORKSPACE      WORKSPACE      WORKSPACE
+ │              │                REGISTER       REGISTER       REGISTER
+4├              ┴───────────────┬────────────┬┬┬────────────┬┬┬────────────┬┬
+ │                              │   410099   │││   410099   │││   410099   ││
+ │                              │            │││            │││            ││
+ │                              │            │││            │││            ││
+ │                              │            │││            │││            ││
+5├                              ┤            ├┴┤            ├┴┤            ├┴
+ │                              │   #00000   │ │   #00000   │ │   #00000   │
+ │                              │BATCH 2     │ │BATCH 2     │ │BATCH 2     │
+ │                              │DRY INGRED4 │ │DRY INGRED5 │ │DRY INGRED6 │
+ │                              │SETPOINT    │ │SETPOINT    │ │SETPOINT    │
+6├                              ┤    SUB     ├─┤    SUB     ├─┤    SUB     ├─
+ │                              └───412449───┘ └───412450───┘ └───412451───┘
+ │

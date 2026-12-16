@@ -1,0 +1,33 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0161  Segment: 02
+
+ │
+ │
+ │
+1┼
+ │
+ │
+ │
+ │
+2├
+ │
+ │                                                                                                                                                       RECIRCULATE
+ │                                                                                                                                                       VALVE COIL
+ │                                                                                                                                                       NO LONGER
+3├                                                                                                                                                     ┬───( )─────────
+ │                                                                                                                                                     │000065
+ │ MAN            HOMO           HTST1 HOMO                    H101 HOMO                     PROCESS                                                   │ OK TO CLOSE
+ │ RECIRCULATE    PRESSURE OK    ON/OFF         SEPARATOR      OIL PRESSURE                  MODE INPUT                                                │ MAIN RECIRC
+ │ PUSH BUTTON    FOR BATCH      COIL           VER            FAIL                          PLC10                                                     │ VALVE IN
+4├──] [─────────┬──] [────────────] [────────────] [────────────]\[─────────┬─────────────────] [──────────────────────────────────────────────────────┴───( )─────────
+ │001633        │001471         000015         001640         001469        │               002306                                                      002414
+ │              │ HOMO           HTST1 HOMO                    H101 HOMO    │
+ │              │ PRESSURE OK    ON/OFF         SEPARATOR      OIL PRESSURE │
+ │              │ FOR BATCH      COIL           VER            FAIL         │
+5├              ┴──] [────────────]\[────────────]\[────────────]\[─────────┴
+ │               001471         000015         001640         001469
+ │
+ │ 000065                                                          FROM PCIP LPC
+ │

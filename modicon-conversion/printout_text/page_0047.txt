@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0047  Segment: 01
+
+ │ SANI                                                                                                                                   SANI PUMP      SANI PUMP
+ │ CHLORINE                                                                                                                               PULSES TO      PULSES NOT
+ │ VALVE COIL                                                                                                                             PUMP HOLD      DONE
+1┼──] [─────────┬─────────────────────────────┬──────────────┬─────────────────────────────┬─────────────────────────────────────────────┬────────────┬┬───( )─────────
+ │000008        │                             │              │                             │                                             │   400574   ││000156
+ │              │ SANITIZER      SANI PUMP    │ SANI PUMP    │ SANI PUMP                   │ VAT-A COOK     SANI PUMP                    │            ││
+ │              │ MERER PULSE    PULSES TO    │ PULSES PER   │ OFF TIMER                   │ #1 TEMP DIFF   PULSES TO                    │            ││
+ │              │ ONE SCAN       PUMP HOLD    │ 10 GAL SET   │ SET REG                     │ SETPOINT       PUMP HOLD                    │            ││
+2├              ┼──]P[─────────┬┬────────────┬┼┬────────────┬┼┬────────────┬─              ┴──]N[──────────┬────────────┬┬               ┤            ├┴
+ │              │000158        ││   400574   │││   400575   │││   400578   │                000010         │   400574   ││               │   #00001   │
+ │              │              ││SANI PUMP   │││SANI PUMP   │││SANI PUMP   │                               │            ││               │            │
+ │              │              ││PULSES PER  │││PULSES TO   │││OFF TIMER   │                               │            ││               │            │
+ │              │              ││10 GAL SET  │││PUMP HOLD   │││SET REG     │                               │            ││               │            │
+3├              ┼              ┴┤            ├┼┤            ├┼┤            ├─                              ┤            ├┴               ┤    SUB     ├─
+ │              │               │   400575   │││   400574   │││   400578   │                               │   #00001   │                └───400967───┘
+ │              │               │SANI PUMP   │││SANI PUMP   │││            │                               │SANI PUMP   │
+ │              │               │PULSES TO   │││OFF TIMER   │││            │                               │PULSES TO   │
+ │              │               │PUMP HOLD   │││SET REG     │││            │                               │PUMP HOLD   │
+4├              ┼               ┤    ADD     ├┴┤    ADD     ├┴┤    ADD     ├─                              ┤    SUB     ├─
+ │              │               └───400574───┘ └───400578───┘ └───400580───┘                               └───400574───┘
+ │              │ SANI PUMP                     SANI PUMP ON                                                                                             SANI PUMP
+ │              │ PULSES NOT                    TIMER SET                                                                                                OFF TIMER
+ │              │ DONE                          REG                                                                                                      DONE COIL
+5├              ┼──] [─────────┬              ┬┬────────────┬──────────────────────────────────────────────────────────────────────────────────────────────( )─────────
+ │              │000156        │              ││   400576   │                                                                                           000157
+ │              │              │ SANI PUMP ON ││SANI PUMP   │
+ │              │              │ TIMER SET    ││OFF TIMER   │
+ │              │              │ REG          ││HOLD REG    │
+6├              ┼              ┴┬────────────┬┴┤    T.01    ├─
+ │              │               │   400576   │ └───400579───┘
+ │              │ SANI PUMP     │SANI PUMP ON│  SANI PUMP                                                                                                VAT-A COOK
+ │              │ OFF TIMER     │TIMER HOLD  │  PULSES NOT                                                                                               #1 TEMP DIFF
+ │              │ DONE COIL     │REG         │  DONE                                                                                                     SETPOINT
+7├              ┴──]\[──────────┤    T.01    ├───] [───────────────────────────────────────────────────────────────────────────────────────────────────────( )─────────
+ │               000157         └───400577───┘ 000156                                                                                                   000010
+ │

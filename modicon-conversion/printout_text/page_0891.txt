@@ -1,0 +1,36 @@
+VFD02 FL251 Caser Start/Stop/Speed Control                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0920  Segment: 06
+
+ │ BATCH 2        BATCH 2        BATCH 2        BATCH 2        BATCH 2
+ │ MILK           TOTAL          TOTAL          TOTAL          TOTAL
+ │ SETPOINT       SETPOINTS      SETPOINTS      SETPOINTS      SETPOINTS
+1┼┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─
+ ││   412441   │ │   412460   │ │   412460   │ │   412460   │ │   412460   │
+ ││BATCH 2     │ │BATCH 2     │ │BATCH 2     │ │BATCH 2     │ │BATCH 2     │
+ ││CREAM       │ │HFCS        │ │DRY INGRED1 │ │DRY INGRED3 │ │DRY INGRED5 │
+ ││SETPOINT    │ │SETPOINT    │ │SETPOINT    │ │SETPOINT    │ │SETPOINT    │
+2├┤            ├─┤            ├─┤            ├─┤            ├─┤            ├─
+ ││   412442   │ │   412444   │ │   412446   │ │   412448   │ │   412450   │
+ ││BATCH 2     │ │BATCH 2     │ │BATCH 2     │ │BATCH 2     │ │BATCH 2     │
+ ││TOTAL       │ │TOTAL       │ │TOTAL       │ │TOTAL       │ │TOTAL       │
+ ││SETPOINTS   │ │SETPOINTS   │ │SETPOINTS   │ │SETPOINTS   │ │SETPOINTS   │
+3├┤    AD16    ├─┤    AD16    ├─┤    AD16    ├─┤    AD16    ├─┤    AD16    ├─
+ │└───412460───┘ └───412460───┘ └───412460───┘ └───412460───┘ └───412460───┘
+ │ BATCH 2        BATCH 2        BATCH 2        BATCH 2        BATCH 2
+ │ TOTAL          TOTAL          TOTAL          TOTAL          TOTAL
+ │ SETPOINTS      SETPOINTS      SETPOINTS      SETPOINTS      SETPOINTS
+4├┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─
+ ││   412460   │ │   412460   │ │   412460   │ │   412460   │ │   412460   │
+ ││BATCH 2     │ │BATCH 2     │ │BATCH 2     │ │BATCH 2     │ │BATCH 2     │
+ ││WATER       │ │RECOVERY    │ │DRY INGRED2 │ │DRY INGRED4 │ │DRY INGRED6 │
+ ││SETPOINT    │ │SETPOINT    │ │SETPOINT    │ │SETPOINT    │ │SETPOINT    │
+5├┤            ├─┤            ├─┤            ├─┤            ├─┤            ├─
+ ││   412443   │ │   412445   │ │   412447   │ │   412449   │ │   412451   │
+ ││BATCH 2     │ │BATCH 2     │ │BATCH 2     │ │BATCH 2     │ │BATCH 2     │
+ ││TOTAL       │ │TOTAL       │ │TOTAL       │ │TOTAL       │ │TOTAL       │
+ ││SETPOINTS   │ │SETPOINTS   │ │SETPOINTS   │ │SETPOINTS   │ │SETPOINTS   │
+6├┤    AD16    ├─┤    AD16    ├─┤    AD16    ├─┤    AD16    ├─┤    AD16    ├─
+ │└───412460───┘ └───412460───┘ └───412460───┘ └───412460───┘ └───412460───┘
+ │

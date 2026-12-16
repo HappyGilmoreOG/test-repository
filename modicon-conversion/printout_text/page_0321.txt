@@ -1,0 +1,41 @@
+VFD01 FL253 Outfeed Start/Stop/Speed Control                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0339  Segment: 03
+
+ │                               CHEESE COOL                                                                                                             CHEESE COOL
+ │                1 MINUTE       NORTH TIME                                                                                                              NORTH IN
+ │                TIMER PULSE    BETWEEN                                                                                                                 DEFROST
+1┼─────────────────]P[──────────┬────────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────( )─────────
+ │               006495         │   407770   │                                                                                                          006774
+ │                CHEESE COOL   │CHEESE COOL │                                                              CHEESE COOL                                  CHEESE COOL
+ │                NORTH         │NORTH TIME  │                                                              NORTH                                        NORTH
+ │                DEFROST       │SINCE LAST  │                                                              DEFROST                                      DEFROST
+2├─────────────────]\[──────────┤    UCTR    ├─              ┬─────────────────────────────────────────────┬────────────┬──────────────────────────────────( )─────────
+ │               006779         └───407771───┘               │                                             │   407778   │                               006779
+ │                                                           │                CHEESE COOL                  │CHEESE COOL │  CHEESE COOL                   CHEESE COOL
+ │                               1 MINUTE                    │                NORTH                        │NORTH AMM ON│  NORTH FAN ON                  NORTH FAN
+ │                               TIMER PULSE                 │                DEFROST                      │DELAY       │  DELAY DONE                    RUNNING IN
+3├─────────────────────────────┬──] [─────────┬──────────────┴───────────────┬────────────┬───────────────┬┤    UCTR    ├───] [────────────────────────────( )─────────
+ │                             │006495        │                              │   407776   │               │└───407779───┘ 006777                        006778
+ │                             │              │                CHEESE COOL   │CHEESE COOL │               │                                              CHEESE COOL
+ │                             │              │                NORTH         │NORTH FAN ON│               │                                              NORTH FAN ON
+ │                             │              │                DEFROST       │DELAY       │               │                                              DELAY DONE
+4├                             ┼              ┼───────────────┬────────────┬─┤    UCTR    ├─              ┴────────────────────────────────────────────────( )─────────
+ │                             │              │               │   407774   │ └───407777───┘                                                             006777
+ │                             │              │ CHEESE COOL   │CHEESE COOL │  CHEESE COOL    CHEESE COOL                                                 CHEESE COOL
+ │                             │              │ NORTH         │NORTH H GAS │  NORTH IN       NORTH FAN                                                   NORTH HOT
+ │                             │              │ DEFROST       │DURATION    │  DEFROST        RUN                                                         GAS
+5├                             ┼              ┴┬────────────┬─┤    UCTR    ├───] [────────────]\[──────────────────────────────────────────────────────────( )─────────
+ │                             │               │   407772   │ └───407775───┘ 006774         006775                                                      006776
+ │                             │ CHEESE COOL   │CHEESE COOL │  CHEESE COOL                                                                               CHEESE COOL
+ │                             │ NORTH IN      │NORTH FAN   │  NORTH IN                                                                                  NORTH FAN
+ │                             │ DEFROST       │OFF         │  DEFROST                                                                                   RUN
+6├                             ┼──] [──────────┤    UCTR    ├───] [─────────┬──────────────────────────────────────────────────────────────────────────────( )─────────
+ │                             │006774         └───407773───┘ 006774        │                                                                           006775
+ │                             │                CHEESE COOL                 │
+ │                             │                NORTH FAN                   │
+ │                             │                RUNNING IN                  │
+7├                             ┴─────────────────] [────────────────────────┴
+ │                                             006778
+ │

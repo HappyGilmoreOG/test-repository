@@ -1,0 +1,39 @@
+                                                                                                                                                           03·17 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0563  Segment: 05
+
+ │ VAT-B COOK OUT TEMP MET TIMER
+ │
+ │
+ │ CS401          CS401
+ │ START/STOP     CIRCUIT
+ │ PB             SELECTOR
+1┼──]P[─────────┬┬────────────┬─
+ │010005        ││   412091   │
+ │ CS401 AT     ││            │                 CS401          CS401                                                                                     CS401 AT
+ │ HTST2 DISCH  ││            │  CS401          SHUTDOWN       SAN/CIP                                                                                   HTST2 DISCH
+ │ ACTIVE       ││            │  INTERLOCK      ERROR          COMPLETE                                                                                  ACTIVE
+2├──] [─────────┴┤            ├───] [────────────]\[────────────]\[──────────···········································································───( )─────────
+ │011505         │   #00005   │ 011500         011582         011583                                                                                    011505
+ │               │            │
+ │               │WORKSPACE   │
+ │               │REGISTER    │
+3├               ┤    SUB     ├─
+ │               └───410099───┘
+ │ CS401          CS401
+ │ START/STOP     CIRCUIT
+ │ PB             SELECTOR
+4├──]P[─────────┬┬────────────┬─
+ │010005        ││   412091   │
+ │ CS401 AT     ││            │                 FILLER 1       FILLER 2       FILLER 3       FILLER 4       FILLER 5                                     CS401 AT
+ │ ALL FILLERS  ││            │  CS401          SUPPLY PROC    SUPPLY PROC    SUPPLY PROC    SUPPLY PROC    SUPPLY PROC                                  ALL FILLERS
+ │ ACTIVE       ││            │  INTERLOCK      ENABLED        ENABLED        ENABLED        ENABLED        ENABLED                                      ACTIVE
+5├──] [─────────┴┤            ├───] [────────────]\[────────────]\[────────────]\[────────────]\[────────────]\[──────────······························───( )─────────
+ │011506         │   #00006   │ 011500         015045         015075         015105         015135         015165                                       011506
+ │               │            │
+ │               │WORKSPACE   │
+ │               │REGISTER    │
+6├               ┤    SUB     ├─
+ │               └───410099───┘
+ │

@@ -1,0 +1,26 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0071  Segment: 01
+
+ │
+ │
+ │
+1┼┬────────────┬─
+ ││   #00001   │
+ ││CANCEL      │                                CANCEL         CANCEL         CANCEL         CANCEL         CANCEL
+ ││BUTTERMILK  │                                BUTTERMILK     BUTTERMILK     BUTTERMILK     BUTTERMILK     BUTTERMILK
+ ││CYCLE       │                                SETTINGS       SETTINGS       SETTINGS       SETTINGS       CYCLE
+2├┤            ├───────────────────────────────┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─
+ ││   400094   │                               │   400096   │ │   400098   │ │   400098   │ │   400098   │ │   400094   │
+ ││            │                               │REMOTE VAT  │ │BUTTERMILK  │ │BUTTERMILK  │ │            │ │            │
+ ││            │                               │8 HEAT/COOL │ │STEP #1&2   │ │STEP #3     │ │CHECK AIR   │ │            │
+ ││            │                               │0=OFF       │ │1=PASTURIZE │ │BREAK &     │ │SPACE HOLD  │ │            │
+3├┤    SUB     ├─                              ┤            ├─┤            ├─┤            ├─┤            ├─┤            ├─
+ │└───400967───┘                               │   400950   │ │   401460   │ │   401495   │ │   400112   │ │   #00000   │
+ │                                             │            │ │            │ │            │ │            │ │CANCEL      │
+ │                                             │            │ │            │ │            │ │            │ │BUTTERMILK  │
+ │                                             │            │ │            │ │            │ │            │ │CYCLE       │
+4├                                             ┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─┤    MULT    ├─
+ │                                             └───#00004───┘ └───#00001───┘ └───#00001───┘ └───#00001───┘ └───400094───┘
+ │

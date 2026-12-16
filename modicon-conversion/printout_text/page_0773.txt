@@ -1,0 +1,36 @@
+Pulse non parallel inlet and outlet valves                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0799  Segment: 06
+
+ │ CS401 AT                      FILLER LNS
+ │ ALL FILLERS                   VS STEP
+ │ ACTIVE                        NUMBER
+1┼──]\[────────────────────────┬┬────────────┬─
+ │011506                       ││   414631   │
+ │ FILLER         RESET CYCLE  ││FILLER LNS  │
+ │ LINES VS       FILLER LINES ││VS STEP     │
+ │ ADVANCE        CIP PULSE    ││NUMBER      │
+2├──]P[─────────┬──] [─────────┴┤            ├─
+ │011394        │016000         │   414631   │
+ │              │               │            │
+ │              │               │            │
+ │              │               │            │
+3├              ┼               ┤     XOR    ├─
+ │              │               └───#00007───┘
+ │              │                               FILLER LNS     FILLER LNS
+ │              │                               VALVE SEO      VALVE SEO
+ │              │                               HEX VALUES     HEX VALUES
+4├              ┴───────────────┬────────────┬─┬────────────┬─┬────────────┬─
+ │                              │   416951   │ │   417911   │ │   417941   │
+ │                              │FILLER LNS  │ │FILLER LNS  │ │FILLER LNS  │
+ │                              │VS STEP     │ │VS STEP     │ │VS STEP     │
+ │                              │NUMBER      │ │HEX1 PNTR   │ │HEX2 PNTR   │
+5├                              ┤            ├─┤            ├─┤            ├─
+ │                              │   414631   │ │   414634   │ │   414636   │
+ │                              │            │ │            │ │            │
+ │                              │            │ │            │ │            │
+ │                              │            │ │            │ │            │
+6├                              ┤    T->R    ├─┤    T->R    ├─┤    T->R    ├─
+ │                              └───#00022───┘ └───#00022───┘ └───#00022───┘
+ │

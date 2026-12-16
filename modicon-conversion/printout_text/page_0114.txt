@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0115  Segment: 01
+
+ │
+ │ 1 SECOND
+ │ PULSE
+1┼──] [─────────┬──────────────┬──────────────┬────────────────────────────────────────────┬──────────────┬──────────────┬
+ │002200        │              │              │                                            │              │              │
+ │              │ TS215 ST215  │ TEMP         │ TEMP                                       │ TS216 ST216  │ TEMP         │ TEMP
+ │              │ TEMP RAW     │ AVERAGING    │ AVERAGING                                  │ TEMP RAW     │ AVERAGING    │ AVERAGING
+ │              │ COUNTS       │ HOLD REG     │ HOLD REG                                   │ COUNTS       │ HOLD REG     │ HOLD REG
+2├              ┴┬────────────┬┴┬────────────┬┴┬────────────┬─                             ┼┬────────────┬┴┬────────────┬┴┬────────────┬─
+ │               │   300217   │ │   410548   │ │   410550   │                              ││   300218   │ │   410560   │ │   410562   │
+ │               │            │ │            │ │TEMP        │                              ││            │ │            │ │TEMP        │
+ │               │            │ │            │ │AVERAGING   │                              ││            │ │            │ │AVERAGING   │
+ │               │            │ │            │ │HOLD REG    │                              ││            │ │            │ │HOLD REG    │
+3├               ┤            ├─┤            ├─┤            ├─                             ┼┤            ├─┤            ├─┤            ├─
+ │               │   #00000   │ │   #00010   │ │   410552   │                              ││   #00000   │ │   #00010   │ │   410564   │
+ │               │TEMP        │ │TEMP        │ │TEMP        │                              ││TEMP        │ │TEMP        │ │TEMP        │
+ │               │AVERAGING   │ │AVERAGING   │ │AVERAGING   │                              ││AVERAGING   │ │AVERAGING   │ │AVERAGING   │
+ │               │HOLD REG    │ │HOLD REG    │ │HOLD REG    │                              ││HOLD REG    │ │HOLD REG    │ │HOLD REG    │
+4├               ┤    SU16    ├─┤    DV16    ├─┤    AD16    ├─                             ┴┤    SU16    ├─┤    DV16    ├─┤    AD16    ├─
+ │               └───410548───┘ └───410550───┘ └───410552───┘                               └───410560───┘ └───410562───┘ └───410564───┘
+ │                                              TEMP                                                                       TEMP
+ │ AVERAGE NOW                                  AVERAGING                                                                  AVERAGING
+ │ PULSE                                        HOLD REG                                                                   HOLD REG
+5├──] [────────────────────────────────────────┬────────────┬───────────────┬─────────────────────────────────────────────┬────────────┬─
+ │002201                                       │   410552   │               │                                             │   410564   │
+ │                                             │COUNT THAT  │               │                                             │COUNT THAT  │
+ │                                             │SAMPLES WIL │               │                                             │SAMPLES WIL │
+ │                                             │BE AVERAGED │               │                                             │BE AVERAGED │
+6├                                             ┤            ├─              ┴                                             ┤            ├─
+ │                                             │   402007   │                                                             │   402007   │
+ │                                             │ST215       │                                                             │TS216       │
+ │                                             │AVERAGED RAW│                                                             │AVERAGED RAW│
+ │                                             │COUNTS      │                                                             │COUNTS      │
+7├                                             ┤    DV16    ├─                                                            ┤    DV16    ├─
+ │                                             └───410554───┘                                                             └───410566───┘
+ │

@@ -1,0 +1,44 @@
+VFD215-5 HTST#1 Cream Pump Start/Stop/Speed Control                                                                                                        03·28 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1331  Segment: 08
+
+ │                                                                  Using MSTR to comm thru CEV's to VFD's
+ │
+ │
+ │ HTST #1                       CREAM PUMP     VFD SPEED
+ │ CREAM PUMP     VFD Start      PID2 LOOP      CALC
+ │ RUN COIL       Code#32778     MANIPULATED    WORKSPACE
+1┼──] [──────────┬────────────┬┬┬────────────┬─┬────────────┬─
+ │002155         │   408690   │││   400402   │ │   410095   │
+ │               │HTST#1 CREAM│││            │ │            │
+ │               │PUMP RUN    │││            │ │            │
+ │               │CODE        │││            │ │            │
+2├               ┤            ├┼┤            ├─┤            ├─
+ │               │   421550   │││   #01466   │ │   #00000   │
+ │               │            │││VFD SPEED   │ │HTST#1 CREAM│
+ │               │            │││CALC        │ │PUMP SPEED  │
+ │               │            │││WORKSPACE   │ │CODE        │
+3├               ┤    BLKM    ├┴┤    MULT    ├─┤    SUB     ├─
+ │               └───#00001───┘ └───410095───┘ └───421551───┘
+ │ HTST #1                       PP110 HS101
+ │ CREAM PUMP     VFD Stop       CREAM PMP      VFD Reset
+ │ RUN COIL       Code#36866     VFD COM        Code#36994
+4├──]\[──────────┬────────────┬┬──] [──────────┬────────────┬┬
+ │002155         │   408691   ││010509         │   408692   ││
+ │               │HTST#1 CREAM││               │HTST#1 CREAM││
+ │               │PUMP RUN    ││               │PUMP RUN    ││
+ │               │CODE        ││               │CODE        ││
+5├               ┤            ├┼               ┤            ├┼
+ │               │   421550   ││               │   421550   ││
+ │               │            ││               │            ││
+ │               │            ││               │            ││
+ │               │            ││               │            ││
+6├               ┤    BLKM    ├┴               ┤    BLKM    ├┴
+ │               └───#00001───┘                └───#00001───┘
+ │
+ │
+ │
+7├──────────────────────────────
+ │
+ │

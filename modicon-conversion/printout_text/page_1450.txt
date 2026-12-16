@@ -1,0 +1,70 @@
+Short Comments                                                                                                                                             03·29 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+Reference Short Comment                                     Reference Short Comment
+--------- ------------------------------------------------  --------- ------------------------------------------------
+ N1359    Using MSTR to comm thru CEV's to VFD's             N1365    Using MSTR to comm thru CEV's to VFD's
+
+ N1682    Added this logic to troubleshoot peercop (MBP)     N1688    pp109
+          network issues
+
+ 000065   FROM PCIP LPC                                      000280   NORMALY OPEN TO RECIRC
+
+ 000281   NORMALY OPEN TO RECIRC                             000707   THIS SOLENOID SWITHCES FROM CONTROL AIR FOR SOUR
+                                                                      CREAM TO HOUSE AIR PULSED BY AV121B SOLENOID FOR
+                                                                      CIP.
+
+ 002167   From FL252 Magelis HMI XBTGT4330                   002184   From FL252 Magelis HMI XBTGT4330
+
+ 002230   THIS COIL WAS USED...START FILLER RETURN PUMP      002232   WAS USED...OK TO PULSE SKIM CLUSTER(COIL #424
+          (COIL #422 fROM PLC43)                                      FROM PLC43)
+
+ 002416   NOT BEING USED                                     002448   AV 296 IS AIR TO CLOSE
+
+ 003184   This is from VFD 218-4 Status word                 003257   SHUTS OFF COOLING WHEN sc SETPOINT IS REACHED
+
+ 004225   NORMALY OPEN TO RECIRC                             004607   NORMALY OPEN TO RECIRC
+
+ 004641   PROBE NORMALY OPEN WHEN TANK IS FULL               004642   READ FROM CHEESE ROOOM CIP #43
+
+ 004643   suspend                                            004644   NODE 34 CHEESE ROOM CONFIG REG#5
+
+ 004645   NODE 34 CHEESE ROOM CONFIG REG                     004646   Using MSTR to comm thru CEV's to VFD's
+                                                                      #36866 cmd stops vfd
+                                                                      #32770 cmd starts vfd
+                                                                      #33026 cmd resets vfd fault
+
+ 004647   Using MSTR to comm thru CEV's to VFD's             004648   Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd                                        #36866 cmd stops vfd
+          #32770 cmd starts vfd                                       #32770 cmd starts vfd
+          #33026 cmd resets vfd fault                                 #33026 cmd resets vfd fault
+
+ 004649   Added this logic to troubleshoot peercop (MBP)     004650   Using MSTR to comm thru CEV's to VFD's
+          network issues                                              #36866 cmd stops vfd
+                                                                      #32770 cmd starts vfd
+                                                                      #33026 cmd resets vfd fault
+
+ 004651   Using MSTR to comm thru CEV's to VFD's             004652   Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd                                        #36866 cmd stops vfd
+          #32770 cmd starts vfd                                       #32770 cmd starts vfd
+          #33026 cmd resets vfd fault                                 #33026 cmd resets vfd fault
+
+ 004653   Using MSTR to comm thru CEV's to VFD's             004654   Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd                                        #36866 cmd stops vfd
+          #32770 cmd starts vfd                                       #32770 cmd starts vfd
+          #33026 cmd resets vfd fault                                 #33026 cmd resets vfd fault
+
+ 004655   Using MSTR to comm thru CEV's to VFD's             004656   Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd                                        #36866 cmd stops vfd
+          #32770 cmd starts vfd                                       #32770 cmd starts vfd
+          #33026 cmd resets vfd fault                                 #33026 cmd resets vfd fault
+
+ 004706   READ FROM CHEESE ROOOM CIP #43                     006273   Using MSTR to comm thru CEV's to VFD's
+
+ 006274   Using MSTR to comm thru CEV's to VFD's             006275   Using MSTR to comm thru CEV's to VFD's
+
+ 006276   Using MSTR to comm thru CEV's to VFD's             006277   Using MSTR to comm thru CEV's to VFD's
+
+ 006278   Using MSTR to comm thru CEV's to VFD's             006279
+
+ 006280   From FL252 Magelis HMI XBTGT4330                   006815   Using MSTR to comm thru CEV's to VFD's

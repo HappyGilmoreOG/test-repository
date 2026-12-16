@@ -1,0 +1,41 @@
+VFD01 FL253 Outfeed Start/Stop/Speed Control                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0319  Segment: 03
+
+ │                CHEESE         CHEESE                        CHEESE         CHEESE                        CHEESE         CHEESE
+ │                COOLER SOUTH   COOLER TEMP                   COOLER         COOLER TEMP                   COOLER NORTH   COOLER TEMP
+ │                RTD INPUT      SCALE HOLD                    CENTRAL RTD    SCALE HOLD                    RTD INPUT      SCALE HOLD
+1┼              ┬┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─
+ │              ││   300047   │││   407652   │               ││   300048   │││   407657   │               ││   300049   │││   407662   │
+ │              ││CHEESE COOL │││CHEESE COOL │               ││CHEESE COOL │││CHEESE COOL │               ││CHEESE COOL │││CHEESE COOL │
+ │              ││SOUTH OFFSET│││SOUTH SPAN  │               ││CEN OFFSET  │││CEN SPAN    │               ││NORTH OFFSET│││NORTH SPAN  │
+ │              ││SCALING REG │││SCALING REG │               ││SCALING REG │││SCALING REG │               ││SCALING REG │││SCALING REG │
+2├              ┼┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─
+ │              ││   407700   │││   407701   │               ││   407705   │││   407706   │               ││   407710   │││   407711   │
+ │              ││CHEESE      │││CHEESE      │               ││CHEESE      │││CHEESE      │               ││CHEESE      │││CHEESE      │
+ │              ││COOLER TEMP │││COOLER TEMP │               ││COOLER TEMP │││COOLER TEMP │               ││COOLER TEMP │││COOLER TEMP │
+ │              ││SCALE HOLD  │││SCALE HOLD  │               ││SCALE HOLD  │││SCALE HOLD  │               ││SCALE HOLD  │││SCALE HOLD  │
+3├              ┼┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─
+ │              │└───407651───┘ └───407654───┘               │└───407656───┘ └───407659───┘               │└───407661───┘ └───407664───┘
+ │              │                                            │                                            │
+ │ 1 MINUTE     │                                            │                                            │
+ │ TIMER PULSE  │                                            │                                            │
+4├──] [─────────┼────────────────────────────────────────────┼─────────────────────────────┬──────────────┼─────────────────────────────┬
+ │006495        │                                            │                             │              │                             │
+ │              │ CHEESE         CHEESE                      │ CHEESE         CHEESE       │              │ CHEESE         CHEESE       │
+ │              │ COOLER TEMP    COOLER TEMP                 │ COOLER TEMP    COOLER TEMP  │              │ COOLER TEMP    COOLER TEMP  │
+ │              │ SCALE HOLD     SCALE HOLD                  │ SCALE HOLD     SCALE HOLD   │              │ SCALE HOLD     SCALE HOLD   │
+5├              ┴┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬┼              ┴┬────────────┬─┬────────────┬┴
+ │               │   407651   │ │   407654   │                │   407656   │ │   407659   ││               │   407661   │ │   407664   │
+ │               │CHEESE COOL │ │CHEESE COOL │                │CHEESE COOL │ │CHEESE COOL ││               │CHEESE COOL │ │CHEESE COOL │
+ │               │SOUTH RANGE │ │SOUTH ADJUST│                │CEN RANGE   │ │CEN ADJUST  ││               │NORTH RANGE │ │NORTH ADJUST│
+ │               │SCALING REG │ │SCALING REG │                │SCALING REG │ │SCALING REG ││               │SCALING REG │ │SCALING REG │
+6├               ┤            ├─┤            ├─               ┤            ├─┤            ├┴               ┤            ├─┤            ├─
+ │               │   407702   │ │   407703   │                │   407707   │ │   407708   │                │   407712   │ │   407713   │
+ │               │CHEESE      │ │CHEESE COOL │                │CHEESE      │ │CHEESE COOL │                │CHEESE      │ │CHEESE COOL │
+ │               │COOLER TEMP │ │SOUTH SCALED│                │COOLER TEMP │ │CEN SCALED  │                │COOLER TEMP │ │NORTH SCALED│
+ │               │SCALE HOLD  │ │TEMP IN     │                │SCALE HOLD  │ │TEMPIN 10THS│                │SCALE HOLD  │ │TEMPIN 10THS│
+7├               ┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │               └───407652───┘ └───407704───┘                └───407657───┘ └───407709───┘                └───407662───┘ └───407714───┘
+ │

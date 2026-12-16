@@ -1,0 +1,21 @@
+VFD02 FL251 Caser Start/Stop/Speed Control                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0973  Segment: 06
+
+ │ BATCH          BATCH XFR                                                                                                                              TURNOFF
+ │ TRANSFER       ENABLE                                                                                                                                 BATCH
+ │ S/S PB         COMBINE                                                                                                                                TRANSFER
+1┼──]P[─────────┬──] [──────────························································································································───( )─────────
+ │010044        │001299                                                                                                                                 001290
+ │ BATCH        │
+ │ TRANSFER     │
+ │ AB PB        │
+2├──]P[─────────┴
+ │010046
+ │ TURNOFF        BLENDER        HTST2          HTST2          BATCH 1        BATCH 1        BATCH 2        BATCH 2        BATCH 2                       INTLK
+ │ BATCH          AB/EMPTY       SUPPLY AT      SUPPLY AT      MIXER          AB TO          MIXER          AB TO          DATA                          BATCH
+ │ TRANSFER       COMPLETE       ST109          ST110          RECIRCULATE    BLENDER        RECIRCULATE    BLENDER        ENTER                         TRANSFER
+3├──]\[────────────]\[────────────]\[────────────]\[────────────]\[────────────]\[────────────]\[────────────]\[────────────]\[────────────]\[─────────────( )─────────
+ │001290         001287         014903         014904         001121         001122         001221         001222         001162         001262         001291
+ │

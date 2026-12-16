@@ -1,0 +1,36 @@
+                                                                                                                                                           03·28 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1127  Segment: 06
+
+ │ ST209                         FILLER 2       FILLER 2
+ │ TO FILLERS                    SUPPLY         SUPPLY
+ │ AB ACTIVE                     PROC PB        SELECTOR
+1┼──]\[─────────┬─────────────────]P[─────────┬┬────────────┬─
+ │015209        │               010070        ││   412182   │
+ │              │ ST209          FILLER 2     ││            │  FILLER 2       CS401 AT       ST209 AB       CS402 AT                                     FILLER 2
+ │              │ TO FILLER      SUPPLY       ││            │  SUPPLY         ST209          TO FILLERS     BY-PRODUCT                                   SUPPLY AT
+ │              │ PROC ACTI      AB PB        ││            │  INTERLOCK      ACTIVE         COMPLETE       CLUSTER                                      ST209
+2├              ┴──]\[────────────]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[──────────······························───( )─────────
+ │               015189         010071        ││   #00009   │ 015060         011501         015248         011709                                       015069
+ │                               FILLER 2     ││            │
+ │                               SUPPLY AT    ││WORKSPACE   │
+ │                               ST209        ││REGISTER    │
+3├────────────────────────────────] [─────────┴┤    SUB     ├─
+ │                              015069         └───410099───┘
+ │ ST210                         FILLER 2       FILLER 2
+ │ TO FILLERS                    SUPPLY         SUPPLY
+ │ AB ACTIVE                     PROC PB        SELECTOR
+4├──]\[─────────┬─────────────────]P[─────────┬┬────────────┬─
+ │015210        │               010070        ││   412182   │
+ │              │ ST210          FILLER 2     ││            │  FILLER 2       CS401 AT       ST210 AB       CS402 AT                                     FILLER 2
+ │              │ TO FILLER      SUPPLY       ││            │  SUPPLY         ST210          TO FILLERS     BY-PRODUCT                                   SUPPLY AT
+ │              │ PROC ACTI      AB PB        ││            │  INTERLOCK      ACTIVE         COMPLETE       CLUSTER                                      ST210
+5├              ┴──]\[────────────]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[──────────······························───( )─────────
+ │               015190         010071        ││   #00010   │ 015060         011502         015251         011709                                       015070
+ │                               FILLER 2     ││            │
+ │                               SUPPLY AT    ││WORKSPACE   │
+ │                               ST210        ││REGISTER    │
+6├────────────────────────────────] [─────────┴┤    SUB     ├─
+ │                              015070         └───410099───┘
+ │

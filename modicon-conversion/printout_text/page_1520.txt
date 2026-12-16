@@ -1,0 +1,41 @@
+                                                                                                                                                           03·31 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1569  Segment: 09
+
+ │ AEROCOM                                                                                                                                               AEROCOM
+ │ CARRIER SEND                                                                                                                                          SYSTEM OK
+ │ GREEN PB IN                                                                                                                                           COIL
+1┼──] [────────────────────────┬┬────────────┬───────────────┬··························································································───( )─────────
+ │100150                       ││   #00003   │               │                                                                                          003950
+ │ AEROCOM                     ││AEROCOM     │               │                                                                                           START DELAY
+ │ CARRIER SEND                ││FAULT RESET │               │                                                                                           AFTER FAULT
+ │ GREEN PB IN                 ││TIMER       │               │                                                                                           RESET TIMER
+2├──] [────────────────────────┴┤    T1.0    ├─              ┼┬────────────┬─···········································································───( )─────────
+ │100286                        └───410250───┘               ││   #00002   │                                                                            003972
+ │ AEROCOM        AEROCOM                                    ││            │
+ │ SYSTEM OK      SYSTEM                                     ││            │
+ │ COIL           FAILED                                     ││            │
+3├──] [────────────]\[───────────────────────────────────────┴┤    T1.0    ├─
+ │003950         003954                                       └───401063───┘
+ │ START DELAY    AEROCOM        AEROCOM        AEROCOM
+ │ AFTER FAULT    BLOWER MOTOR   SYSTEM OK      CARRIER SEND                                                                                             SEND CARRIER
+ │ RESET TIMER    STARTER        COIL           GREEN PB IN                                                                                              TO LAB COIL
+4├──] [────────────]\[────────────] [─────────┬──] [─────────┬──────────────────────────────····························································───( )─────────
+ │003972         000834         003950        │100150        │                                                                                          003951
+ │                                            │ AEROCOM      │                START DELAY    AEROCOM        AEROCOM        AEROCOM                       SEND CARRIER
+ │                                            │ RECEIVE RED  │                AFTER FAULT    BLOWER MOTOR   SYSTEM OK      CARRIER SEND                  TO RECEIVING
+ │                                            │ PB IN LAB    │                RESET TIMER    STARTER        COIL           GREEN PB IN                   ROOM
+5├                                            ┴──] [─────────┼              ┬──] [────────────]\[────────────] [─────────┬──] [─────────┬──────────────────( )─────────
+ │                                             100287        │              │003972         000834         003950        │100286        │               003952
+ │                AEROCOM                       AEROCOM      │              │                                            │ AEROCOM      │
+ │                SYSTEM OK      SEND CARRIER   CARRIER AT   │              │                                            │ CARRIER      │
+ │                COIL           TO LAB COIL    LAB          │              │                                            │ RECEIVE RED  │
+6├─────────────────] [────────────] [────────────]\[─────────┴              ┼                                            ┴──] [─────────┼
+ │               003950         003951         100288                       │                                             100151        │
+ │                                                                          │                AEROCOM        SEND CARRIER   AEROCOM      │
+ │                                                                          │                SYSTEM OK      TO RECEIVING   CARRIER AT   │
+ │                                                                          │                COIL           ROOM           RECEIVING    │
+7├──────────────────────────────────────────────────────────────────────────┴─────────────────] [────────────] [────────────]\[─────────┴
+ │                                                                                          003950         003952         100152
+ │

@@ -1,0 +1,41 @@
+Counters / FL251 / Bossev                                                                                                                                  03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0295  Segment: 03
+
+ │ CS301          CONDUCTIVI                    CS301 RETURN   CONDUCTIVI
+ │ CONDUCTIVITY   TY AT PUMP                    CONDUCTIVITY   TY AT
+ │ AT PUMP        HOLD REG                      RAW COUNTS     RETURN HOLD
+1┼┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─
+ ││   408005   │││   406227   │               ││   408007   │││   406232   │
+ ││CONDUCTIVI  │││CONDUCTIVI  │               ││CONDUCTIVI  │││CONDUCTIVI  │
+ ││TY AT PUMP  │││TY AT PUMP  │               ││TY AT       │││TY AT       │
+ ││OFFSET      │││RANGE       │               ││RETURN      │││RETURN      │
+2├┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─
+ ││   406126   │││   406127   │               ││   406131   │││   406132   │
+ ││CONDUCTIVI  │││CONDUCTIVI  │               ││CONDUCTIVI  │││CONDUCTIVI  │
+ ││TY AT PUMP  │││TY AT PUMP  │               ││TY AT       │││TY AT       │
+ ││HOLD REG    │││HOLD REG    │               ││RETURN HOLD │││RETURN HOLD │
+3├┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─
+ │└───406225───┘ └───406229───┘               │└───406230───┘ └───406234───┘
+ │                                            │
+ │                                            │
+ │                                            │
+4├────────────────────────────────────────────┼
+ │                                            │
+ │ CONDUCTIVI     CONDUCTIVI                  │ CONDUCTIVI     CONDUCTIVI
+ │ TY AT PUMP     TY AT PUMP                  │ TY AT          TY AT
+ │ HOLD REG       HOLD REG                    │ RETURN HOLD    RETURN HOLD
+5├┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─
+ ││   406225   │ │   406229   │                │   406230   │ │   406234   │
+ ││CONDUCTIVI  │ │CONDUCTIVI  │                │CONDUCTIVI  │ │CONDUCTICI  │
+ ││TY AT PUMP  │ │TY AT PUMP  │                │TY AT       │ │TY AT       │
+ ││SPAN        │ │ADJUST      │                │RETURN SPAN │ │RETURN      │
+6├┤            ├─┤            ├─               ┤            ├─┤            ├─
+ ││   406128   │ │   406129   │                │   406133   │ │   406134   │
+ ││CONDUCTIVI  │ │CS301       │                │CONDUCTIVI  │ │C3301       │
+ ││TY AT PUMP  │ │CONDUCTIVITY│                │TY AT       │ │CNDUCTIVITY │
+ ││HOLD REG    │ │AT PUMP     │                │RETURN HOLD │ │RETURN      │
+7├┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │└───406227───┘ └───412041───┘                └───406232───┘ └───406130───┘
+ │

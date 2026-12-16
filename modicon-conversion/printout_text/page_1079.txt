@@ -1,0 +1,21 @@
+VFD03 FL251 Infeed Start/Stop/Speed Control                                                                                                                03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1116  Segment: 06
+
+ │ FILLER 1       FILLER 1       FILLER 1       FILLER 1       FL251 STOP                                                                                FILLER 1
+ │ SUPPLY         SUPPLY         SUPPLY PURGE   SUPPLY PROC    PURGE PULSE                                                                               SUPPLY PURGE
+ │ PURGE PB       PURGE PB       COMPLETE       ENABLED        COIL                                                                                      ENABLED
+1┼──]P[─────────┬──]\[─────────┬──]\[────────────] [────────────]\[─────────┬···········································································───( )─────────
+ │010067        │010067        │015050         015045         015027        │                                                                           015048
+ │ FL251 START  │              │                                            │                                                                            FILLER 1
+ │ PURGE PULSE  │              │                                            │                                                                            SUPPLY PURGE
+ │ COIL         │              │                                            │                                                                            ENABLED PL
+2├──]P[─────────┼              ┼                                            ┴···········································································───( )─────────
+ │015026        │              │                                                                                                                        010467
+ │ FILLER 1     │ FILLER 1     │
+ │ SUPPLY PURGE │ SUPPLY PURGE │
+ │ ENABLED      │ ENABLED      │
+3├──] [─────────┴──]\[─────────┴
+ │015048         015048
+ │

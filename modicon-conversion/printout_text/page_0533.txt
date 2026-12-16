@@ -1,0 +1,36 @@
+                                                                                                                                                           03·17 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0562  Segment: 05
+
+ │ CS401          CS401
+ │ START/STOP     CIRCUIT
+ │ PB             SELECTOR
+1┼──]P[─────────┬┬────────────┬─
+ │010005        ││   412091   │
+ │ CS401 AT     ││            │                 CS401          CS401          BATCH TO       HTST1 DISCH                                                 CS401 AT
+ │ HTST1 DISCH  ││            │  CS401          SHUTDOWN       SAN/CIP        CHEESE         TO TANKS                                                    HTST1 DISCH
+ │ LINES ACTIVE ││            │  INTERLOCK      ERROR          COMPLETE       LINES          ACTIVE                                                      LINES ACTIVE
+2├──] [─────────┴┤            ├───] [────────────]\[────────────]\[────────────]\[────────────]\[──────────────────────────────────────────────────────────( )─────────
+ │011503         │   #00003   │ 011500         011582         011583         002409         011420                                                      011503
+ │               │            │
+ │               │WORKSPACE   │
+ │               │REGISTER    │
+3├               ┤    SUB     ├─
+ │               └───410099───┘
+ │ CS401          CS401
+ │ START/STOP     CIRCUIT
+ │ PB             SELECTOR
+4├──]P[─────────┬┬────────────┬─
+ │010005        ││   412091   │
+ │ CS401 AT     ││            │                 FILLER 1       FILLER 2       FILLER 3       FILLER 4       FILLER 5                                     CS401 AT
+ │ WHITE CLUSTE ││            │  CS401          SUPPLY VIA     SUPPLY VIA     SUPPLY VIA     SUPPLY VIA     SUPPLY VIA     BATCH 1        BATCH 2        WHITE CLUSTE
+ │ ACTIVE       ││            │  INTERLOCK      VG203          VG203          VG203          VG203          VG203          ACTIVE         ACTIVE         ACTIVE
+5├──] [─────────┴┤            ├───] [────────────]\[────────────]\[────────────]\[────────────]\[────────────]\[────────────]\[────────────]\[─────────────( )─────────
+ │011504         │   #00004   │ 011500         015043         015073         015103         015133         015163         001083         001183         011504
+ │               │            │
+ │               │WORKSPACE   │
+ │               │REGISTER    │
+6├               ┤    SUB     ├─
+ │               └───410099───┘
+ │

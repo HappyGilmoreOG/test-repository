@@ -1,0 +1,41 @@
+VFD01 FL253 Outfeed Start/Stop/Speed Control                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0340  Segment: 03
+
+ │                               CHEESE COOL                                                                                                             CHEESE COOL
+ │                1 MINUTE       DOCK TIME                                                                                                               DOCK IN
+ │                TIMER PULSE    BETWEEN                                                                                                                 DEFROST
+1┼─────────────────]P[──────────┬────────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────( )─────────
+ │               006495         │   407780   │                                                                                                          006780
+ │                CHEESE COOL   │CHEESE COOL │                                                              CHEESE COOL                                  CHEESE COOL
+ │                DOCK          │DOCK TIME   │                                                              DOCK                                         DOCK
+ │                DEFROST       │SINCE LAST  │                                                              DEFROST                                      DEFROST
+2├─────────────────]\[──────────┤    UCTR    ├─              ┬─────────────────────────────────────────────┬────────────┬──────────────────────────────────( )─────────
+ │               006785         └───407781───┘               │                                             │   407788   │                               006785
+ │                                                           │                CHEESE COOL                  │CHEESE COOL │  CHEESE COOL                   CHEESE COOL
+ │                               1 MINUTE                    │                DOCK                         │DOCK AMM ON │  DOCK FAN ON                   DOCK FAN
+ │                               TIMER PULSE                 │                DEFROST                      │DELAY       │  DELAY DONE                    RUNNING IN
+3├─────────────────────────────┬──] [─────────┬──────────────┴───────────────┬────────────┬───────────────┬┤    UCTR    ├───] [────────────────────────────( )─────────
+ │                             │006495        │                              │   407786   │               │└───407789───┘ 006783                        006784
+ │                             │              │                CHEESE COOL   │CHEESE COOL │               │                                              CHEESE COOL
+ │                             │              │                DOCK          │DOCK FAN ON │               │                                              DOCK FAN ON
+ │                             │              │                DEFROST       │DELAY       │               │                                              DELAY DONE
+4├                             ┼              ┼───────────────┬────────────┬─┤    UCTR    ├─              ┴────────────────────────────────────────────────( )─────────
+ │                             │              │               │   407784   │ └───407787───┘                                                             006783
+ │                             │              │ CHEESE COOL   │CHEESE COOL │  CHEESE COOL    CHEESE COOL                                                 CHEESE COOL
+ │                             │              │ DOCK DEFROST  │DOCK H GAS  │  DOCK IN        DOCK FAN                                                    DOCK HOT
+ │                             │              │ FAN OFF       │DURATION    │  DEFROST        RUN                                                         GAS
+5├                             ┼              ┴┬────────────┬─┤    UCTR    ├───] [────────────]\[──────────────────────────────────────────────────────────( )─────────
+ │                             │               │   407782   │ └───407785───┘ 006780         006781                                                      006782
+ │                             │ CHEESE COOL   │            │  CHEESE COOL                                                                               CHEESE COOL
+ │                             │ DOCK IN       │            │  DOCK IN                                                                                   DOCK FAN
+ │                             │ DEFROST       │            │  DEFROST                                                                                   RUN
+6├                             ┼──] [──────────┤    UCTR    ├───] [─────────┬──────────────────────────────────────────────────────────────────────────────( )─────────
+ │                             │006780         └───407873───┘ 006780        │                                                                           006781
+ │                             │                CHEESE COOL                 │
+ │                             │                DOCK FAN                    │
+ │                             │                RUNNING IN                  │
+7├                             ┴─────────────────] [────────────────────────┴
+ │                                             006784
+ │

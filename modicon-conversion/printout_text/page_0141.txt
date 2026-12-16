@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0142  Segment: 02
+
+ │ TS101 ST101    TANK TEMP                     TANK TEMP      TANK TEMP                     TS103 ST103    TANK TEMP
+ │ TEMP           LEVEL                         LEVEL          LEVEL                         TEMP           LEVEL
+ │ AVERAGED RAW   SCALING HOLD                  SCALING HOLD   SCALING HOLD                  AVERAGED RAW   SCALING HOLD
+1┼┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─
+ ││   403670   │││   403673   │               ││   403682   │││   403685   │               ││   403694   │││   403697   │
+ ││TS101 ST101 │││TS101 ST101 │               ││TS102 ST102 │││TS102 ST102 │               ││TS103 ST103 │││TS103 ST103 │
+ ││TEMP OFFSET │││TEMP RANGE  │               ││TEMP OFFSET │││TEMP RANGE  │               ││TEMP OFFSET │││TEMP RANGE  │
+ ││SCALING     │││SCALING     │               ││SCALING     │││SCALING     │               ││SCALING     │││SCALING     │
+2├┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─
+ ││   405500   │││   405501   │               ││   405504   │││   405505   │               ││   405508   │││   405509   │
+ ││TANK TEMP   │││TANK TEMP   │               ││TANK TEMP   │││TANK TEMP   │               ││TANK TEMP   │││TANK TEMP   │
+ ││LEVEL       │││LEVEL       │               ││LEVEL       │││LEVEL       │               ││LEVEL       │││LEVEL       │
+ ││SCALING HOLD│││SCALING HOLD│               ││SCALING HOLD│││SCALING HOLD│               ││SCALING HOLD│││SCALING HOLD│
+3├┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─
+ │└───403671───┘ └───403675───┘               │└───403683───┘ └───403687───┘               │└───403695───┘ └───403699───┘
+ │                                            │                                            │
+ │                                            │                                            │
+ │                                            │                                            │
+4├────────────────────────────────────────────┼────────────────────────────────────────────┼──────────────────────────────
+ │                                            │                                            │
+ │ TANK TEMP      TANK TEMP                   │ TANK TEMP      TANK TEMP                   │ TANK TEMP      TANK TEMP
+ │ LEVEL          LEVEL                       │ LEVEL          LEVEL                       │ LEVEL          LEVEL
+ │ SCALING HOLD   SCALING HOLD                │ SCALING HOLD   SCALING HOLD                │ SCALING HOLD   SCALING HOLD
+5├┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─
+ ││   403671   │ │   403675   │                │   403683   │ │   403687   │                │   403695   │ │   403699   │
+ ││TS101 ST101 │ │TS101 ST101 │                │TS102 ST102 │ │TS102 ST102 │                │TS103 ST103 │ │TS103 ST103 │
+ ││TEMP SPAN   │ │TEMP ADJUST │                │TEMP SPAN   │ │TEMP ADJUST │                │TEMP SPAN   │ │TEMP ADJUST │
+ ││SCALING     │ │SCALING     │                │SCALING     │ │SCALING     │                │SCALING     │ │SCALING     │
+6├┤            ├─┤            ├─               ┤            ├─┤            ├─               ┤            ├─┤            ├─
+ ││   405502   │ │   405503   │                │   405506   │ │   405507   │                │   405510   │ │   405511   │
+ ││TANK TEMP   │ │            │                │TANK TEMP   │ │            │                │TANK TEMP   │ │            │
+ ││LEVEL       │ │ST101       │                │LEVEL       │ │ST102       │                │LEVEL       │ │ST103       │
+ ││SCALING HOLD│ │TEMP        │                │SCALING HOLD│ │TEMP        │                │SCALING HOLD│ │TEMP        │
+7├┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │└───403673───┘ └───412301───┘                └───403685───┘ └───412302───┘                └───403697───┘ └───412303───┘
+ │

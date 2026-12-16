@@ -1,0 +1,41 @@
+                                                                                                                                                           03·31 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1537  Segment: 09
+
+ │ VAT-C          VAT-C AMP                                    VAT-C HOT                                                   VAT-C          VAT-C PROD
+ │ PP216          DRAW SCALING                  VAT-C HOT      WATER                                                       PROD IN        IN SCALING
+ │ AMP DRAW       HOLD REG                      WATER TEMP     SCALING HOLD                                                TO HEAT        HOLD REG
+1┼┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─                                            ┬┬────────────┬┬┬────────────┬─
+ ││   300053   │││   406450   │               ││   300058   │││   406456   │                                             ││   300063   │││   406462   │
+ ││VAT-C       │││VAT-C       │               ││VAT-C   HOT │││VAT-C   HOT │                                             ││VAT-C PROD  │││VAT-C PROD  │
+ ││PP-215      │││PP-215      │               ││WATER       │││WATER       │                                             ││IN          │││IN          │
+ ││OFFSET      │││RANGE       │               ││OFFSET      │││RANGE       │                                             ││OFFSET      │││RANGE       │
+2├┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─                                            ┼┤            ├┼┤            ├─
+ ││   406582   │││   406583   │               ││   406586   │││   406587   │                                             ││   406590   │││   406591   │
+ ││VAT-C AMP   │││VAT-C AMP   │               ││VAT-C HOT   │││VAT-C HOT   │                                             ││VAT-C PROD  │││VAT-C PROD  │
+ ││DRAW SCALING│││DRAW SCALING│               ││WATER       │││WATER       │                                             ││IN SCALING  │││IN SCALING  │
+ ││HOLD REG    │││HOLD REG    │               ││SCALING HOLD│││SCALING HOLD│                                             ││HOLD REG    │││HOLD REG    │
+3├┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─                                            ┼┤    SUB     ├┴┤    MULT    ├─
+ │└───406448───┘ └───406452───┘               │└───406454───┘ └───406458───┘                                             │└───406460───┘ └───406464───┘
+ │                                            │                                                                          │
+ │                                            │                                                                          │
+ │                                            │                                                                          │
+4├────────────────────────────────────────────┼────────────────────────────────────────────┬─────────────────────────────┼
+ │                                            │                                            │                             │
+ │ VAT-C AMP      VAT-C AMP                   │ VAT-C HOT      VAT-C HOT                   │ VAT-C HOT                   │ VAT-C PROD     VAT-C PROD
+ │ DRAW SCALING   DRAW SCALING                │ WATER          WATER                       │ WATER SCALED                │ IN SCALING     IN SCALING
+ │ HOLD REG       HOLD REG                    │ SCALING HOLD   SCALING HOLD                │ FOR PID                     │ HOLD REG       HOLD REG
+5├┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─              ┴┬────────────┬─              ┴┬────────────┬─┬────────────┬─
+ ││   406448   │ │   406452   │                │   406454   │ │   406458   │                │   406671   │                │   406460   │ │   406464   │
+ ││VAT-C       │ │VAT-C       │                │VAT-C   HOT │ │VAT-C   HOT │                │            │                │VAT-C PROD  │ │VAT-C PROD  │
+ ││PP-215      │ │PP-215      │                │WATER       │ │WATER       │                │            │                │IN          │ │IN          │
+ ││SPAN        │ │ADJUST      │                │SPAN        │ │ADJUST      │                │            │                │SPAN        │ │ADJUST      │
+6├┤            ├─┤            ├─               ┤            ├─┤            ├─               ┤            ├─               ┤            ├─┤            ├─
+ ││   406584   │ │   406585   │                │   406588   │ │   406589   │                │   #00000   │                │   406592   │ │   406593   │
+ ││VAT-C AMP   │ │VAT-C AMP   │                │VAT-C HOT   │ │VAT-C HOT   │                │VAT-C HOT   │                │VAT-C PROD  │ │VAT-C PROD  │
+ ││DRAW SCALING│ │DRAW SCALED │                │WATER       │ │WATER SCALED│                │WATER PID   │                │IN SCALING  │ │IN SCALED   │
+ ││HOLD REG    │ │OUTPUT      │                │SCALING HOLD│ │FOR PID     │                │RAW ANALOG  │                │HOLD REG    │ │OUTPUT      │
+7├┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─               ┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │└───406450───┘ └───406670───┘                └───406456───┘ └───406671───┘                └───406974───┘                └───406462───┘ └───406672───┘
+ │

@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0045  Segment: 01
+
+ │                               INPUT          SET VALUE                     SET VALUE
+ │                               SANITIZER      SANITIZER                     SANITIZER
+ │                               INPUT TEMP     OFFSET                        SCALE
+1┼──────────────────────────────┬────────────┬┬┬────────────┬────────────────┬────────────┬─┬────────────┬─
+ │                              │   401633   │││   400200   │                │   400201   │ │   #00000   │
+ │                              │SET VALUE   │││SET VALUE   │                │            │ │SET VALUE   │
+ │                              │SANITIZER   │││SANITIZER   │                │            │ │SANITIZER   │
+ │                              │OFFSET      │││SCALING     │                │            │ │SCALE       │
+2├                              ┤            ├┼┤            ├─               ┤            ├─┤            ├─
+ │                              │   400100   │││   400102   │                │   400104   │ │   400203   │
+ │                              │SET VALUE   │││SET VALUE   │                │SET VALUE   │ │PID REG     │
+ │                              │SANITIZER   │││SANITIZER   │                │SANITIZER   │ │SANITIZER   │
+ │                              │OFFSET      │││SCALE       │                │SCALE       │ │PID2 LOOP   │
+3├                              ┤    SUB     ├┴┤    DIV     ├─               ┤    MULT    ├─┤    ADD     ├─
+ │                              └───400200───┘ └───400201───┘                └───400203───┘ └───401113───┘
+ │                SANI HOT
+ │                WATER VALVE
+ │                COIL
+4├─────────────────] [───────────────────────────────────────┬─────────────────────────────┬──────────────┬
+ │               000006                                      │                             │              │
+ │ SANI HOT                                                  │ PID REG                     │ PID REG      │ SET VALUE      HLD REG        SET VALUE
+ │ WATER VALVE                                               │ SANITIZER                   │ SANITIZER    │ SANITIZER      SANITIZER      SANITIZER
+ │ COIL                                                      │ PID2 LOOP                   │ PID2 LOOP    │ SCALE          HOT TEMP       STEAM
+5├──]\[──────────┬────────────┬─                             ┴┬────────────┬─              ┴┬────────────┬┼┬────────────┬┬┬────────────┬─┬────────────┬─
+ │000006         │   #00000   │                               │   401100   │                │   401102   │││   400205   │││   400209   │ │   400106   │
+ │               │            │                               │PID REG     │                │            │││HLD REG     │││SET VALUE   │ │SET VALUE   │
+ │               │            │                               │SANITIZER   │                │            │││SANITIZER   │││SANITIZER   │ │SANITIZER   │
+ │               │            │                               │PID2 LOOP   │                │            │││STEAM OVER  │││STEAM       │ │STEAM       │
+6├               ┤            ├─                              ┤            ├─               ┤            ├┴┤            ├┴┤            ├─┤            ├─
+ │               │   #00000   │                               │   401125   │                │   #00000   │ │   400108   │ │   400105   │ │   400105   │
+ │               │OUTPUT      │                               │            │                │HLD ERG     │ │HLD REG     │ │SET VALUE   │ │OUTPUT      │
+ │               │SANITIZER   │                               │            │                │SANITIZER   │ │SANITIZER   │ │SANITIZER   │ │SANITIZER   │
+ │               │STEAM       │                               │            │                │HOT TEMP    │ │HOT TEMP    │ │STEAM       │ │STEAM       │
+7├               ┤    ADD     ├─                              ┤    PID2    ├─               ┤    ADD     ├─┤    DIV     ├─┤    MULT    ├─┤    ADD     ├─
+ │               └───400023───┘                               └───#00001───┘                └───400206───┘ └───400208───┘ └───400106───┘ └───400023───┘
+ │

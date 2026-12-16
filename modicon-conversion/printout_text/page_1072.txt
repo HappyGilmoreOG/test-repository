@@ -1,0 +1,36 @@
+VFD03 FL251 Infeed Start/Stop/Speed Control                                                                                                                03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1109  Segment: 06
+
+ │ ST203                         FILLER 1       FILLER 1
+ │ TO FILLERS                    SUPPLY         SUPPLY
+ │ AB ACTIVE                     PROC PB        SELECTOR
+1┼──]\[─────────┬─────────────────]P[─────────┬┬────────────┬─
+ │015203        │               010065        ││   412181   │
+ │              │ ST203          FILLER 1     ││            │  FILLER 1       CS402 AT       ST203 AB       CS401 AT                                     FILLER 1
+ │              │ TO FILLERS     SUPPLY       ││            │  SUPPLY         ST203          TO FILLERS     WHITE CLUSTE                                 SUPPLY AT
+ │              │ PROC ACTIVE    AB PB        ││            │  INTERLOCK      ACTIVE         COMPLETE       ACTIVE                                       ST203
+2├              ┴──]\[────────────]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[──────────······························───( )─────────
+ │               015183         010066        ││   #00003   │ 015030         011703         015230         011504                                       015033
+ │                               FILLER 1     ││            │
+ │                               SUPPLY AT    ││WORKSPACE   │
+ │                               ST203        ││REGISTER    │
+3├────────────────────────────────] [─────────┴┤    SUB     ├─
+ │                              015033         └───410099───┘
+ │ ST204                         FILLER 1       FILLER 1
+ │ TO FILLERS                    SUPPLY         SUPPLY
+ │ AB ACTIVE                     PROC PB        SELECTOR
+4├──]\[─────────┬─────────────────]P[─────────┬┬────────────┬─
+ │015204        │               010065        ││   412181   │
+ │              │ ST204          FILLER 1     ││            │  FILLER 1       CS402 AT       ST204 AB       CS401 AT                                     FILLER 1
+ │              │ TO FILLERS     SUPPLY       ││            │  SUPPLY         ST204          TO FILLERS     WHITE CLUSTE                                 SUPPLY AT
+ │              │ PROC ACTIVE    AB PB        ││            │  INTERLOCK      ACTIVE         COMPLETE       ACTIVE                                       ST204
+5├              ┴──]\[────────────]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[──────────······························───( )─────────
+ │               015184         010066        ││   #00004   │ 015030         011704         015233         011504                                       015034
+ │                               FILLER 1     ││            │
+ │                               SUPPLY AT    ││WORKSPACE   │
+ │                               ST204        ││REGISTER    │
+6├────────────────────────────────] [─────────┴┤    SUB     ├─
+ │                              015034         └───410099───┘
+ │

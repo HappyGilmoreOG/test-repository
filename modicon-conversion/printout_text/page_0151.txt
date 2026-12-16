@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0152  Segment: 02
+
+ │ TS222-1        TANK TEMP                     TS222-2
+ │ ST222 CHIL     LEVEL                         ST222 CHILL
+ │ WATER IN       SCALING HOLD                  WATER OUT      HOLD REG
+1┼┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─
+ ││   403910   │││   403913   │               ││   403924   │││   403928   │
+ ││TS122-1     │││TS122-1     │               ││TS122-2     │││TS122-2     │
+ ││ST222 CHILL │││ST222 CHILL │               ││ST222 CHILL │││ST222 CHILL │
+ ││WATER IN    │││WATER IN    │               ││WATER OUT   │││WATER OUT   │
+2├┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─
+ ││   405584   │││   405585   │               ││   405588   │││   405589   │
+ ││TANK TEMP   │││TANK TEMP   │               ││            │││            │
+ ││LEVEL       │││LEVEL       │               ││            │││            │
+ ││SCALING HOLD│││SCALING HOLD│               ││HOLD REG    │││HOLD REG    │
+3├┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─
+ │└───403911───┘ └───403915───┘               │└───403926───┘ └───403930───┘
+ │                                            │
+ │                                            │
+ │                                            │
+4├────────────────────────────────────────────┼──────────────────────────────
+ │                                            │
+ │ TANK TEMP      TANK TEMP                   │
+ │ LEVEL          LEVEL                       │
+ │ SCALING HOLD   SCALING HOLD                │ HOLD REG       HOLD REG
+5├┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─
+ ││   403911   │ │   403915   │                │   403926   │ │   403930   │
+ ││TS122-1     │ │TS122-1     │                │TS122-2     │ │TS122-2     │
+ ││ST222 CHILL │ │ST222 CHILL │                │ST222 CHILL │ │ST222 CHILL │
+ ││WATER IN    │ │WATER IN    │                │WATER OUT   │ │WATER OUT   │
+6├┤            ├─┤            ├─               ┤            ├─┤            ├─
+ ││   405586   │ │   405587   │                │   405590   │ │   405591   │
+ ││TANK TEMP   │ │TS122-1     │                │            │ │TS122-2     │
+ ││LEVEL       │ │ST122 CHILL │                │            │ │ST122 CHILL │
+ ││SCALING HOLD│ │WATER IN    │                │HOLD REG    │ │WATER OUT   │
+7├┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │└───403913───┘ └───412343───┘                └───403928───┘ └───412344───┘
+ │

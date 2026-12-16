@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0164  Segment: 02
+
+ │                               RUN MILK       RUN MILK                                                                                                 RUN MILK
+ │                               WITH LOW       WITH LOW                                                                                                 WITH LOW
+ │                               BALANCE        BALANCE                                                                                                  BALANCE
+1┼                             ┬──]\[────────────] [─────────┬··························································································───( )─────────
+ │                             │002424         002425        │                                                                                          002425
+ │ TAKE SYSTEM    RAW LINE     │ BALANCE                     │                WATER TO                                                                   RUN MILK
+ │ TO MILK        PURGED WITH  │ TANK LEVEL                  │ HTST#1 FLOW    MILK BAL                                                                   WITH LOW
+ │ COIL           MILK FROM    │ PROBE ON                    │ METER PULSE    TANK GAL                                                                   BALANCE
+2├──] [─────────┬──] [─────────┼──] [─────────┬──────────────┴──] [──────────┬────────────┬─····························································───( )─────────
+ │002416        │002420        │001688        │               100048         │   403251   │                                                             002424
+ │              │ RAW LINE     │              │                              │RUN IN      │  RAW LINE       BALANCE        REOUEST TO                    OPEN SILO
+ │              │ PURGED WITH  │              │                              │BALANCE LOW │  PURGED WITH    TANK LEVEL     BATCH FROM                    16 OUTLET
+ │              │ MILK FROM 6  │              │                              │MODE GALLON │  MILK FROM      PROBE ON       SILO#16                       VALVE
+3├              ┼──] [─────────┴              ┴                             ┬┤    UCTR    ├┬──] [─────────┬──] [─────────┬──] [──────────···············───( )─────────
+ │              │002421                                                     │└───403239───┘│002420        │001688        │002417                        002426
+ │              │                                                           │              │ RAW LINE     │              │ REOUEST TO                    OPEN SILO 6
+ │              │ SYSTEM ON                                                 │              │ PURGED WITH  │              │ BATCH FROM                    OUTLET
+ │              │ MILK                                                      │              │ MILK FROM 6  │              │ SILO #6                       VALVE
+4├              ┼──]\[──────────────────────────────────────────────────────┴              ┴──] [─────────┴              ┴──] [──────────···············───( )─────────
+ │              │002404                                                                     002421                        002418                        002427
+ │              │ RUN MILK                      WATER TO
+ │              │ WITH LOW       HTST#1 FLOW    MILK SYSTEM                                                                                              FLUSH TO
+ │              │ BALANCE        METER PULSE    FLUSH GAL                                                                                                MILK DONE
+5├              ┼──] [────────────] [──────────┬────────────┬─··························································································───( )─────────
+ │              │002424         100048         │   403252   │                                                                                           002428
+ │              │                              │            │  RUN MILK       REOUEST TO                                                                 OPEN SILO
+ │              │ SYSTEM ON                    │            │  WITH LOW       BATCH FROM                                                                 16 OUTLET
+ │              │ MILK                         │            │  BALANCE        SILO#16                                                                    VALVE FINAL
+6├              ┴──]\[─────────┬───────────────┤    UCTR    ├───] [─────────┬──] [──────────····························································───( )─────────
+ │               002404        │               └───403240───┘ 002424        │002417                                                                     002429
+ │                             │                                            │ REOUEST TO                                                                 OPEN SILO 6
+ │                             │                                            │ BATCH FROM                                                                 OUTLET
+ │                             │                                            │ SILO #6                                                                    VALVE FOR
+7├                             ┴                                            ┴──] [──────────····························································───( )─────────
+ │                                                                           002418                                                                     002430
+ │

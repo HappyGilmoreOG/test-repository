@@ -1,0 +1,36 @@
+VFD02 FL251 Caser Start/Stop/Speed Control                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0997  Segment: 06
+
+ │ HTST2 SUP      HTST 2
+ │ PROCESS        SUPPLY
+ │ S/S PB         SELECTOR
+1┼──]P[─────────┬┬────────────┬─
+ │010025        ││   412161   │
+ │ HTST2 SUP    ││            │  HTST2                         HTST2          HTST2          HTST2
+ │ AIR BLOW     ││            │  SUPPLY         HTST2 IN       SUPPLY         SUPPLY         SUPPLY                                                      HTST2
+ │ S/S PB       ││            │  INTERLOCK      RUN MODE       INTERLOCK      INTERLOCK      INTERLOCK                                                   AT ST109
+2├──]P[─────────┼┤            ├───] [────────────] [────────────]\[────────────]\[────────────]\[──────────·············································───( )─────────
+ │010026        ││   #00003   │ 001751         001783         001751         001751         001751                                                      001754
+ │              ││            │
+ │ HTST2        ││WORKSPACE   │
+ │ AT ST109     ││REGISTER    │
+3├──] [─────────┴┤    SUB     ├─
+ │001754         └───410099───┘
+ │ HTST2 SUP      HTST 2
+ │ PROCESS        SUPPLY
+ │ S/S PB         SELECTOR
+4├──]P[─────────┬┬────────────┬─
+ │010025        ││   412161   │
+ │ HTST2 SUP    ││            │  HTST2                         HTST2          HTST2          HTST2
+ │ AIR BLOW     ││            │  SUPPLY         HTST2 IN       SUPPLY         SUPPLY         SUPPLY                                                      HTST2
+ │ S/S PB       ││            │  INTERLOCK      RUN MODE       INTERLOCK      INTERLOCK      INTERLOCK                                                   AT ST110
+5├──]P[─────────┼┤            ├───] [────────────] [────────────]\[────────────]\[────────────]\[──────────·············································───( )─────────
+ │010026        ││   #00004   │ 001751         001783         001751         001751         001751                                                      001755
+ │              ││            │
+ │ HTST2        ││WORKSPACE   │
+ │ AT ST110     ││REGISTER    │
+6├──] [─────────┴┤    SUB     ├─
+ │001755         └───410099───┘
+ │

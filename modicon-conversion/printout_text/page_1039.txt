@@ -1,0 +1,36 @@
+VFD03 FL251 Infeed Start/Stop/Speed Control                                                                                                                03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1076  Segment: 06
+
+ │ HTST2 SUP      HTST 2
+ │ PROCESS        SUPPLY
+ │ S/S PB         SELECTOR
+1┼──]P[─────────┬┬────────────┬─
+ │010025        ││   412161   │
+ │ HTST2 SUP    ││            │  HTST2          BATCH 1        BATCH 1        CS301 AT                                                                   HTST2
+ │ AIR BLOW     ││            │  SUPPLY         MIXER          AB TO          ST109          DRUM FILL                                                   SUPPLY AT
+ │ S/S PB       ││            │  INTERLOCK      RECIRCULATE    BLENDER        ACTIVE         FROM ST109                                                  ST109
+2├──]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[────────────]\[──────────·············································───( )─────────
+ │010026        ││   #00003   │ 014900         001121         001122         011104         001228                                                      014903
+ │ HTST2        ││            │
+ │ SUPPLY AT    ││WORKSPACE   │
+ │ ST109        ││REGISTER    │
+3├──] [─────────┴┤    SUB     ├─
+ │014903         └───410099───┘
+ │ HTST2 SUP      HTST 2
+ │ PROCESS        SUPPLY
+ │ S/S PB         SELECTOR
+4├──]P[─────────┬┬────────────┬─
+ │010025        ││   412161   │
+ │ HTST2 SUP    ││            │  HTST2          BATCH 2        BATCH 2        CS301 AT                                                                   HTST2
+ │ AIR BLOW     ││            │  SUPPLY         MIXER          AB TO          ST110                                                                      SUPPLY AT
+ │ S/S PB       ││            │  INTERLOCK      RECIRCULATE    BLENDER        ACTIVE                                                                     ST110
+5├──]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[──────────····························································───( )─────────
+ │010026        ││   #00004   │ 014900         001221         001222         011105                                                                     014904
+ │ HTST2        ││            │
+ │ SUPPLY AT    ││WORKSPACE   │
+ │ ST110        ││REGISTER    │
+6├──] [─────────┴┤    SUB     ├─
+ │014904         └───410099───┘
+ │

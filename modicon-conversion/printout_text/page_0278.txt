@@ -1,0 +1,41 @@
+Counters / FL251 / Bossev                                                                                                                                  03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0296  Segment: 03
+
+ │                PUMP                                         RETURN                        STEAM PID
+ │ VAT-B PID      FLOWMETER                     VAT-B HOT      WATER                         REG SET
+ │ LOOP COUNTER   HOLD REG                      WATER PID      FLOWMETER                     POINT
+1┼┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬              ┬┬────────────┬─
+ ││   408003   │││   406237   │               ││   408008   │││   406242   │               ││   406011   ││              ││   406082   │
+ ││PUMP        │││PUMP        │               ││RETURN      │││RETURN      │               ││STEAM PID   ││              ││STEAM PID   │
+ ││FLOWMETER   │││FLOWMETER   │               ││FLOWMETER   │││FLOWMETER   │               ││REG SCALED  ││              ││REG         │
+ ││OFFSET FOR  │││RANGE FOR   │               ││OFFSET      │││RANGE       │               ││PROCESS     ││              ││PROPORTION  │
+2├┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─              ┼┤            ├┴┬────────────┬┼┤            ├─
+ ││   406136   │││   406137   │               ││   406141   │││   406142   │               ││   406010   │ │   406080   │││   406015   │
+ ││PUMP        │││PUMP        │               ││RETURN      │││RETURN      │               ││            │ │            │││            │
+ ││FLOWMETER   │││FLOWMETER   │               ││WATER       │││WATER       │               ││            │ │            │││            │
+ ││HOLD REG    │││HOLD REG    │               ││FLOWMETER   │││FLOWMETER   │               ││            │ │            │││            │
+3├┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┬┤            ├┴┤    BLKM    ├─
+ │└───406235───┘ └───406239───┘               │└───406240───┘ └───406244───┘               │└───406080───┘││   #00010   │ └───#00003───┘
+ │                                            │                                            │              ││            │
+ │                                            │                                            │              ││            │
+ │                                            │                                            │              ││            │
+4├────────────────────────────────────────────┼────────────────────────────────────────────┴              ┼┤    SUB     ├┬┬────────────┬─┬────────────┬─
+ │                                            │                                                           │└───406080───┘││   #00005   │ │   406085   │
+ │ PUMP           PUMP                        │ RETURN         RETURN                                     │              ││            │ │STEAM PID   │
+ │ FLOWMETER      FLOWMETER                   │ WATER          WATER                                      │              ││            │ │REG         │
+ │ HOLD REG       HOLD REG                    │ FLOWMETER      FLOWMETER                                  │              ││            │ │PROPORTION  │
+5├┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─                             ┴──────────────┴┤    T1.0    ├─┤            ├─
+ ││   406235   │ │   406239   │                │   406240   │ │   406244   │                                              └───406081───┘ │   406015   │
+ ││PUMP        │ │PUMP        │                │RETURN      │ │RETURN      │                                                             │            │
+ ││FLOWMETER   │ │FLOWMETER   │                │FLOWMETER   │ │FLOWMETER   │                                                             │            │
+ ││SPAN FOR    │ │ADJUST FOR  │                │SPAN        │ │ADJUST      │                                                             │            │
+6├┤            ├─┤            ├─               ┤            ├─┤            ├─                                                            ┤    BLKM    ├─
+ ││   406138   │ │   406139   │                │   406143   │ │   406144   │                                                             └───#00003───┘
+ ││PUMP        │ │PUMP        │                │RETURN      │ │RETURN      │
+ ││FLOWMETER   │ │FLOWMETER   │                │WATER       │ │FLOWMETER   │
+ ││HOLD REG    │ │SCALED      │                │FLOWMETER   │ │SCALED      │
+7├┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │└───406237───┘ └───406140───┘                └───406242───┘ └───406145───┘
+ │

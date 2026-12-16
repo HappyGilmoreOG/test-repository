@@ -1,0 +1,41 @@
+VFD01 FL253 Outfeed Start/Stop/Speed Control                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0334  Segment: 03
+
+ │                                                                                                          CART COOLER    CART COOLER
+ │                                                                                                          WEST TEMP      WEST RTD
+ │                                                                                                          SETPOINT       SCALED TEMP
+1┼────────────────────────────────────────────────────────────────────────────────────────────────────────┬┬────────────┬┬┬────────────┬─
+ │                                                                                                        ││   407311   │││   407245   │
+ │                                              CART COOLER    CART COOLER                                ││            │││CART COOLER │
+ │                                              EAST TEMP      EAST RTD                                   ││            │││WEST LOW    │
+ │                                              SETPOINT       SCALED TEMP                                ││            │││TEMP ALARM  │
+2├────────────────────────────────────────────┬┬────────────┬┬┬────────────┬─                             ┼┤            ├┼┤            ├┬
+ │                                            ││   407309   │││   407240   │                              ││   #00003   │││   407575   ││
+ │                                            ││            │││CART COOLER │                              ││CART COOLER │││            ││
+ │                                            ││            │││EAST LOW    │                              ││WEST LOW    │││            ││
+ │                                            ││            │││TEMP ALARM  │                              ││TEMP ALARM  │││JUNK        ││
+3├                                            ┼┤            ├┼┤            ├┬                             ┼┤    SUB     ├┴┤    SUB     ├┼
+ │                                            ││   #00003   │││   407574   ││                             │└───407575───┘ └───406074───┘│
+ │ BIG COOLER     B COOLER                    ││CART COOLER │││            ││                             │ CART COOLER    C COOLER N   │                CART COOLER
+ │ WEST TEMP      WEST RTD                    ││EAST LOW    │││            ││                             │ WEST UNITS     CEN CALLING  │                WEST UNITS
+ │ SETPOINT       SCALED TEMP                 ││TEMP ALARM  │││JUNK        ││                             │ SHUTDOWN       FOR COOLING  │                SHUTDOWN
+4├┬────────────┬┬┬────────────┬─              ┼┤    SUB     ├┴┤    SUB     ├┼                             ┴──] [────────────]\[─────────┴···············───( )─────────
+ ││   407307   │││   407225   │               │└───407574───┘ └───406074───┘│                              006642         006506                        006642
+ ││            │││BIG COOLER  │               │ CART COOLER    C COOLER NE  │                                                                            CART COOLER
+ ││            │││WEST LOW    │               │ EAST UNITS     CALLING FOR  │                                                                            EAST UNITS
+ ││            │││TEMP ALARM  │               │ SHUTDOWN       COOLING      │                                                                            SHUTDOWN
+5├┤            ├┼┤            ├┬              ┴──] [────────────]\[─────────┴···········································································───( )─────────
+ ││   #00003   │││   407573   ││               006641         006504                                                                                    006641
+ ││BIG COOLER  │││            ││
+ ││WEST LOW    │││            ││
+ ││TEMP ALARM  │││JUNK        ││
+6├┤    SUB     ├┴┤    SUB     ├┼
+ │└───407573───┘ └───406074───┘│
+ │ BIG COOLER     B COOLER SW  │                                                                                                                         BIG COOLER
+ │ WEST UNITS     CALLING FOR  │                                                                                                                         WEST UNITS
+ │ SHUTDOWN       COOLING      │                                                                                                                         SHUTDOWN
+7├──] [────────────]\[─────────┴························································································································───( )─────────
+ │006624         006503                                                                                                                                 006624
+ │

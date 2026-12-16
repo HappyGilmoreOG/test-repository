@@ -1,0 +1,41 @@
+VFD01 FL253 Outfeed Start/Stop/Speed Control                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0318  Segment: 03
+
+ │                SUGAR TANK     TEMP                                                        TEMP
+ │                RAW LEVEL      SCALING                                                     SCALING
+ │                INPUT          HOLD                                                        HOLD
+1┼              ┬┬────────────┬┬┬────────────┬─                             ┬┬────────────┬┬┬────────────┬─
+ │              ││   408022   │││   407267   │                              ││   408018   │││   407287   │
+ │              ││SAMPLE      │││SAMPLE      │                              ││OPEN RTD    │││OPEN RTD    │
+ │              ││COOLER      │││COOLER      │                              ││SCALING     │││SCALING     │
+ │              ││SCALING     │││SCALING     │                              ││OFFSET      │││RANGE       │
+2├              ┼┤            ├┼┤            ├─                             ┼┤            ├┼┤            ├─
+ │              ││   407226   │││   407227   │                              ││   407246   │││   407247   │
+ │              ││TEMP        │││TEMP        │                              ││TEMP        │││TEMP        │
+ │              ││SCALING     │││SCALING     │                              ││SCALING     │││SCALING     │
+ │              ││HOLD        │││HOLD        │                              ││HOLD        │││HOLD        │
+3├              ┼┤    SUB     ├┴┤    MULT    ├─                             ┼┤    SUB     ├┴┤    MULT    ├─
+ │              │└───407266───┘ └───407269───┘                              │└───407286───┘ └───407289───┘
+ │              │                                                           │
+ │ 15 SECOND    │                                                           │
+ │ PULSE TIMER  │                                                           │
+4├──] [─────────┼───────────────────────────────────────────────────────────┼──────────────────────────────
+ │006494        │                                                           │
+ │              │ TEMP           TEMP                                       │ TEMP           TEMP
+ │              │ SCALING        SCALING                                    │ SCALING        SCALING
+ │              │ HOLD           HOLD                                       │ HOLD           HOLD
+5├              ┴┬────────────┬─┬────────────┬─                             ┴┬────────────┬─┬────────────┬─
+ │               │   407266   │ │   407269   │                               │   407286   │ │   407289   │
+ │               │SAMPLE      │ │SAMPLE      │                               │OPEN RTD    │ │OPEN RTD    │
+ │               │COOLER      │ │COOLER      │                               │SCALING     │ │SCALING     │
+ │               │SCALING     │ │SCALING     │                               │SPAN        │ │ADJUST      │
+6├               ┤            ├─┤            ├─                              ┤            ├─┤            ├─
+ │               │   407228   │ │   407229   │                               │   407248   │ │   407249   │
+ │               │TEMP        │ │SAMPLE      │                               │TEMP        │ │OPEN RTD    │
+ │               │SCALING     │ │COOLER      │                               │SCALING     │ │SCALED TEMP │
+ │               │HOLD        │ │SCALED TEMP │                               │HOLD        │ │DEGREES F   │
+7├               ┤    DIV     ├─┤    ADD     ├─                              ┤    DIV     ├─┤    ADD     ├─
+ │               └───407267───┘ └───407230───┘                               └───407287───┘ └───407250───┘
+ │

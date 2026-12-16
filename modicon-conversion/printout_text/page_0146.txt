@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0147  Segment: 02
+
+ │ TS206 ST206    TANK TEMP                     TS207 ST207    TANK TEMP                     TS208 ST208    TANK TEMP
+ │ TEMP           LEVEL                         TEMP           LEVEL                         TEMP           LEVEL
+ │ AVERAGED RAW   SCALING HOLD                  AVERAGED RAW   SCALING HOLD                  AVERAGED RAW   SCALING HOLD
+1┼┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─
+ ││   403850   │││   403853   │               ││   403862   │││   403865   │               ││   403874   │││   403877   │
+ ││TS206 ST206 │││TS206 ST206 │               ││TS207 ST207 │││TS207 ST207 │               ││TS208 ST208 │││TS208 ST208 │
+ ││TEMP OFFSET │││TEMP RANGE  │               ││TEMP OFFSET │││TEMP RANGE  │               ││TEMP OFFSET │││TEMP RANGE  │
+ ││SCALING     │││SCALING     │               ││SCALING     │││SCALING     │               ││SCALING     │││SCALING     │
+2├┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─
+ ││   405564   │││   405565   │               ││   405568   │││   405569   │               ││   405572   │││   405573   │
+ ││TANK TEMP   │││TANK TEMP   │               ││TANK TEMP   │││TANK TEMP   │               ││TANK TEMP   │││TANK TEMP   │
+ ││LEVEL       │││LEVEL       │               ││LEVEL       │││LEVEL       │               ││LEVEL       │││LEVEL       │
+ ││SCALING HOLD│││SCALING HOLD│               ││SCALING HOLD│││SCALING HOLD│               ││SCALING HOLD│││SCALING HOLD│
+3├┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─
+ │└───403851───┘ └───403855───┘               │└───403863───┘ └───403867───┘               │└───403875───┘ └───403879───┘
+ │                                            │                                            │
+ │                                            │                                            │
+ │                                            │                                            │
+4├────────────────────────────────────────────┼────────────────────────────────────────────┼──────────────────────────────
+ │                                            │                                            │
+ │ TANK TEMP      TANK TEMP                   │ TANK TEMP      TANK TEMP                   │ TANK TEMP      TANK TEMP
+ │ LEVEL          LEVEL                       │ LEVEL          LEVEL                       │ LEVEL          LEVEL
+ │ SCALING HOLD   SCALING HOLD                │ SCALING HOLD   SCALING HOLD                │ SCALING HOLD   SCALING HOLD
+5├┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─
+ ││   403851   │ │   403855   │                │   403863   │ │   403867   │                │   403875   │ │   403879   │
+ ││TS206 ST206 │ │TS206 ST206 │                │TS207 ST207 │ │TS207 ST207 │                │TS208 ST208 │ │TS208 ST208 │
+ ││TEMP SPAN   │ │TEMP ADJUST │                │TEMP SPAN   │ │TEMP ADJUST │                │TEMP SPAN   │ │TEMP ADJUST │
+ ││SCALING     │ │SCALING     │                │SCALING     │ │SCALING     │                │SCALING     │ │SCALING     │
+6├┤            ├─┤            ├─               ┤            ├─┤            ├─               ┤            ├─┤            ├─
+ ││   405566   │ │   405567   │                │   405570   │ │   405571   │                │   405574   │ │   405575   │
+ ││TANK TEMP   │ │            │                │TANK TEMP   │ │            │                │TANK TEMP   │ │            │
+ ││LEVEL       │ │ST206       │                │LEVEL       │ │ST207       │                │LEVEL       │ │ST208       │
+ ││SCALING HOLD│ │TEMP        │                │SCALING HOLD│ │TEMP        │                │SCALING HOLD│ │TEMP        │
+7├┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │└───403853───┘ └───412316───┘                └───403865───┘ └───412317───┘                └───403877───┘ └───412318───┘
+ │

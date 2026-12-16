@@ -1,0 +1,36 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0163  Segment: 02
+
+ │ TAKE SYSTEM    TAKE SYSTEM    BALANCE                                                                                                                 BALANCE
+ │ TO MILK        TO MILK        TANK LEVEL                                                                                                              TANK LOW
+ │ COIL           COIL           PROBE ON                                                                                                                GOING TO
+1┼──] [─────────┬──] [────────────] [────────────────────────┬··························································································───( )─────────
+ │002416        │002416         001688                       │                                                                                          002419
+ │              │ BALANCE        RAW LINE       RAW LINE     │
+ │              │ TANK LOW       PURGED WITH    PURGED WITH  │
+ │              │ GOING TO       MILK FROM      MILK FROM 6  │
+2├              ┼──] [─────────┬──]\[────────────]\[─────────┴
+ │              │002419        │002420         002421
+ │              │ BALANCE      │                REOUEST TO     WATER TO                                                                                  RAW LINE
+ │              │ TANK LOW     │                BATCH FROM     MILK 16                                                                                   PURGED WITH
+ │              │ GOING TO     │                SILO#16        LINE PURGE                                                                                MILK FROM
+3├              ┼──] [─────────┴─────────────────] [──────────┬────────────┬────────────────····························································───( )─────────
+ │              │002419                        002417         │   403249   │                                                                            002420
+ │              │                                             │PURGE WATER │  BALANCE        REOUEST TO                                                  OPEN TANK
+ │              │ SYSTEM ON                                   │FROM RAW    │  TANK LOW       BATCH FROM                                                  16 OUTLET
+ │              │ MILK                                        │LINES TIMER │  GOING TO       SILO#16                                                     VALVE FOR
+4├              ┼──]\[────────────────────────────────────────┤    T1.0    ├───] [────────────] [──────────·············································───( )─────────
+ │              │002404                                       └───403237───┘ 002419         002417                                                      002422
+ │              │ BALANCE                       REOUEST TO     WATER TO                                                                                  RAW LINE
+ │              │ TANK LOW                      BATCH FROM     MILK 6 LINE                                                                               PURGED WITH
+ │              │ GOING TO                      SILO #6        PURGE TIMER                                                                               MILK FROM 6
+5├              ┼──] [───────────────────────────] [──────────┬────────────┬────────────────····························································───( )─────────
+ │              │002419                        002418         │   403250   │                                                                            002421
+ │              │                                             │PURGE WATER │  BALANCE        REOUEST TO                                                  OPEN TANK 6
+ │              │ SYSTEM ON                                   │FROM RAW    │  TANK LOW       BATCH FROM                                                  OUTLET
+ │              │ MILK                                        │LINES TIMER │  GOING TO       SILO #6                                                     VALVE FOR
+6├              ┴──]\[────────────────────────────────────────┤    T1.0    ├───] [────────────] [──────────·············································───( )─────────
+ │               002404                                       └───403238───┘ 002419         002418                                                      002423
+ │

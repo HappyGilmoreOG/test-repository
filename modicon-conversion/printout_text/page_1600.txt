@@ -1,0 +1,41 @@
+SET PP213 SPEED                                                                                                                                            03·31 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1651  Segment: 09
+
+ │
+ │
+ │
+1┼────────────────────────────────────────────┬──────────────┬─────────────────────────────┬──────────────┬
+ │                                            │              │                             │              │
+ │ FS222          CHILLED                     │ CHILLED      │ CHILLED                     │ CHILLED      │ CHILLED
+ │ CHILLED        WATER CHEM                  │ WATER PADDLE │ WATER CHEM                  │ WATER PADDLE │ WATER CHEM
+ │ CHESSE WTR     SCALING HOLD                │ METER SCALED │ SCALING HOLD                │ METER SCALED │ SCALING HOLD
+2├┬────────────┬─┬────────────┬───────────────┼┬────────────┬┼┬────────────┬─              ┼┬────────────┬┼┬────────────┬─
+ ││   300013   │ │   410327   │               ││   410300   │││   410333   │               ││   410300   │││   410339   │
+ ││CHILLED     │ │CHILLED     │               ││CHILLED     │││CHILLED     │               ││CHILLED     │││CHILLED     │
+ ││WATER PADDLE│ │WATER PADDLE│               ││WATER ACID  │││WATER ACID  │               ││WATER       │││WATER       │
+ ││METER       │ │METER       │               ││PMP         │││PMP         │               ││CHLORINE PMP│││CHLORINE PMP│
+3├┤            ├─┤            ├─              ┼┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─
+ ││   410281   │ │   410282   │               ││   410285   │││   410286   │               ││   410289   │││   410290   │
+ ││CHILLED     │ │CHILLED     │               ││CHILLED     │││CHILLED     │               ││CHILLED     │││CHILLED     │
+ ││WATER CHEM  │ │WATER CHEM  │               ││WATER CHEM  │││WATER CHEM  │               ││WATER CHEM  │││WATER CHEM  │
+ ││SCALING HOLD│ │SCALING HOLD│               ││SCALING HOLD│││SCALING HOLD│               ││SCALING HOLD│││SCALING HOLD│
+4├┤    MU16    ├─┤    DV16    ├─              ┼┤    MU16    ├┴┤    DV16    ├─              ┴┤    MU16    ├┼┤    DV16    ├─
+ │└───410327───┘ └───410329───┘               │└───410333───┘ └───410335───┘                └───410339───┘│└───410341───┘
+ │                CHILLED                     │                CHILLED                                    │ CHILLED
+ │                WATER CHEM                  │                WATER CHEM                                 │ WATER CHEM
+ │                SCALING HOLD                │                SCALING HOLD                               │ SCALING HOLD
+5├───────────────┬────────────┬───────────────┴───────────────┬────────────┬──────────────────────────────┴┬────────────┬─
+ │               │   410329   │                               │   410335   │                               │   410341   │
+ │               │CHILLED     │                               │CHILLED     │                               │CHILLED     │
+ │               │WATER PADDLE│                               │WATER ACID  │                               │WATER       │
+ │               │METER       │                               │PMP         │                               │CHLORINE PMP│
+6├               ┤            ├─                              ┤            ├─                              ┤            ├─
+ │               │   410283   │                               │   410287   │                               │   410291   │
+ │               │CHILLED     │                               │CHILLED     │                               │CHILLED     │
+ │               │WATER PADDLE│                               │WATER ACID  │                               │WATER       │
+ │               │METER SCALED│                               │SCALED      │                               │CHLORINE    │
+7├               ┤    AD16    ├─                              ┤    AD16    ├─                              ┤    AD16    ├─
+ │               └───410300───┘                               └───410302───┘                               └───410304───┘
+ │

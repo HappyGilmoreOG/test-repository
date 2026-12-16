@@ -1,0 +1,36 @@
+Pulse non parallel inlet and outlet valves                                                                                                                 03·24 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0788  Segment: 06
+
+ │ BM/JUICE LNS   BM/JUICE LNS   BM/JUICE LNS
+ │ VS STEP        VS STEP        VS STEP
+ │ HEX1 VALUE     HEX2 VALUE     HEX3 VALUE
+1┼┬────────────┬─┬────────────┬─┬────────────┬─
+ ││   414605   │ │   414607   │ │   414609   │
+ ││AV215       │ │AV275       │ │AV291       │
+ ││BM/JUICE LNS│ │BM/JUICE LNS│ │BM/JUICE LNS│
+ ││CIP PULSE   │ │CIP PULSE   │ │CIP PULSE   │
+2├┤            ├─┤            ├─┤            ├─
+ ││   016129   │ │   016145   │ │   016161   │
+ ││            │ │            │ │            │
+ ││            │ │            │ │            │
+ ││            │ │            │ │            │
+3├┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─
+ │└───#00001───┘ └───#00001───┘ └───#00001───┘
+ │ CS402 AT       CS402
+ │ BY-PRODUCT     VS STEP
+ │ CLUSTER        NUMBER
+4├──]N[──────────┬────────────┬─
+ │011709         │   412140   │
+ │               │CS402       │
+ │               │VS STEP     │
+ │               │NUMBER      │
+5├               ┤            ├─
+ │               │   412140   │
+ │               │            │
+ │               │            │
+ │               │            │
+6├               ┤     XOR    ├─
+ │               └───#00003───┘
+ │

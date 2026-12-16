@@ -1,0 +1,26 @@
+VFD01 FL253 Outfeed Start/Stop/Speed Control                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0313  Segment: 03
+
+ │
+ │
+ │
+1┼
+ │
+ │ REGISTER       REGISTER       REGISTER       REGISTER       REGISTER       REGISTER       REGISTER       REGISTER       REGISTER
+ │ THAT ALWAYS    THAT ALWAYS    THAT ALWAYS    THAT ALWAYS    THAT ALWAYS    THAT ALWAYS    THAT ALWAYS    THAT ALWAYS    THAT ALWAYS
+ │ == ZERO        == ZERO        == ZERO        == ZERO        == ZERO        == ZERO        == ZERO        == ZERO        == ZERO
+2├┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─
+ ││   407580   │ │   407580   │ │   407580   │ │   407580   │ │   407580   │ │   407580   │ │   407580   │ │   407580   │ │   407580   │
+ ││HTST #1     │ │HTST #1     │ │HTST #1     │ │HTST #1     │ │HTST #2     │ │HTST #2     │ │HTST #2     │ │HTST #2     │ │            │
+ ││START       │ │START       │ │START ACID  │ │START       │ │START       │ │START       │ │START ACID  │ │START       │ │            │
+ ││CAUSTIC     │ │ALKALINE    │ │PUMP XYCOM  │ │SANITIZER   │ │CAUSTIC     │ │ALKALINE    │ │PUMP XYCOM  │ │SANITIZER   │ │            │
+3├┤            ├─┤            ├─┤            ├─┤            ├─┤            ├─┤            ├─┤            ├─┤            ├─┤            ├─
+ ││   407582   │ │   407583   │ │   407584   │ │   407585   │ │   407586   │ │   407587   │ │   407588   │ │   407589   │ │   407615   │
+ ││            │ │            │ │            │ │            │ │            │ │            │ │            │ │            │ │            │
+ ││            │ │            │ │            │ │            │ │            │ │            │ │            │ │            │ │            │
+ ││            │ │            │ │            │ │            │ │            │ │            │ │            │ │            │ │            │
+4├┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─
+ │└───#00001───┘ └───#00001───┘ └───#00001───┘ └───#00001───┘ └───#00001───┘ └───#00001───┘ └───#00001───┘ └───#00001───┘ └───#00001───┘
+ │

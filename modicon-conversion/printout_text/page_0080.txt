@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0081  Segment: 01
+
+ │                                                                                                                                        DIF PRESS
+ │                                                                                                                                        SCALED
+ │                                                                                                                                        OUTPUT
+1┼────────────────────────────────────────────────────────────────────────────────────────────────────────┬─────────────────────────────┬┬────────────┬─
+ │                                                                                                        │                             ││   400236   │
+ │                DIFFERENTI     DIFFERENTI                                                               │ OUTPUT PAST                 ││GLOBAL      │
+ │                AL PRESSURE    AL PRESSURE    DIF PRESS      DIFF PRESS     DIF PRESS                   │ PRESSURE                    ││GLOBAL      │
+ │                RAW 4-20       RAW 4-20       HOLD REG       HOLD REG       HOLD REG                    │ SACLE                       ││OUTPUT FOR  │
+2├───────────────┬────────────┬┬┬────────────┬┬┬────────────┬─┬────────────┬─┬────────────┬─              ┼┬────────────┬─              ┼┤            ├─
+ │               │   401623   │││   401623   │││   400230   │ │   400231   │ │   400233   │               ││   400226   │               ││   401013   │
+ │               │            │││DIFF PRESS  │││DIF PRESS   │ │DIF PRESS   │ │DIF PRESS   │               ││DIF PRESS   │               ││            │
+ │               │            │││SCALING     │││SCALING     │ │SCALING     │ │SCALING     │               ││SCALED      │               ││            │
+ │               │            │││OFFSET      │││RANGE       │ │SPAN        │ │ADJUST      │               ││OUTPUT      │               ││            │
+3├               ┤            ├┴┤            ├┼┤            ├─┤            ├─┤            ├─              ┼┤            ├─              ┼┤    BLKM    ├─
+ │               │   #00010   │ │   400130   │││   400131   │ │   400132   │ │   400133   │               ││   400236   │               │└───#00001───┘
+ │               │            │ │            │││            │ │            │ │DIF PRESS   │               ││            │               │
+ │               │            │ │DIF PRESS   │││DIFF PRESS  │ │DIF PRESS   │ │SCALED      │               ││REGEN       │               │ REGEN
+ │               │            │ │HOLD REG    │││HOLD REG    │ │HOLD REG    │ │OUTPUT      │               ││PRESSURE    │               │ PRESSURE
+4├               ┤    SUB     ├┬┤    SUB     ├┴┤    MULT    ├─┤    DIV     ├─┤    ADD     ├─              ┼┤    SUB     ├─              ┴┬────────────┬─
+ │               └───400239───┘│└───400230───┘ └───400231───┘ └───400233───┘ └───400236───┘               │└───400238───┘                │   400238   │
+ │                             │ DIFFERENTI                                                               │                              │GLOBAL      │
+ │                             │ AL PRESSURE    DIF PRESS      DIFF PRESS     DIF PRESS                   │                              │GLOBAL      │
+ │                             │ RAW 4-20       HOLD REG       HOLD REG       HOLD REG                    │                              │OUTPUT FOR  │
+5├                             ┴┬────────────┬┬┬────────────┬─┬────────────┬─┬────────────┬─              ┴                              ┤            ├─
+ │                              │   401623   │││   400230   │ │   400231   │ │   400233   │                                              │   401011   │
+ │                              │DIFF PRESS  │││NEG DIF     │ │NEG DIFF    │ │DIF PRESS   │                                              │            │
+ │                              │SCALING     │││PRESS       │ │PRESS       │ │SCALING     │                                              │            │
+ │                              │OFFSET      │││SCALING     │ │SCALING     │ │NEGATIVE    │                                              │            │
+6├                              ┤            ├┼┤            ├─┤            ├─┤            ├─                                             ┤    BLKM    ├─
+ │                              │   400130   │││   400134   │ │   400135   │ │   400136   │                                              └───#00001───┘
+ │                              │            │││            │ │            │ │NEG DIF     │
+ │                              │DIF PRESS   │││DIFF PRESS  │ │DIF PRESS   │ │PRESS       │
+ │                              │HOLD REG    │││HOLD REG    │ │HOLD REG    │ │SCALED      │
+7├                              ┤    SUB     ├┴┤    MULT    ├─┤    DIV     ├─┤    MULT    ├─
+ │                              └───400230───┘ └───400231───┘ └───400233───┘ └───400235───┘
+ │

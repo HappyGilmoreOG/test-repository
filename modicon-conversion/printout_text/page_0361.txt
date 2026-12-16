@@ -1,0 +1,69 @@
+Short Comments                                                                                                                                             03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+Reference Short Comment                                     Reference Short Comment
+--------- ------------------------------------------------  --------- ------------------------------------------------
+ 010469   Displavs "Filling Active" on Xvcom                 010474   Displays "Filling Actiye" on Xycom
+
+ 010477   Read bv Xvcom                                      011431   THESE VALVES MUST BEE DELAYED FOR 10 SECONDS TO
+                                                                      ALLOW THE LOVE CONTROLLER TO TURN ON.
+
+ 011894   suspend                                            011922   Remoyed from line 4 to preyent rp404 from
+                                                                      running during blender and 32LB CIP.
+
+ 100052   PROBE NORMALY OPEN WHEN TANK IS FULL               300275   NODE 34 CHEESE ROOM CONFIG REG#5
+
+ 300277   NODE 34 CHEESE ROOM CONFIG REG                     400011   Sequencing MSTR's to control / limit traffic
+                                                                      Onlv 4 MSTR's. per port. can communicate at a
+                                                                      time
+
+ 400012   This is from VFD 218-4 Status word                 400013   Read by Xycom
+
+ 400014                                                      400015   Displays "Filling Actiye" on Xycom
+
+ 400016   Using MSTR to comm thru CEV's to VFD's             400017   Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd
+          #32770 cmd starts vfd
+          #33026 cmd resets vfd fault
+
+ 400018   Using MSTR to comm thru CEV's to VFD's             400701   Sequencing MSTR's to control / limit traffic
+                                                                      Onlv 4 MSTR's. per port. can communicate at a
+                                                                      time
+
+ 401476   Using MSTR to comm thru CEV's to VFD's             401477   Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd
+          #32770 cmd starts vfd
+          #33026 cmd resets vfd fault
+
+ 401478   Using MSTR to comm thru CEV's to VFD's             401479   Using MSTR to comm thru CEV's to VFD's
+
+ 401485   Using MSTR to comm thru CEV's to VFD's             401486   Using MSTR to comm thru CEV's to VFD's
+
+ 401487   Using MSTR to comm thru CEV's to VFD's             401488   Using MSTR to comm thru CEV's to VFD's
+
+ 401491   Using MSTR to comm thru CEV's to VFD's             401492   Using MSTR to comm thru CEV's to VFD's
+
+ 401493   Using MSTR to comm thru CEV's to VFD's             401494   Using MSTR to comm thru CEV's to VFD's
+
+ 401496   Using MSTR to comm thru CEV's to VFD's             401497   Using MSTR to comm thru CEV's to VFD's
+
+ 401498   Using MSTR to comm thru CEV's to VFD's             401499   Using MSTR to comm thru CEV's to VFD's
+
+ 403730   Displavs "Filling Active" on Xvcom                 404172   Using MSTR to comm thru CEV's to VFD's
+
+ 404900   Using MSTR to comm thru CEV's to VFD's             404925   Using MSTR to comm thru CEV's to VFD's
+
+ 406328   From FL252 Magelis HMI XBTGT4330                   406947   FROM PCIP LPC
+
+ 408005   FROM PCIP LPC                                      408809   THIS COIL WAS USED...START FILLER RETURN PUMP
+                                                                      (COIL #422 fROM PLC43)
+
+ 410734   SHUTS OFF COOLING WHEN                             412110   DISPLAYS STEP. STEP TIME SETPOINT. AND STEP
+          SETPOINT IS MET                                             ELAPSED TIME ON XYCOM. CURRENTLY NOT IN USE.
+
+ 414550   CHANGED FROM 4 TO 6 SEC 02-25-09                   414611   DIS[LAYS STEP TIME PRESET AND STEP ELAPSED TIME
+                                                                      ON XYCOM. CURRENTLY NOT IN USE.
+
+ 414626   414626 IS THE T>R POINTER. 414627 IS THE T>R       414629   414629 IS THE T>R POINTER. 414630 IS THE T>R
+          OUTPUT WORD IN THIS CASE THE STEP TIMER PRESET              OUTPUT WORD
+          ADDRESS.

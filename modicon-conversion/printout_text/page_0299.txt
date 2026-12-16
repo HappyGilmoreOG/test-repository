@@ -1,0 +1,41 @@
+VFD01 FL253 Outfeed Start/Stop/Speed Control                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0317  Segment: 03
+
+ │                                              TEMP                          AN IN FROM     TEMP
+ │                               VAT-B PID      SCALING                       PCIP PLC       SCALING
+ │                               HOLD REG       HOLD                          30001-35       HOLD
+1┼                             ┬┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─
+ │                             ││   408020   │││   407277   │               ││   408021   │││   407282   │
+ │                             ││CART COOLER │││CART COOLER │               ││CART COOLER │││CART COOLER │
+ │                             ││EAST        │││EAST        │               ││WEST        │││WEST        │
+ │                             ││SCALING     │││SCALING     │               ││SCALING     │││SCALING     │
+2├                             ┼┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─
+ │                             ││   407236   │││   407237   │               ││   407241   │││   407242   │
+ │                             ││TEMP        │││TEMP        │               ││TEMP        │││TEMP        │
+ │                             ││SCALING     │││SCALING     │               ││SCALING     │││SCALING     │
+ │                             ││HOLD        │││HOLD        │               ││HOLD        │││HOLD        │
+3├               ──────────────┼┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─
+ │                             │└───407276───┘ └───407279───┘               │└───407281───┘ └───407284───┘
+ │                             │                                            │
+ │ 1 MINUTE                    │                                            │
+ │ TIMER PULSE                 │                                            │
+4├──] [────────────────────────┼────────────────────────────────────────────┼──────────────────────────────
+ │006495                       │                                            │
+ │                             │ TEMP           TEMP                        │ TEMP           TEMP
+ │                             │ SCALING        SCALING                     │ SCALING        SCALING
+ │                             │ HOLD           HOLD                        │ HOLD           HOLD
+5├               ──────────────┴┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─
+ │                              │   407276   │ │   407279   │                │   407281   │ │   407284   │
+ │                              │CART COOLER │ │CART COOLER │                │CART COOLER │ │CART COOLER │
+ │                              │EAST        │ │EAST RTD    │                │WEST        │ │WEST RTD    │
+ │                              │SCALING     │ │SCALING     │                │SCALING     │ │SCALING     │
+6├                              ┤            ├─┤            ├─               ┤            ├─┤            ├─
+ │                              │   407238   │ │   407239   │                │   407243   │ │   407244   │
+ │                              │TEMP        │ │CART COOLER │                │TEMP        │ │CART COOLER │
+ │                              │SCALING     │ │EAST RTD    │                │SCALING     │ │WEST RTD    │
+ │                              │HOLD        │ │SCALED TEMP │                │HOLD        │ │SCALED TEMP │
+7├                              ┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │                              └───407277───┘ └───407240───┘                └───407282───┘ └───407245───┘
+ │

@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0151  Segment: 02
+
+ │ SPARE TEMP
+ │ AVERAGE RAW    TEMP SCALING
+ │ COUNTS         HOLD REG
+1┼┬────────────┬┬┬────────────┬─
+ ││   410590   │││   410593   │
+ ││SPARE 2 TEMP│││            │
+ ││SCALE       │││SPARE 2 TEMP│
+ ││SUBTRACT    │││SCALE RANGE │
+2├┤            ├┼┤            ├─
+ ││   410455   │││   410456   │
+ ││            │││            │
+ ││TEMP SCALING│││TEMP SCALING│
+ ││HOLD REG    │││HOLD REG    │
+3├┤    SUB     ├┴┤    MULT    ├─
+ │└───410591───┘ └───410595───┘
+ │
+ │
+ │
+4├──────────────────────────────
+ │
+ │
+ │ TEMP SCALING   TEMP SCALING
+ │ HOLD REG       HOLD REG
+5├┬────────────┬─┬────────────┬─
+ ││   410591   │ │   410595   │
+ ││            │ │            │
+ ││SPARE 2 TEMP│ │SPARE2 TEMP │
+ ││SCALE SPAN  │ │SCALE ADJUST│
+6├┤            ├─┤            ├─
+ ││   410457   │ │   410458   │
+ ││            │ │SPARE2 TEMP │
+ ││TEMP SCALING│ │SCALED      │
+ ││HOLD REG    │ │OUTPUT      │
+7├┤    DIV     ├─┤    ADD     ├─
+ │└───410593───┘ └───410407───┘
+ │

@@ -1,0 +1,41 @@
+VFD01 FL253 Outfeed Start/Stop/Speed Control                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0315  Segment: 03
+
+ │                                              TEMP                                         TEMP                                         TEMP
+ │                                              SCALING                                      SCALING                                      SCALING
+ │                                              HOLD                                         HOLD                                         HOLD
+1┼                             ┬┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─
+ │                             ││   408015   │││   407252   │               ││   408016   │││   407257   │               ││   408017   │││   407262   │
+ │                             ││B COOLER    │││B COOLER    │               ││B COOLER    │││B COOLER    │               ││B COOLER    │││B COOLER    │
+ │                             ││EAST        │││EAST        │               ││CEN SCALING │││CEN SCALING │               ││WEST        │││WEST        │
+ │                             ││SCALING     │││SCALING     │               ││OFFSET      │││RANGE       │               ││SCALING     │││SCALING     │
+2├                             ┼┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─
+ │                             ││   407211   │││   407212   │               ││   407216   │││   407217   │               ││   407221   │││   407222   │
+ │                             ││TEMP        │││TEMP        │               ││TEMP        │││TEMP        │               ││TEMP        │││TEMP        │
+ │                             ││SCALING     │││SCALING     │               ││SCALING     │││SCALING     │               ││SCALING     │││SCALING     │
+ │                             ││HOLD        │││HOLD        │               ││HOLD        │││HOLD        │               ││HOLD        │││HOLD        │
+3├               ──────────────┼┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─
+ │                             │└───407251───┘ └───407254───┘               │└───407256───┘ └───407259───┘               │└───407261───┘ └───407264───┘
+ │                             │                                            │                                            │
+ │                1 MINUTE     │                                            │                                            │
+ │                TIMER PULSE  │                                            │                                            │
+4├─────────────────] [─────────┼────────────────────────────────────────────┼────────────────────────────────────────────┼──────────────────────────────
+ │               006495        │                                            │                                            │
+ │                             │ TEMP           TEMP                        │ TEMP           TEMP                        │ TEMP           TEMP
+ │                             │ SCALING        SCALING                     │ SCALING        SCALING                     │ SCALING        SCALING
+ │                             │ HOLD           HOLD                        │ HOLD           HOLD                        │ HOLD           HOLD
+5├                             ┴┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─
+ │                              │   407251   │ │   407254   │                │   407256   │ │   407259   │                │   407261   │ │   407264   │
+ │                              │B COOLER    │ │B COOLER    │                │B COOLER    │ │B COOLER    │                │B COOLER    │ │B COOLER    │
+ │                              │EAST        │ │EAST RTD    │                │CEN SCALING │ │CEN RTD     │                │WEST        │ │WEST RTD    │
+ │                              │SCALING     │ │SCALING     │                │SPAN        │ │SCALING     │                │SCALING     │ │SCALING     │
+6├                              ┤            ├─┤            ├─               ┤            ├─┤            ├─               ┤            ├─┤            ├─
+ │                              │   407213   │ │   407214   │                │   407218   │ │   407219   │                │   407223   │ │   407224   │
+ │                              │TEMP        │ │B COOLER    │                │TEMP        │ │B COOLER    │                │TEMP        │ │B COOLER    │
+ │                              │SCALING     │ │EAST RTD    │                │SCALING     │ │CEN RTD     │                │SCALING     │ │WEST RTD    │
+ │                              │HOLD        │ │SCALED TEMP │                │HOLD        │ │SCALED TEMP │                │HOLD        │ │SCALED TEMP │
+7├                              ┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │                              └───407252───┘ └───407215───┘                └───407257───┘ └───407220───┘                └───407262───┘ └───407225───┘
+ │

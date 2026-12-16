@@ -1,0 +1,36 @@
+VFD02 FL251 Caser Start/Stop/Speed Control                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0883  Segment: 06
+
+ │ BATCH 1        NEW BATCH1     BATCH1         BATCH1         BATCH1
+ │ RECALCULATE    TOTAL TO       RECALCULATE    RECALCULATE    RECALCULATE
+ │ SIZE PB        RECALCULATE    FACTOR         FACTOR         FACTOR
+1┼──]P[─────────┬┬────────────┬┬┬────────────┬─┬────────────┬─┬────────────┬─
+ │010061        ││   412399   │││   404473   │ │   404471   │ │   404475   │
+ │              ││            │││BATCH 1     │ │            │ │BATCH1      │
+ │              ││            │││TOTAL       │ │            │ │RECALCULATE │
+ │              ││            │││SETPOINTS   │ │            │ │FACTOR      │
+2├              ┼┤            ├┼┤            ├─┤            ├─┤            ├─
+ │              ││   #00000   │││   412400   │ │   #10000   │ │   404472   │
+ │              ││BATCH1      │││BATCH1      │ │BATCH1      │ │BATCH1      │
+ │              ││RECALCULATE │││RECALCULATE │ │RECALCULATE │ │RECALCULATE │
+ │              ││FACTOR      │││FACTOR      │ │FACTOR      │ │FACTOR      │
+3├              ┼┤    SUB     ├┴┤    DV16    ├─┤    MU16    ├─┤    AD16    ├─
+ │              │└───404473───┘ └───404471───┘ └───404475───┘ └───404471───┘
+ │              │
+ │              │
+ │              │
+4├              ┴┬────────────┬┬
+ │               │   #00000   ││
+ │               │            ││
+ │               │            ││
+ │               │            ││
+5├               ┤            ├┴
+ │               │   #00000   │
+ │               │BATCH1      │
+ │               │RECALCULATE │
+ │               │FACTOR      │
+6├               ┤    SUB     ├─
+ │               └───404474───┘
+ │

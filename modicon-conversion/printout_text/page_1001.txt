@@ -1,0 +1,36 @@
+VFD02 FL251 Caser Start/Stop/Speed Control                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1037  Segment: 06
+
+ │ HTST2          HTST 2
+ │ DISCHARGE      DISCHARGE
+ │ PB COMB        SELECTOR
+1┼──] [─────────┬┬────────────┬─
+ │001800        ││   412162   │
+ │              ││            │  HTST2          HTST2 DSC      HTST2 DSC      HTST2 DSC
+ │              ││            │  DISCHARGE      SPARE3         SPARE3         SPARE3                                                                     HTST2 DSC
+ │              ││            │  INTERLOCK      ENABLE         ENABLE         ENABLE                                                                     TO ST207
+2├              ┼┤            ├───] [────────────]\[────────────]\[────────────]\[────────────────────────────────────────······························───( )─────────
+ │              ││   #00007   │ 001802         001808         001808         001808                                                                     001811
+ │              ││            │
+ │ HTST2 DSC    ││WORKSPACE   │
+ │ TO ST207     ││REGISTER    │
+3├──] [─────────┴┤    SUB     ├─
+ │001811         └───410099───┘
+ │ HTST2          HTST 2
+ │ DISCHARGE      DISCHARGE
+ │ PB COMB        SELECTOR
+4├──] [─────────┬┬────────────┬─
+ │001800        ││   412162   │
+ │              ││            │  HTST2          HTST2 DSC      HTST2 DSC      HTST2 DSC                                                                  HTST2 DSC
+ │              ││            │  DISCHARGE      SPARE3         SPARE3         SPARE3                                                                     SPARE4
+ │              ││            │  INTERLOCK      ENABLE         ENABLE         ENABLE                                                                     ENABLE
+5├              ┼┤            ├───] [────────────]\[────────────]\[────────────]\[────────────────────────────────────────······························───( )─────────
+ │              ││   #00008   │ 001802         001808         001808         001808                                                                     001812
+ │ HTST2 DSC    ││            │
+ │ SPARE4       ││WORKSPACE   │
+ │ ENABLE       ││REGISTER    │
+6├──] [─────────┴┤    SUB     ├─
+ │001812         └───410099───┘
+ │

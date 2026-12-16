@@ -1,0 +1,36 @@
+FL253 Milk Control                                                                                                                                         03·28 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1165  Segment: 07
+
+ │ ST201                         FILLER 5       FILLER 5
+ │ TO FILLERS                    SUPPLY         SUPPLY
+ │ AB ACTIVE                     PROC PB        SELECTOR
+1┼──]\[─────────┬─────────────────]P[─────────┬┬────────────┬─
+ │015201        │               010085        ││   412185   │
+ │              │ ST201          FILLER 5     ││            │  FILLER 5       CS402 AT       ST201 AB       CS401 AT       FILLER 4                      FILLER 5
+ │              │ TO FILLERS     SUPPLY       ││            │  SUPPLY         ST201          TO FILLERS     WHITE CLUSTE   SUPPLY                        SUPPLY AT
+ │              │ PROC ACTIVE    AB PB        ││            │  INTERLOCK      ACTIVE         COMPLETE       ACTIVE         AB PL                         ST201
+2├              ┴──]\[────────────]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[────────────]\[──────────···············───( )─────────
+ │               015181         010086        ││   #00001   │ 015150         011701         015224         011504         010481                        015151
+ │                               FILLER 5     ││            │
+ │                               SUPPLY AT    ││WORKSPACE   │
+ │                               ST201        ││REGISTER    │
+3├────────────────────────────────] [─────────┴┤    SUB     ├─
+ │                              015151         └───410099───┘
+ │ ST202                         FILLER 5       FILLER 5
+ │ TO FILLERS                    SUPPLY         SUPPLY
+ │ AB ACTIVE                     PROC PB        SELECTOR
+4├──]\[─────────┬─────────────────]P[─────────┬┬────────────┬─
+ │015202        │               010085        ││   412185   │
+ │              │ ST202          FILLER 5     ││            │  FILLER 5       CS402 AT       ST202 AB       CS401 AT       FILLER 4                      FILLER 5
+ │              │ TO FILLERS     SUPPLY       ││            │  SUPPLY         ST202          TO FILLERS     WHITE CLUSTE   SUPPLY PURGE                  SUPPLY AT
+ │              │ PROC ACTIVE    AB PB        ││            │  INTERLOCK      ACTIVE         COMPLETE       ACTIVE         ENABLED PL                    ST202
+5├              ┴──]\[────────────]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[────────────]\[──────────···············───( )─────────
+ │               015182         010086        ││   #00002   │ 015150         011702         015227         011504         010482                        015152
+ │                               FILLER 5     ││            │
+ │                               SUPPLY AT    ││WORKSPACE   │
+ │                               ST202        ││REGISTER    │
+6├────────────────────────────────] [─────────┴┤    SUB     ├─
+ │                              015152         └───410099───┘
+ │

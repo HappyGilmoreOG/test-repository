@@ -1,0 +1,41 @@
+Counters / FL251 / Bossev                                                                                                                                  03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0292  Segment: 03
+
+ │ SUGAR TK       SUGAR TK                      SUGAR TK
+ │ TEMP           HOLD                          LEVEL          SUGAR TK
+ │ AVERAGE OUT    REGESTER #1                   AVERAGE OUT    HOLD REG
+1┼┬────────────┬┬┬────────────┬─              ┬┬────────────┬┬┬────────────┬─
+ ││   406192   │││   406202   │               ││   406184   │││   406207   │
+ ││            │││SUGAR TK    │               ││SUGAR TK    │││            │
+ ││SUGAR TK    │││TEMP        │               ││LEVEL       │││SUGAR TK    │
+ ││TEMP OFFSET │││SCALING     │               ││OFFSET      │││LEVEL RANGE │
+2├┤            ├┼┤            ├─              ┼┤            ├┼┤            ├─
+ ││   406100   │││   406101   │               ││   406105   │││   406106   │
+ ││SUGAR TK    │││            │               ││SUGAR TK    │││            │
+ ││HOLD        │││SUGAR TK    │               ││LEV HOLD    │││SUGAR TK    │
+ ││REGESTER #0 │││HOLD REG#2  │               ││REG         │││HOLD REG    │
+3├┤    SUB     ├┴┤    MULT    ├─              ┼┤    SUB     ├┴┤    MULT    ├─
+ │└───406200───┘ └───406204───┘               │└───406205───┘ └───406209───┘
+ │                                            │
+ │                                            │
+ │                                            │
+4├────────────────────────────────────────────┼──────────────────────────────
+ │                                            │
+ │ SUGAR TK                                   │ SUGAR TK
+ │ HOLD           SUGAR TK                    │ LEV HOLD       SUGAR TK
+ │ REGESTER #0    HOLD REG#2                  │ REG            HOLD REG
+5├┬────────────┬─┬────────────┬─              ┴┬────────────┬─┬────────────┬─
+ ││   406200   │ │   406204   │                │   406205   │ │   406209   │
+ ││            │ │SUGAR TK    │                │            │ │SUGAR TK    │
+ ││SUGAR TK    │ │TEMP ADJUST │                │SUGAR TK    │ │LEVEL       │
+ ││TEMP SPAN   │ │FACTOR      │                │LEVEL SPAN  │ │ADJUST      │
+6├┤            ├─┤            ├─               ┤            ├─┤            ├─
+ ││   406102   │ │   406103   │                │   406107   │ │   406108   │
+ ││SUGAR TK    │ │SUGAR TK    │                │            │ │SUGAR TK    │
+ ││HOLD        │ │SCALED TEMP │                │SUGAR TK    │ │SCALED      │
+ ││REGESTER #1 │ │OUT         │                │HOLD REG    │ │LEVEL OUT   │
+7├┤    DIV     ├─┤    ADD     ├─               ┤    DIV     ├─┤    ADD     ├─
+ │└───406202───┘ └───406104───┘                └───406207───┘ └───406109───┘
+ │

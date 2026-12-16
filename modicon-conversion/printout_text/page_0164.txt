@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0165  Segment: 02
+
+ │
+ │
+ │
+1┼              ┬               ──────────────┬
+ │              │                             │
+ │ TAKE SYSTEM  │ BALANCE                     │                                                                                                          BALANCE
+ │ TO WATER     │ TANK LEVEL                  │                                                                                                          TANK LOW
+ │ COIL         │ PROBE ON                    │                                                                                                          GOING TO
+2├──] [─────────┼──] [────────────────────────┴──────────────┬··························································································───( )─────────
+ │002415        │001688                                      │                                                                                          002431
+ │              │ BALANCE        RAW LINE       RAW LINE     │
+ │              │ TANK LOW       PURGED WITH    PURGED WITH  │
+ │              │ GOING TO       WATER FROM     WATER FROM   │
+3├              ┼──] [────────────]\[────────────]\[─────────┴
+ │              │002431         002432         002433
+ │              │ BALANCE                       REOUEST TO     MILK TO                                                                                   RAW LINE
+ │              │ TANK LOW                      BATCH FROM     WATER 16                                                                                  PURGED WITH
+ │              │ GOING TO                      SILO#16        LINE PURGE                                                                                WATER FROM
+4├              ┼──] [───────────────────────────] [──────────┬────────────┬────────────────····························································───( )─────────
+ │              │002431                        002417         │   403253   │                                                                            002432
+ │              │                                             │FLUSH SILO  │  BALANCE        REOUEST TO                                                  OPEN WATER
+ │              │ SYSTEM ON                                   │16 LINE     │  TANK LOW       BATCH FROM                                                  VALVE IN
+ │              │ WATER                                       │WITH WATER  │  GOING TO       SILO#16                                                     REC ROOM
+5├              ┼──]\[────────────────────────────────────────┤    T1.0    ├───] [────────────] [──────────·············································───( )─────────
+ │              │002405                                       └───403245───┘ 002431         002417                                                      002434
+ │              │ BALANCE                       REOUEST TO     MILK TO                                                                                   RAW LINE
+ │              │ TANK LOW                      BATCH FROM     WATER 6                                                                                   PURGED WITH
+ │              │ GOING TO                      SILO #6        LINE PURGE                                                                                WATER FROM
+6├              ┼──] [───────────────────────────] [──────────┬────────────┬────────────────····························································───( )─────────
+ │              │002431                        002418         │   403254   │                                                                            002433
+ │              │                                             │FLUSH SILO  │  BALANCE        REOUEST TO                                                  OPEN WATER
+ │              │ SYSTEM ON                                   │6 LINE WITH │  TANK LOW       BATCH FROM                                                  VALVE RAW
+ │              │ WATER                                       │WATER TIMER │  GOING TO       SILO #6                                                     LINE PURGE
+7├              ┴──]\[────────────────────────────────────────┤    T1.0    ├───] [────────────] [──────────·············································───( )─────────
+ │               002405                                       └───403246───┘ 002431         002418                                                      002435
+ │

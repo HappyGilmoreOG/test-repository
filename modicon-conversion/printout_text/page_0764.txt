@@ -1,0 +1,36 @@
+Pulse non parallel inlet and outlet valves                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0790  Segment: 06
+
+ │ CS401 AT                      WHT CLUSTER
+ │ WHITE CLUSTE                  VS STEP
+ │ ACTIVE                        NUMBER
+1┼──]\[────────────────────────┬┬────────────┬─
+ │011504                       ││   414611   │
+ │ WHT CLUSTER    RESET CYCLE  ││WHT CLUSTER │
+ │ LINE VS        WHITE LNS    ││VS STEP     │
+ │ ADVANCE        CIP PULSE    ││NUMBER      │
+2├──]P[─────────┬──] [─────────┴┤            ├─
+ │011392        │016128         │   414611   │
+ │              │               │            │
+ │              │               │            │
+ │              │               │            │
+3├              ┼               ┤     XOR    ├─
+ │              │               └───#00009───┘
+ │              │                               WHT CLUSTER    WHT CLUSTER    WHT CLUSTER
+ │              │                               VALVE SEO      VALVE SEO      VALVE SEO
+ │              │                               HEX VALUES     HEX VALUES     HEX VALUES
+4├              ┴───────────────┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─
+ │                              │   416911   │ │   417821   │ │   417831   │ │   417841   │
+ │                              │WHT CLUSTER │ │WHT CLUSTER │ │WHT CLUSTER │ │WHT CLUSTER │
+ │                              │VS STEP     │ │VS STEP     │ │VS STEP     │ │VS STEP     │
+ │                              │NUMBER      │ │HEX 1 PNTR  │ │HEX2 PNTR   │ │HEX3 PNTR   │
+5├                              ┤            ├─┤            ├─┤            ├─┤            ├─
+ │                              │   414611   │ │   414614   │ │   414616   │ │   414618   │
+ │                              │            │ │            │ │            │ │            │
+ │                              │            │ │            │ │            │ │            │
+ │                              │            │ │            │ │            │ │            │
+6├                              ┤    T->R    ├─┤    T->R    ├─┤    T->R    ├─┤    T->R    ├─
+ │                              └───#00010───┘ └───#00010───┘ └───#00010───┘ └───#00010───┘
+ │

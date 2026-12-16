@@ -1,0 +1,41 @@
+                                                                                                                                                           03·31 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1538  Segment: 09
+
+ │ VAT-C          VAT-C PROD
+ │ PROD OUT       OUT SCALING
+ │ OF HEAT        HOLD REG
+1┼┬────────────┬┬┬────────────┬─
+ ││   300068   │││   406468   │
+ ││VAT-C PROD  │││VAT-C PROD  │
+ ││OUT         │││OUT         │
+ ││OFFSET      │││RANGE       │
+2├┤            ├┼┤            ├─
+ ││   406594   │││   406595   │
+ ││VAT-C PROD  │││VAT-C PROD  │
+ ││OUT SCALING │││OUT SCALING │
+ ││HOLD REG    │││HOLD REG    │
+3├┤    SUB     ├┴┤    MULT    ├─
+ │└───406466───┘ └───406470───┘
+ │
+ │
+ │
+4├
+ │
+ │ VAT-C PROD     VAT-C PROD
+ │ OUT SCALING    OUT SCALING
+ │ HOLD REG       HOLD REG
+5├┬────────────┬─┬────────────┬─
+ ││   406466   │ │   406470   │
+ ││VAT-C PROD  │ │VAT-C PROD  │
+ ││OUT         │ │OUT         │
+ ││SPAN        │ │ADJUST      │
+6├┤            ├─┤            ├─
+ ││   406596   │ │   406597   │
+ ││VAT-C PROD  │ │VAT-C       │
+ ││OUT SCALING │ │PRODUCT OUT │
+ ││HOLD REG    │ │OF HEAT     │
+7├┤    DIV     ├─┤    ADD     ├─
+ │└───406468───┘ └───406673───┘
+ │

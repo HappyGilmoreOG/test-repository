@@ -1,0 +1,41 @@
+Counters / FL251 / Bossev                                                                                                                                  03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0291  Segment: 03
+
+ │                                                                                           SUGAR TK
+ │                                                                                           ZONE #1
+ │                                                                                           OFSET
+1┼                                                                                         ┬┬────────────┬───────────────┬───────────────┬────────────┬─
+ │                                                                                         ││   406160   │               │               │   #00000   │
+ │                                                                            SUGAR TK     ││SUGAR TK    │  SUGAR TK     │               │            │
+ │                                                                            ZONE #1      ││LEVEL       │  ZONE #2      │               │            │
+ │                                                                            OFSET        ││OFFSET      │  OFSET        │               │            │
+2├                                                           ┬───────────────┬────────────┬┼┤            ├┬┬────────────┬┼               ┤            ├─
+ │                                                           │               │   406160   │││   406105   │││   406164   ││               │   #00000   │
+ │                                                           │               │SUGAR TK    │││            │││SUGAR TK    ││               │SUGAR TK    │
+ │                                                           │               │LEVEL       │││            │││LEVEL       ││               │LEVEL       │
+ │                                                           │               │AVERAGE OUT │││            │││OFFSET      ││               │AVERAGE SUM │
+3├                                                           ┼               ┤            ├┴┤    BLKM    ├┼┤            ├┼               ┤    MULT    ├─
+ │                                                           │               │   406184   │ └───#00004───┘││   406105   ││               └───406182───┘
+ │                AVERAGING                                  │ SUGAR TK      │SUGAR TK    │  SUGAR TK     ││            ││
+ │                PULSE                                      │ LEVEL         │ZONE        │  ZONE #3      ││            ││
+ │                COUNTER                                    │ AVERAGE SUM   │DECISION    │  OFSET        ││            ││
+4├──────────────┬──] [───────────────────────────────────────┴┬────────────┬─┤    SUB     ├─┬────────────┬┴┤    BLKM    ├┼───────────────┬────────────┬─
+ │              │006216                                       │   406182   │ └───406186───┘ │   406168   │ └───#00004───┘│               │   #00000   │
+ │              │                                             │AVERAGING   │                │SUGAR TK    │  SUGAR TK     │               │            │
+ │              │ 1SECOND        VAT-B RATE                   │COUNTER     │                │LEVEL       │  ZONE #3      │               │            │
+ │              │ TIMER RESET    GAIN                         │HOLD REG    │                │AVERAGE OUT │  OFSET        │               │            │
+5├              ┴──] [──────────┬────────────┬─┬────────────┬─┤            ├─               ┤            ├┬┬────────────┬┴               ┤            ├─
+ │               006215         │   408002   │ │   #00001   │ │   406181   │                │   406184   │││   406168   │                │   #00000   │
+ │                              │SUGAR TK    │ │SUGAR TK    │ │SUGAR TK    │                │SUGAR TK    │││SUGAR TK    │                │SUGAR TK    │
+ │                              │LEVEL       │ │LEVEL       │ │LEVEL       │                │ZONE        │││LEVEL       │                │TEMP        │
+ │                              │AVERAGE SUM │ │AVERAGE SUM │ │AVERAGE OUT │                │DECISION    │││OFFSET      │                │AVERAGE SUM │
+6├                              ┤            ├─┤            ├─┤    DIV     ├─               ┤    SUB     ├┴┤            ├─               ┤    MULT    ├─
+ │                              │   406183   │ │   406182   │ └───406184───┘                └───406187───┘ │   406105   │                └───406190───┘
+ │                              │SUGAR TK    │ │SUGAR TK    │                                              │            │
+ │                              │LEVEL       │ │LEVEL       │                                              │            │
+ │                              │AVERAGE SUM │ │AVERAGE SUM │                                              │            │
+7├                              ┤    ADD     ├─┤    ADD     ├─                                             ┤    BLKM    ├─
+ │                              └───406183───┘ └───406182───┘                                              └───#00004───┘
+ │

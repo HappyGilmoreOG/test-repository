@@ -1,0 +1,26 @@
+VFD02 FL251 Caser Start/Stop/Speed Control                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0913  Segment: 06
+
+ │ BATCH 2        BATCH 2                       BATCH1         BATCH1                        BLENDER        DRUM FILL                                    BATCH1
+ │ MIXER          AB TO                         DRY INGRED     DRY INGRED     BATCH 1        AB/EMPTY       FROM ST109                                   DRY INGRED
+ │ RECIRCULATE    BLENDER                       COMPLETE PB    COMPLETE PB    ACTIVE         COMPLETE       PL                                           COMPLETE PL
+1┼──]\[────────────]\[────────────────────────┬──]P[─────────┬──]\[─────────┬──]\[─────────┬──]\[─────────┬──]\[─────────┬······························───( )─────────
+ │001221         001222                       │010058        │010058        │001083        │001287        │010464        │                              010458
+ │                                            │ BATCH1       │ BATCH1       │ BATCH 1      │              │              │                               BATCH 1
+ │                                            │ DRY INGRED   │ DRY INGRED   │ ADD          │              │              │                               AB TO
+ │                                            │ COMPLETE PL  │ COMPLETE PL  │ DRY INGRED   │              │              │                               BLENDER
+2├                                            ┼──] [─────────┴──]\[─────────┴──] [─────────┴              ┴              ┴······························───( )─────────
+ │                                            │010458         010458         001117                                                                     001122
+ │                                            │ BATCH1         BATCH1                        BATCH 1        DRUM FILL                                    BATCH1
+ │                                            │ SMALL          SMALL          BATCH 1        AB TO          FROM ST109                                   SMALL
+ │                                            │ BATCH PB       BATCH PB       ACTIVE         BLENDER        PL                                           BATCH PL
+3├                                            ┼──]P[─────────┬──]\[─────────┬──]\[─────────┬──]\[─────────┬──]\[─────────┬······························───( )─────────
+ │                                            │010063        │010063        │001083        │001122        │010464        │                              010463
+ │                                            │ BATCH1       │ BATCH1       │ BATCH 1      │              │              │                               BATCH1
+ │                                            │ SMALL        │ SMALL        │ ADD          │              │              │                               SMALL
+ │                                            │ BATCH        │ BATCH        │ DRY INGRED   │              │              │                               BATCH
+4├                                            ┴──] [─────────┴──]\[─────────┴──] [─────────┴              ┴              ┴······························───( )─────────
+ │                                             001123         001123         001117                                                                     001123
+ │

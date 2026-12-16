@@ -1,0 +1,36 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·09 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0166  Segment: 02
+
+ │                               RUN WITH       RUN WITH                                                                                                 RUN WITH
+ │                               BALANCE        BALANCE                                                                                                  BALANCE
+ │                               TANK LOW       TANK LOW                                                                                                 TANK LOW
+1┼                             ┬──]\[────────────] [─────────┬··························································································───( )─────────
+ │                             │002437         002436        │                                                                                          002436
+ │ TAKE SYSTEM    RAW LINE     │ BALANCE                     │                MILK TO                                                                    RUN WITH
+ │ TO WATER       PURGED WITH  │ TANK LEVEL                  │ HTST#1 FLOW    WATER BAL                                                                  BALANCE
+ │ COIL           WATER FROM   │ PROBE ON                    │ METER PULSE    TANK FLUSH                                                                 TANK LOW
+2├──] [─────────┬──] [─────────┼──] [─────────┬──────────────┴──] [──────────┬────────────┬─····························································───( )─────────
+ │002415        │002432        │001688        │               100048         │   403255   │                                                             002437
+ │              │ RAW LINE     │              │                              │FLUSH       │  RAW LINE       BALANCE                                      OPEN WATER
+ │              │ PURGED WITH  │              │                              │BALANCE     │  PURGED WITH    TANK LEVEL                                   VALVE
+ │              │ WATER FROM   │              │                              │TANK WITH   │  WATER FROM     PROBE ON                                     BALANCE
+3├              ┼──] [─────────┴              ┴                             ┬┤    UCTR    ├┬──] [─────────┬──] [─────────┬······························───( )─────────
+ │              │002433                                                     │└───403247───┘│002432        │001688        │                              002438
+ │              │                                                           │              │ RAW LINE     │              │
+ │              │ SYSTEM ON                                                 │              │ PURGED WITH  │              │
+ │              │ WATER                                                     │              │ WATER FROM   │              │
+4├              ┼──]\[──────────────────────────────────────────────────────┴              ┴──] [─────────┴              ┴
+ │              │002405                                                                     002433
+ │              │ RUN WITH                      MILK TO
+ │              │ BALANCE        HTST#1 FLOW    WATER                                                                                                    FINAL FLUSH
+ │              │ TANK LOW       METER PULSE    SYSTEM                                                                                                   TO WATER
+5├              ┼──] [────────────] [──────────┬────────────┬─··························································································───( )─────────
+ │              │002437         100048         │   403256   │                                                                                           002440
+ │              │                              │FLUSH       │  RUN WITH                                                                                  OPEN WATER
+ │              │ SYSTEM ON                    │SYSTEM WITH │  BALANCE                                                                                   VALVE FINL
+ │              │ WATER                        │WATER GAL   │  TANK LOW                                                                                  FLUSH TO
+6├              ┴──]\[─────────────────────────┤    UCTR    ├───] [──────────···········································································───( )─────────
+ │               002405                        └───403248───┘ 002437                                                                                    002439
+ │

@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0016  Segment: 01
+
+ │                FLOW                          DIVERT                                                                                    FLOW VALVE
+ │ FLOW RATE      SCALING        CLEAN MODE     VALVE          FLOW                                                        2 FLOW PID     OUTPUT HOLD
+ │ INPUT VALUE    HOLD REG       HTST#1 B-PLC   FORWARD        MANUAL/AUTO                                                 OUTPUT         REG
+1┼┬────────────┬┬┬────────────┬───]\[────────────] [────────────] [─────────┬────────────────────────────────────────────┬┬────────────┬─┬────────────┬─
+ ││   401624   │││   401386   │ 001603         001607         000151        │                                            ││   401352   │ │   401395   │
+ ││            │││            │                                             │                FLOW PID                    ││            │ │FLOW VALVE  │
+ ││            │││            │                                             │                SCALED                      ││            │ │OUTPUT      │
+ ││FLOW OFFSET │││FLOW RANGE  │                                             │                PROCESS                     ││            │ │RANGE       │
+2├┤            ├┼┤            ├─                                            ┴───────────────┬────────────┬─              ┼┤            ├─┤            ├─
+ ││   401380   │││   401381   │                                                             │   401350   │               ││   #00000   │ │   401390   │
+ ││FLOW        │││FLOW        │                                                             │FLOW PID    │               ││FLOW VALVE  │ │FLOW VALVE  │
+ ││SCALING     │││SCALING     │                                                             │LOOP STATUS │               ││OUTPUT HOLD │ │OUTPUT HOLD │
+ ││HOLD REG    │││HOLD REG    │                                                             │REG         │               ││REG         │ │REG         │
+3├┤    SUB     ├┴┤    MULT    ├─                                                            ┤            ├─              ┼┤    SUB     ├─┤    MULT    ├─
+ │└───401384───┘ └───401388───┘                                                             │   401371   │               │└───401393───┘ └───401397───┘
+ │ FLOW           FLOW                                                                      │            │               │ FLOW VALVE     FLOW VALVE
+ │ SCALING        SCALING                                                                   │            │               │ OUTPUT HOLD    OUTPUT HOLD
+ │ HOLD REG       HOLD REG                                                                  │            │               │ REG            REG
+4├┬────────────┬─┬────────────┬─                                                            ┤    PID2    ├─              ┼┬────────────┬┬┬────────────┬─
+ ││   401384   │ │   401388   │                                                             └───#00005───┘               ││   401393   │││   401397   │
+ ││            │ │            │                                                                                          ││            │││FLOW VALVE  │
+ ││            │ │            │                 FLOW AUTO                                                                ││FLOW VALVE  │││OUTPUT      │
+ ││FLOW SPAN   │ │FLOW ADJUST │                 /MANUAL                                                                  ││OUTPUT SPAN │││ADJUST      │
+5├┤            ├─┤            ├─              ┬┬────────────┬─                                                           ┴┤            ├┴┤            ├─
+ ││   401382   │ │   401383   │               ││   401298   │                                                             │   401391   │ │   401392   │
+ ││FLOW        │ │13 FLOW PID │               ││            │                                                             │FLOW VALVE  │ │OUTPUT FLOW │
+ ││SCALING     │ │RAW ANALOG  │               ││            │                                                             │OUTPUT HOLD │ │THROTTLE    │
+ ││HOLD REG    │ │INPUT       │               ││            │                                                             │REG         │ │VALVE       │
+6├┤    DIV     ├─┤    ADD     ├─              ┼┤            ├─                                                            ┤    DIV     ├─┤    ADD     ├─
+ │└───401386───┘ └───401363───┘               ││   #00001   │                                                             └───401395───┘ └───400021───┘
+ │                                            ││            │
+ │                                            ││            │                                                                                            FLOW
+ │                                            ││            │                                                                                            MANUAL/AUTO
+7├────────────────────────────────────────────┴┤    SUB     ├─··························································································───( )─────────
+ │                                             └───400967───┘                                                                                           000151
+ │

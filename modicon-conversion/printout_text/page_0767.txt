@@ -1,0 +1,36 @@
+Pulse non parallel inlet and outlet valves                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0793  Segment: 06
+
+ │ CS401 AT                      HTST1 DISCH
+ │ HTST1 DISCH                   VSEO STEP
+ │ LINES ACTIVE                  TIMER ·1
+1┼──]\[────────────────────────┬┬────────────┬─
+ │011503                       ││   414626   │
+ │ HTST1 DISCH    RESET CYCLE  ││HTST1 DISCH │
+ │ LINES VSEO     HTST1 DISCH  ││VSEO STEP   │
+ │ ADVANCE        CIP PULSE    ││TIMER ·1    │
+2├──]P[─────────┬──] [─────────┴┤            ├─
+ │011398        │017008         │   414626   │
+ │              │               │            │
+ │              │               │            │
+ │              │               │            │
+3├              ┼               ┤     XOR    ├─
+ │              │               └───#00005───┘
+ │              │                HTST1 DISCH    HTST1 DISCH
+ │              │                VSEO TIMER     VALVE SEO
+ │              │                PRESETS        HEX VALUES
+4├              ┴───────────────┬────────────┬─┬────────────┬─
+ │                              │   407621   │ │   418311   │
+ │                              │HTST1 DISCH │ │HTST1 DISCH │
+ │                              │VSEO STEP   │ │VSEO OUTPUT │
+ │                              │TIMER ·1    │ │WORD ·1     │
+5├                              ┤            ├─┤            ├─
+ │                              │   414626   │ │   414629   │
+ │                              │            │ │            │
+ │                              │            │ │            │
+ │                              │            │ │            │
+6├                              ┤    T->R    ├─┤    T->R    ├─
+ │                              └───#00025───┘ └───#00025───┘
+ │

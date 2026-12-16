@@ -1,0 +1,41 @@
+MBP Read from Node 7 (B PLC)                                                                                                                               03·08 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0140  Segment: 02
+
+ │ LSXX1 SPARE    TANK TEMP
+ │ LEVEL          LEVEL
+ │ AVERAGED RAW   SCALING HOLD
+1┼┬────────────┬┬┬────────────┬─
+ ││   403658   │││   403661   │
+ ││SPARE#2     │││SPARE #2    │
+ ││LEVEL       │││LEVEL RANGE │
+ ││OFFSET      │││SCALING     │
+2├┤            ├┼┤            ├─
+ ││   404034   │││   404035   │
+ ││TANK TEMP   │││TANK TEMP   │
+ ││LEVEL       │││LEVEL       │
+ ││SCALING HOLD│││SCALING HOLD│
+3├┤    SUB     ├┴┤    MULT    ├─
+ │└───403659───┘ └───403663───┘
+ │
+ │
+ │
+4├
+ │
+ │ TANK TEMP      TANK TEMP
+ │ LEVEL          LEVEL
+ │ SCALING HOLD   SCALING HOLD
+5├┬────────────┬─┬────────────┬─
+ ││   403659   │ │   403663   │
+ ││SPARE #2    │ │SPARE #2    │
+ ││LEVEL SPAN  │ │LEVEL ADJUST│
+ ││SCALING     │ │FACTOR      │
+6├┤            ├─┤            ├─
+ ││   404036   │ │   404037   │
+ ││TANK TEMP   │ │SPARE#2 LEV │
+ ││LEVEL       │ │SCALED      │
+ ││SCALING HOLD│ │OUTPUT      │
+7├┤    DIV     ├─┤    ADD     ├─
+ │└───403661───┘ └───412342───┘
+ │

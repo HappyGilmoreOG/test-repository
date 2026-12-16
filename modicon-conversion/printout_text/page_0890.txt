@@ -1,0 +1,36 @@
+VFD02 FL251 Caser Start/Stop/Speed Control                                                                                                                 03·25 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  0919  Segment: 06
+
+ │ LOAD           FORMULA        FORMULA        FORMULA        BATCH
+ │ BATCH 2        DRY INGRED1    INGRED1        FEED SEO       NOTES
+ │ PRESETS        NAME TEXT      SETPOINT       INGRED1        TEXT AREA
+1┼──]P[──────────┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─
+ │010204         │   412800   │ │   412710   │ │   412730   │ │   412750   │ │   412700   │
+ │               │BATCH 2     │ │BATCH 2     │ │BATCH 2     │ │BATCH 2     │ │            │
+ │               │DRY INGRED1 │ │MILK        │ │FEED ORDR   │ │NOTES       │ │            │
+ │               │NAME TEXT   │ │SETPOINT    │ │MILK        │ │TEXT AREA   │ │            │
+2├               ┤            ├─┤            ├─┤            ├─┤            ├─┤            ├─
+ │               │   413050   │ │   412441   │ │   412461   │ │   413140   │ │   413710   │
+ │               │            │ │            │ │            │ │            │ │            │
+ │               │            │ │            │ │            │ │            │ │            │
+ │               │            │ │            │ │            │ │            │ │            │
+3├               ┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─┤    BLKM    ├─
+ │               └───#00080───┘ └───#00011───┘ └───#00006───┘ └───#00050───┘ └───#00010───┘
+ │ BATCH 2        BATCH 2        BATCH 2        BATCH 2        BATCH 2
+ │ CLEAR          DRY INGRED1    MILK           FEED ORDR      NOTES
+ │ BATCH DATA     NAME TEXT      SETPOINT       MILK           TEXT AREA
+4├──]P[──────────┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─┬────────────┬─
+ │010206         │   413050   │ │   412441   │ │   412461   │ │   413140   │ │   413710   │
+ │               │BATCH 2     │ │BATCH 2     │ │BATCH 2     │ │BATCH 2     │ │            │
+ │               │DRY INGRED1 │ │MILK        │ │FEED ORDR   │ │NOTES       │ │            │
+ │               │NAME TEXT   │ │SETPOINT    │ │MILK        │ │TEXT AREA   │ │            │
+5├               ┤            ├─┤            ├─┤            ├─┤            ├─┤            ├─
+ │               │   413050   │ │   412441   │ │   412461   │ │   413140   │ │   413710   │
+ │               │            │ │            │ │            │ │            │ │            │
+ │               │            │ │            │ │            │ │            │ │            │
+ │               │            │ │            │ │            │ │            │ │            │
+6├               ┤     XOR    ├─┤     XOR    ├─┤     XOR    ├─┤     XOR    ├─┤     XOR    ├─
+ │               └───#00080───┘ └───#00011───┘ └───#00006───┘ └───#00050───┘ └───#00010───┘
+ │

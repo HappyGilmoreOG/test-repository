@@ -1,0 +1,36 @@
+FL252 Milk Control                                                                                                                                         03·28 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1139  Segment: 06
+
+ │ ST205                         FILLER 3       FILLER 3
+ │ TO FILLERS                    SUPPLY         SUPPLY
+ │ AB ACTIVE                     PROC PB        SELECTOR
+1┼──]\[─────────┬─────────────────]P[─────────┬┬────────────┬─
+ │015205        │               010075        ││   412183   │
+ │              │ ST205          FILLER 3     ││            │  FILLER 3       CS402 AT       ST205 AB       CS402 AT                                     FILLER 3
+ │              │ TO FILLERS     SUPPLY       ││            │  SUPPLY         ST205          TO FILLERS     BY-PRODUCT                                   SUPPLY AT
+ │              │ PROC ACTIVE    AB PB        ││            │  INTERLOCK      ACTIVE         COMPLETE       CLUSTER                                      ST205
+2├              ┴──]\[────────────]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[──────────······························───( )─────────
+ │               015185         010076        ││   #00005   │ 015090         011705         015236         011709                                       015095
+ │                               FILLER 3     ││            │
+ │                               SUPPLY AT    ││WORKSPACE   │
+ │                               ST205        ││REGISTER    │
+3├────────────────────────────────] [─────────┴┤    SUB     ├─
+ │                              015095         └───410099───┘
+ │ ST206                         FILLER 3       FILLER 3
+ │ TO FILLERS                    SUPPLY         SUPPLY
+ │ AB ACTIVE                     PROC PB        SELECTOR
+4├──]\[─────────┬─────────────────]P[─────────┬┬────────────┬─
+ │015206        │               010075        ││   412183   │
+ │              │ ST206          FILLER 3     ││            │  FILLER 3       CS402 AT       ST206 AB       CS402 AT                                     FILLER 3
+ │              │ TO FILLERS     SUPPLY       ││            │  SUPPLY         ST206          TO FILLERS     BY-PRODUCT                                   SUPPLY AT
+ │              │ PROC ACTIVE    AB PB        ││            │  INTERLOCK      ACTIVE         COMPLETE       CLUSTER                                      ST206
+5├              ┴──]\[────────────]P[─────────┼┤            ├───] [────────────]\[────────────]\[────────────]\[──────────······························───( )─────────
+ │               015186         010076        ││   #00006   │ 015090         011706         015239         011709                                       015096
+ │                               FILLER 3     ││            │
+ │                               SUPPLY AT    ││WORKSPACE   │
+ │                               ST206        ││REGISTER    │
+6├────────────────────────────────] [─────────┴┤    SUB     ├─
+ │                              015096         └───410099───┘
+ │

@@ -1,0 +1,70 @@
+Short Comments                                                                                                                                             03·29 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+Reference Short Comment                                     Reference Short Comment
+--------- ------------------------------------------------  --------- ------------------------------------------------
+ N0004    Sequencing MSTR's to control / limit traffic       N0005    Sequencing MSTR's to control / limit traffic
+          Onlv 4 MSTR's. per port. can communicate at a               Onlv 4 MSTR's. per port. can communicate at a
+          time                                                        time
+
+ N0006    Sequencing MSTR's to control / limit traffic       N0222    Using MSTR to comm thru CEV's to VFD's
+          Onlv 4 MSTR's. per port. can communicate at a               #36866 cmd stops vfd
+          time                                                        #32770 cmd starts vfd
+                                                                      #33026 cmd resets vfd fault
+
+ N0223    Using MSTR to comm thru CEV's to VFD's             N0224    Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd                                        #36866 cmd stops vfd
+          #32770 cmd starts vfd                                       #32770 cmd starts vfd
+          #33026 cmd resets vfd fault                                 #33026 cmd resets vfd fault
+
+ N0225    Using MSTR to comm thru CEV's to VFD's             N0226    Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd                                        #36866 cmd stops vfd
+          #32770 cmd starts vfd                                       #32770 cmd starts vfd
+          #33026 cmd resets vfd fault                                 #33026 cmd resets vfd fault
+
+ N0227    Using MSTR to comm thru CEV's to VFD's             N0228    Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd                                        #36866 cmd stops vfd
+          #32770 cmd starts vfd                                       #32770 cmd starts vfd
+          #33026 cmd resets vfd fault                                 #33026 cmd resets vfd fault
+
+ N0229    Using MSTR to comm thru CEV's to VFD's             N0230    Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd                                        #36866 cmd stops vfd
+          #32770 cmd starts vfd                                       #32770 cmd starts vfd
+          #33026 cmd resets vfd fault                                 #33026 cmd resets vfd fault
+
+ N0231    Using MSTR to comm thru CEV's to VFD's             N0232    Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd
+          #32770 cmd starts vfd
+          #33026 cmd resets vfd fault
+
+ N0233    Using MSTR to comm thru CEV's to VFD's             N0234    Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd
+          #32770 cmd starts vfd
+          #33026 cmd resets vfd fault
+
+ N0235    Using MSTR to comm thru CEV's to VFD's             N1319    Using MSTR to comm thru CEV's to VFD's
+          #36866 cmd stops vfd
+          #32770 cmd starts vfd
+          #33026 cmd resets vfd fault
+
+ N1320    Using MSTR to comm thru CEV's to VFD's             N1321    Using MSTR to comm thru CEV's to VFD's
+
+ N1322    Using MSTR to comm thru CEV's to VFD's             N1323    Using MSTR to comm thru CEV's to VFD's
+
+ N1324    Using MSTR to comm thru CEV's to VFD's             N1325    Using MSTR to comm thru CEV's to VFD's
+
+ N1326    Using MSTR to comm thru CEV's to VFD's             N1327    Using MSTR to comm thru CEV's to VFD's
+
+ N1328    Using MSTR to comm thru CEV's to VFD's             N1329    Using MSTR to comm thru CEV's to VFD's
+
+ N1330    Using MSTR to comm thru CEV's to VFD's             N1331    Using MSTR to comm thru CEV's to VFD's
+
+ N1332    Using MSTR to comm thru CEV's to VFD's             N1333    Using MSTR to comm thru CEV's to VFD's
+
+ N1334    Using MSTR to comm thru CEV's to VFD's             N1335    Using MSTR to comm thru CEV's to VFD's
+
+ N1341    Using MSTR to comm thru CEV's to VFD's             N1343    Using MSTR to comm thru CEV's to VFD's
+
+ N1351    Using MSTR to comm thru CEV's to VFD's             N1352    Using MSTR to comm thru CEV's to VFD's
+
+ N1353    Using MSTR to comm thru CEV's to VFD's             N1354    Using MSTR to comm thru CEV's to VFD's

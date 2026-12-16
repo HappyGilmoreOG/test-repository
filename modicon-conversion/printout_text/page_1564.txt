@@ -1,0 +1,41 @@
+SET PP213 SPEED                                                                                                                                            03·31 PM Dec  16 2026
+════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+NETWORK  1615  Segment: 09
+
+ │ PP213          PP213          BLENDER        CS403 AT       PP213                                                                                     PP213
+ │ CHEESE PUMP    CHEESE PUMP    SUPPLY         CHZ DRSNG LN   SANITIZE                                                                                  CHEESE PUMP
+ │ SANITIZE PB    SANITIZE PB    ACTIVE PL      ACTIVE         DURATION                                                                                  SANITIZE PL
+1┼──] [─────────┬──]\[─────────┬──]\[────────────]\[────────────] [──────────···········································································───( )─────────
+ │010257        │010257        │010645         011912         010865                                                                                    010642
+ │ PP213        │ PP213        │
+ │ CHEESE PUMP  │ CHEESE PUMP  │
+ │ SANITIZE PL  │ SANITIZE PL  │
+2├──] [─────────┴──]\[─────────┴
+ │010642         010642
+ │ PP213
+ │ CHEESE PUMP
+ │ SANITIZE PL
+3├──] [─────────┬┬────────────┬─
+ │010642        ││   #02000   │
+ │              ││PP213 SAN   │                                                                                                                          PP213
+ │              ││DURAT1ON    │                                                                                                                          SANITIZE
+ │              ││TIMER       │                                                                                                                          DURATION
+4├              ┴┤    T0.1    ├─························································································································───( )─────────
+ │               └───405829───┘                                                                                                                         010865
+ │                               BLENDER        CS403 AT       CHEESE         CHEESE         5 POUND        PP213 CHEESE                                 PP213 PRIME
+ │ PP219 PRIME    PP219 PRIME    SUPPLY         CHZ DRSNG LN   FILLER         FILLER LEVEL   CHEESE         PUMP PRIME                                   PL CHEESE
+ │ PB             PB             ACTIVE PL      ACTIVE         SUPPLY         PROBE SELECT   FILLER BOWL    TIMER ENABLE                                 PUMP
+5├──] [─────────┬──]\[─────────┬──]\[────────────]\[────────────]\[──────────┬────────────┬───] [─────────┬──] [─────────┬······························───( )─────────
+ │010247        │010247        │010645         011912         010644         │   414751   │ 100182        │010859        │                              010647
+ │ PP213 PRIME  │ PP213 PRIME  │                                             │            │  RETAIL       │              │
+ │ PL CHEESE    │ PL CHEESE    │                                             │            │  CHEESE       │              │
+ │ PUMP         │ PUMP         │                                             │            │  FILLER BOWL  │              │
+6├──] [─────────┴──]\[─────────┴                                             ┤            ├───] [─────────┴              ┼┬────────────┬─
+ │010647         010647                                                      │   #00001   │ 100181                       ││   #00010   │
+ │                                                                           │            │                              ││PP213 CHEESE│                 PP213 CHEESE
+ │                                                                           │            │                              ││PUMP PRIME  │                 PUMP PRIME
+ │                                                                           │JUNK        │                              ││TIMER       │                 TIMER ENABLE
+7├                                                                           ┤    SUB     ├─                             ┴┤    T1.0    ├─···············───( )─────────
+ │                                                                           └───400565───┘                               └───405802───┘                010859
+ │
