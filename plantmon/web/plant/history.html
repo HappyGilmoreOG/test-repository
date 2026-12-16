@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History · Plant Monitor</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <h1>Process history</h1>
+  <p class="muted">Every configured process value is historized (on change, and at least once a minute). Pick a value and a time range.</p>
+  <div class="card">
+    <div class="row" style="align-items:flex-end">
+      <label>Equipment <select id="eq"></select></label>
+      <label>Value <select id="tag"></select></label>
+      <label>Range
+        <select id="preset">
+          <option value="3600">Last hour</option>
+          <option value="28800" selected>Last 8 hours</option>
+          <option value="86400">Last 24 hours</option>
+          <option value="604800">Last 7 days</option>
+          <option value="2592000">Last 30 days</option>
+          <option value="custom">Custom dates…</option>
+        </select>
+      </label>
+      <label class="custom hidden">From <input type="date" id="from"></label>
+      <label class="custom hidden">To <input type="date" id="to"></label>
+      <button id="run">Show</button>
+      <button class="secondary" id="csv">Download CSV</button>
+    </div>
+  </div>
+  <div class="card section">
+    <h2 id="title"></h2>
+    <div class="chart" id="chart"></div>
+    <div class="muted small" id="note"></div>
+  </div>
+  <div class="card section">
+    <h2>Downtime in this window</h2>
+    <div class="chart" id="timeline"></div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script src="/static/charts.js"></script>
+<script>
+let plant, last = null;
+
+function fillTags() {
+  const e = plant.equipment.find((x) => x.id === $("#eq").value);
+  const sel = clear($("#tag"));
+  for (const t of e.tags) sel.append(el("option", { value: t.name }, `${t.name}${t.units ? " (" + t.units + ")" : ""}`));
+  if (!e.tags.length) sel.append(el("option", { value: "" }, "No process values on this machine"));
+}
+function rangeQ() {
+  const p = $("#preset").value;
+  if (p === "custom") return `from=${$("#from").value}&to=${$("#to").value}`;
+  const now = Date.now() / 1000;
+  return `start=${now - +p}&end=${now}`;
+}
+async function run() {
+  const eq = plant.equipment.find((x) => x.id === $("#eq").value);
+  const t = eq.tags.find((x) => x.name === $("#tag").value);
+  const q = rangeQ();
+  const tl = await api(`/api/equipment/${encodeURIComponent(eq.id)}/timeline?${q}`);
+  timelineChart($("#timeline"), tl);
+  if (!t) { clear($("#chart")); $("#title").textContent = eq.name; return; }
+  const d = await api(`/api/equipment/${encodeURIComponent(eq.id)}/trend?tag=${encodeURIComponent(t.name)}&${q}`);
+  last = { eq, t, d };
+  $("#title").textContent = `${eq.name} · ${t.name}`;
+  lineChart($("#chart"), { points: d.points, start: d.start, end: d.end, units: t.units, low: t.low, high: t.high, name: t.name, height: 300 });
+  $("#note").textContent = d.points.length && d.points[0].length > 2 ? "Long range: each point is an average; the shaded band shows min–max." : `${d.points.length} samples`;
+}
+
+(async () => {
+  await shell("Plant Monitor", PLANT_LINKS, "/history");
+  plant = await api("/api/plant");
+  PM.tz = plant.timezone;
+  for (const e of plant.equipment) $("#eq").append(el("option", { value: e.id }, `${e.line} · ${e.name}`));
+  const first = plant.equipment.find((e) => e.tags.length);
+  if (first) $("#eq").value = first.id;
+  fillTags();
+  $("#from").value = plantDate(-1); $("#to").value = plantDate();
+  $("#eq").addEventListener("change", () => { fillTags(); run(); });
+  $("#tag").addEventListener("change", run);
+  $("#preset").addEventListener("change", () => { document.querySelectorAll(".custom").forEach((n) => n.classList.toggle("hidden", $("#preset").value !== "custom")); run(); });
+  $("#run").addEventListener("click", run);
+  $("#csv").addEventListener("click", () => {
+    if (!last) return;
+    const rows = [["timestamp", "local_time", last.t.name + (last.t.units ? ` (${last.t.units})` : ""), "min", "max"]];
+    for (const p of last.d.points) rows.push([p[0], fmt.datetime(p[0]), p[1], p[2] ?? "", p[3] ?? ""]);
+    const blob = new Blob([rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = el("a", { href: url, download: `${last.eq.id}_${last.t.name}.csv` }); document.body.append(a); a.click(); a.remove();
+  });
+  run();
+})();
+</script>
+</body>
+</html>

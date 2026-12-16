@@ -1,0 +1,30 @@
+# Demo: one simulated plant + the corporate overview on one machine.
+#   docker compose up --build
+#   plant:     http://localhost:8080   (admin / see PLANTMON_ADMIN_PASSWORD below)
+#   corporate: http://localhost:8090
+# For a real plant, use deploy/plant/docker-compose.yml instead.
+services:
+  plant:
+    build: .
+    command: ["plantmon", "plant", "--config", "/config/plant.yaml", "--db", "/data/plant.db", "--port", "8080"]
+    environment:
+      PLANTMON_ADMIN_PASSWORD: change-me-now
+    ports: ["8080:8080"]
+    volumes:
+      - ./config/demo-plant.yaml:/config/plant.yaml
+      - plant-data:/data
+    restart: unless-stopped
+
+  corporate:
+    build: .
+    command: ["plantmon", "corporate", "--db", "/data/corporate.db", "--port", "8090"]
+    environment:
+      PLANTMON_ADMIN_PASSWORD: change-me-now
+    ports: ["8090:8090"]
+    volumes:
+      - corporate-data:/data
+    restart: unless-stopped
+
+volumes:
+  plant-data:
+  corporate-data:

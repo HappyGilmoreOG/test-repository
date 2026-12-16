@@ -1,0 +1,13 @@
+# Corporate overview server.  docker compose up -d
+# Plants push to it over HTTPS: put it behind your reverse proxy / load balancer with a certificate.
+services:
+  corporate:
+    image: plantmon:latest
+    command: ["plantmon", "corporate", "--db", "/data/corporate.db", "--port", "8090"]
+    environment:
+      PLANTMON_ADMIN_PASSWORD: ${PLANTMON_ADMIN_PASSWORD:?set an initial admin password}
+      PLANTMON_SECURE_COOKIES: "1"
+    ports: ["8090:8090"]
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

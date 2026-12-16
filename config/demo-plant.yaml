@@ -1,0 +1,46 @@
+# Demo plant running on the built-in simulator: no PLC needed.
+plant_id: demo
+plant_name: Demo Plant
+timezone: America/Chicago
+connections:
+  - { id: sim, type: simulator, poll_ms: 1000 }
+shifts: []
+equipment:
+  - id: filler-1
+    name: Filler 1
+    line: Line 1
+    connection: sim
+    ideal_rate: 150
+    unit_name: bottles
+    minor_stop_seconds: 30
+    signals: { running: F1.Running, good_count: F1.GoodCount, reject_count: F1.RejectCount, fault_code: F1.FaultCode, planned_stop: F1.PlannedStop }
+    fault_codes: { 1: Infeed jam, 2: Capper fault, 3: Low bottle supply, 4: Product supply, 5: Label/coder fault, 6: E-stop }
+    tags:
+      - { name: Product Temp, address: F1.ProductTemp, units: "°F", high: 60, deadband: 0.2 }
+      - { name: Bowl Level, address: F1.BowlLevel, units: "%", low: 20, high: 95, deadband: 0.5 }
+  - id: caser-1
+    name: Case Packer 1
+    line: Line 1
+    connection: sim
+    ideal_rate: 90
+    unit_name: cases
+    signals: { running: CP1.Running, good_count: CP1.GoodCount, reject_count: CP1.RejectCount, fault_code: CP1.FaultCode }
+    fault_codes: { 1: Case jam, 2: Out of cases, 3: Glue system, 4: Upstream starved, 5: Downstream blocked, 6: E-stop }
+  - id: filler-2
+    name: Filler 2
+    line: Line 2
+    connection: sim
+    ideal_rate: 120
+    unit_name: jugs
+    signals: { running: F2.Running, good_count: F2.GoodCount, reject_count: F2.RejectCount, fault_code: F2.FaultCode, planned_stop: F2.PlannedStop }
+    fault_codes: { 1: Infeed jam, 2: Capper fault, 3: Low jug supply, 4: Product supply, 5: Label/coder fault, 6: E-stop }
+    tags:
+      - { name: Product Temp, address: F2.ProductTemp, units: "°F", high: 60, deadband: 0.2 }
+  - id: palletizer
+    name: Palletizer
+    line: Line 2
+    connection: sim
+    ideal_rate: 60
+    unit_name: cases
+    signals: { running: PAL.Running, total_count: PAL.TotalCount, fault_code: PAL.FaultCode }
+    fault_codes: { 1: Pallet dispenser, 2: Layer fault, 3: Stretch wrapper, 4: Upstream starved, 6: E-stop }

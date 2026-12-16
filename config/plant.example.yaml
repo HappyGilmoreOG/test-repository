@@ -1,0 +1,97 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Plant configuration: copy to plant.yaml and edit, or edit in the browser
+# (Admin > Configuration). Check it with:  plantmon check-config config/plant.yaml
+# ─────────────────────────────────────────────────────────────────────────────
+plant_id: plant-01            # short id, letters/digits/-/_ ; never change once data is collected
+plant_name: Plant 01
+timezone: America/Chicago     # used for shifts and report days
+
+# ── PLCs ─────────────────────────────────────────────────────────────────────
+# type: ab_logix  → ControlLogix / CompactLogix / GuardLogix / Micro800 (tag names)
+# type: ab_slc    → SLC 500 / MicroLogix / PLC-5 (addresses like N7:0, B3:0/1)
+# All access is READ-ONLY.
+connections:
+  - id: line1-plc
+    type: ab_logix
+    host: 10.1.20.15          # PLC (or ENBT/EN2T module) IP address
+    slot: 0                   # processor slot in the chassis (CompactLogix: 0)
+    poll_ms: 1000             # how often to read (ms)
+  - id: line2-plc
+    type: ab_logix
+    host: 10.1.20.16
+    route: "1/0"              # optional full route instead of slot
+    poll_ms: 1000
+  # - id: old-press
+  #   type: ab_slc
+  #   host: 10.1.20.30
+
+# ── Shifts (plant local time). Leave the list empty to treat every hour as scheduled.
+shifts:
+  - { name: "1st", start: "06:00", end: "14:00", days: [0, 1, 2, 3, 4] }   # Mon-Fri
+  - { name: "2nd", start: "14:00", end: "22:00", days: [0, 1, 2, 3, 4] }
+  - { name: "3rd", start: "22:00", end: "06:00", days: [6, 0, 1, 2, 3] }   # starts Sun-Thu night
+
+# ── Equipment ────────────────────────────────────────────────────────────────
+equipment:
+  - id: filler-1
+    name: Filler 1
+    line: Line 1
+    connection: line1-plc
+    ideal_rate: 150           # rated speed, units per minute (drives Performance)
+    unit_name: bottles
+    minor_stop_seconds: 60    # stops shorter than this are logged as "Minor stop"
+    signals:                  # PLC tags behind OEE and downtime
+      running: Filler1_Running            # BOOL: true while producing
+      good_count: Filler1_GoodCount       # DINT: cumulative good count
+      reject_count: Filler1_RejectCount   # DINT: cumulative rejects (optional)
+      # total_count: Filler1_TotalCount   # use instead of good_count if the PLC counts all parts
+      fault_code: Filler1_FaultCode       # INT/DINT: active fault number (optional)
+      planned_stop: Filler1_CIP_Active    # BOOL: CIP / changeover / break - not downtime (optional)
+    fault_codes:              # fault number -> downtime reason
+      1: Infeed jam
+      2: Capper fault
+      3: Low bottle supply
+      4: Product supply
+      5: Label/coder fault
+      6: E-stop
+    tags:                     # process values to show, alarm and historize
+      - { name: Product Temp, address: Filler1_ProductTemp, units: "°F", high: 40, deadband: 0.2 }
+      - { name: Bowl Level,   address: Filler1_BowlLevel,   units: "%", low: 20, high: 95, deadband: 1 }
+
+  - id: caser-1
+    name: Case Packer 1
+    line: Line 1
+    connection: line1-plc
+    ideal_rate: 12.5
+    unit_name: cases
+    signals:
+      running: Program:CasePacker.Running   # program-scoped tags work too
+      good_count: Program:CasePacker.CaseCount
+      fault_code: Program:CasePacker.Fault
+    fault_codes: { 1: Case jam, 2: Out of cases, 3: Glue system }
+
+  - id: htst-2
+    name: HTST Pasteurizer 2
+    line: Line 2
+    connection: line2-plc
+    ideal_rate: 100           # gallons per minute
+    unit_name: gal
+    signals:
+      running: HTST2.InForwardFlow
+      total_count: HTST2.TotalGallons
+      fault_code: HTST2.AlarmCode
+      planned_stop: HTST2.CIP_Mode
+    tags:
+      - { name: Holding Tube Temp, address: HTST2.HoldTubeTemp, units: "°F", low: 161, deadband: 0.1 }
+      - { name: Flow Rate,          address: HTST2.FlowRate,     units: GPM }
+
+# ── Corporate overview (optional). Get plant_key from the corporate Admin page.
+# corporate:
+#   url: https://plant-overview.example.com
+#   plant_key: pk_xxxxxxxxxxxxxxxxxxxxxxxx
+#   interval_s: 60
+
+# ── How long to keep history
+retention:
+  tag_samples_days: 90        # raw process values
+  production_days: 1825       # per-minute production + downtime events (5 years)

@@ -1,1 +1,164 @@
-# test-repository
+# Plant Monitor
+
+Downtime, OEE, production reporting and process history for Allen-Bradley PLCs. Each plant runs
+its own copy, and an optional corporate server shows every plant side by side.
+
+```
+ Plant floor                       Each plant (its own server)                 Corporate
+┌────────────────────┐  EtherNet/IP ┌────────────────────────────────┐  HTTPS  ┌─────────────────────┐
+│ ControlLogix       │◄─────────────┤ Collector (read-only polling)  │  push   │ All plants overview │
+│ CompactLogix       │  read only   │ Historian (SQLite)             ├────────►│ Plant comparisons   │
+│ Micro800 / SLC     │              │ Dashboards, reports, admin     │ (out-   │ Daily history       │
+└────────────────────┘              └────────────────────────────────┘  bound) └─────────────────────┘
+                                         ▲ browsers on the plant network            ▲ browsers at corporate
+```
+
+## What it does
+
+| | |
+|---|---|
+| **Live floor view** | Every machine, grouped by line: running / down / planned stop, current downtime reason and duration, OEE with Availability, Performance and Quality for the current shift, good count, rejects, process-value alarms. |
+| **Machine detail** | State timeline, production by hour, downtime Pareto, downtime event list, live process values with trends. |
+| **Reports** | Production and OEE by shift, day or hour, per machine and per line. Downtime Pareto, downtime by machine, full event log. Every table exports to CSV. |
+| **History** | All data is historized: per-minute production and time-in-state for every machine, every state change and downtime event, and process values (on change plus once a minute). Retention is configurable; the default keeps 5 years of production data and 90 days of raw process values. |
+| **Corporate overview** | Live status of every plant, 7-day OEE, per-plant drill-down (daily OEE, machines, top downtime reasons) and a plant-to-plant comparison report. |
+| **Users and roles** | **Operator** and **Supervisor** can only view. **Admin** can also edit the configuration, test PLC connections and manage users. Admin actions are recorded in an audit log. |
+| **Easy setup** | One YAML file per plant describes its PLCs, lines, machines, tags and shifts. Admins edit it in the browser, with validation and a "read tags now" test, and the previous version is kept as a backup. |
+
+## Try it in two minutes (simulated plant, no PLC)
+
+```bash
+pip install .
+```
+
+```bash
+plantmon seed-demo --config config/demo-plant.yaml --db data/demo.db --days 7
+```
+
+```bash
+PLANTMON_ADMIN_PASSWORD=change-me plantmon plant --config config/demo-plant.yaml --db data/demo.db
+```
+
+Open http://localhost:8080 and sign in as `admin` with the password you set. `seed-demo` fills a
+week of simulated history so the reports have data straight away.
+
+To run the plant and corporate servers together in Docker:
+
+```bash
+docker compose up --build
+```
+
+## Setting up a real plant
+
+1. **Prepare the PLC tags.** Each machine needs one BOOL that is true while it produces, and one
+   cumulative counter. A fault-code tag and a planned-stop BOOL are optional. See
+   [docs/plc-setup.md](docs/plc-setup.md) for the exact signals and ladder examples.
+2. **Write the plant configuration.** Copy `config/plant.example.yaml` to `config/plant.yaml` and
+   fill in PLC IP addresses, machines, tag names, ideal rates, fault-code text and shifts. Check it:
+   ```bash
+   plantmon check-config config/plant.yaml
+   ```
+3. **Install on the plant server.** This is any Windows or Linux machine that can reach the PLC
+   network on TCP 44818 (EtherNet/IP).
+   - Docker: `deploy/plant/docker-compose.yml`
+   - Windows service, no Docker: `deploy/windows/install-plant.ps1`
+   - Plain Python: `pip install .`, then `plantmon plant --config config/plant.yaml --db data/plant.db`
+4. **Sign in as admin**, open **Admin › Configuration**, choose a connection and click **Read tags
+   now**. Every tag is listed with its live value or "Not found". Fix any names, then **Save & apply**.
+5. **Add users** under **Admin › Users**: operators, supervisors and admins.
+
+The first start creates the user `admin` with the password from `PLANTMON_ADMIN_PASSWORD`. If that
+variable isn't set, a random password is written to the log.
+
+### Adding equipment later
+
+Add a block under `equipment:` (in the browser or the file), click **Read tags now**, then **Save &
+apply**. The new machine shows up on the floor view, in reports and in history at once. Its history
+starts from that moment.
+
+## Corporate overview
+
+1. Run the corporate server (`deploy/corporate/docker-compose.yml`, or `plantmon corporate --db data/corporate.db`)
+   behind your HTTPS reverse proxy.
+2. Under **Admin › Plants**, add each plant. Use the same `plant_id` as in that plant's config. You
+   get a plant key, which is shown only once.
+3. Add the key to the plant's configuration and save:
+   ```yaml
+   corporate:
+     url: https://plant-overview.yourcompany.com
+     plant_key: pk_...
+   ```
+
+Plants **push** to corporate every minute: live status plus daily rollups for the last 7 days.
+Corporate therefore never needs a route into a plant network, only outbound HTTPS from each plant.
+After a network outage, the next push fills the gap.
+Corporate has its own users and roles, with the same operator / supervisor / admin rules.
+
+## How OEE is calculated
+
+All figures come from per-minute sums, so they add up correctly across shifts, days, lines and plants.
+
+| | Formula |
+|---|---|
+| Planned production time | run time + downtime. Planned stops (CIP, changeovers, breaks) and time outside shifts are excluded. |
+| **Availability** | run time ÷ planned production time |
+| **Performance** | (parts made × ideal cycle time) ÷ run time, capped at 100%. The ideal cycle time comes from `ideal_rate` in units per minute. |
+| **Quality** | good ÷ (good + rejects) |
+| **OEE** | Availability × Performance × Quality |
+
+Machine states:
+
+- **running**: the running bit is on.
+- **down**: the running bit is off during a shift and there is no planned stop. The downtime reason
+  comes from the fault code, using the first non-zero code of the stop. Stops shorter than
+  `minor_stop_seconds` are logged as "Minor stop".
+- **planned stop**: the planned-stop bit is on.
+- **not scheduled**: outside every shift.
+- **no data**: the PLC can't be reached. This is not counted as downtime. Parts made while
+  communication was down are still counted once it returns.
+
+Counter resets and rollovers in the PLC are handled. Impossible jumps, such as a bad read or a counter
+preset, are ignored and logged, so they can't distort a day's totals.
+
+## Security notes
+
+- **PLC access is read-only.** The drivers use only read services; nothing in the app writes to a PLC.
+- Keep the plant server on a network segment that your controls/IT team approves for PLC access. The
+  app needs EtherNet/IP (TCP 44818) to the PLCs, nothing else on that side.
+- Serve the web pages over HTTPS (IIS, nginx or your load balancer in front), and set
+  `PLANTMON_SECURE_COOKIES=1` so session cookies are only sent over HTTPS.
+- Passwords are stored as salted PBKDF2 hashes. Sessions expire after 12 hours.
+- Each plant authenticates to corporate with its own key, which corporate stores only as a hash.
+  Re-issuing the key on the corporate Admin page revokes the old one.
+
+## Backups
+
+All of a plant's data is in one file, `data/plant.db`, plus its WAL file. Back up the `data/` folder
+nightly. For a consistent copy while the app runs, use:
+
+```bash
+sqlite3 data/plant.db ".backup data/plant-backup.db"
+```
+
+Configuration backups (`plant.YYYYMMDD-HHMMSS.yaml.bak`) are written next to `plant.yaml` on every save.
+
+## Project layout
+
+```
+plantmon/
+  config.py         plant configuration model and validation
+  drivers/          Allen-Bradley EtherNet/IP (Logix + SLC/MicroLogix/PLC-5) and a simulator
+  collector.py      polling, machine state, downtime events, per-minute production, process history
+  oee.py, shifts.py OEE math and the shift calendar
+  reports.py        report queries (OEE by shift/day/hour, downtime, trends, rollups)
+  plant_app.py      plant web app and API
+  corporate_app.py  corporate web app and API
+  sync.py           plant → corporate push
+  auth.py           users, roles, sessions, audit log
+  web/              dashboards (plain HTML/JS, no internet access needed)
+config/             example and demo plant configurations
+deploy/             Docker compose files and a Windows service installer
+tests/              pytest suite
+```
+
+Run the tests with `pip install -e .[dev]` then `pytest`.

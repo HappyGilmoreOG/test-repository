@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare plants · Plant Monitor</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <h1>Compare plants</h1>
+  <div class="card section">
+    <div class="row" style="align-items:flex-end">
+      <label>From <input type="date" id="from"></label>
+      <label>To <input type="date" id="to"></label>
+      <label>Group by <select id="group"><option value="plant">Plant</option><option value="line">Plant + line</option><option value="day">Plant + day</option></select></label>
+      <button id="run">Run</button>
+      <button class="secondary" id="csv">Download CSV</button>
+    </div>
+  </div>
+  <div class="card section"><h2>OEE</h2><div class="chart" id="chart"></div></div>
+  <div class="card section"><div id="table"></div></div>
+</main>
+<script src="/static/common.js"></script>
+<script src="/static/charts.js"></script>
+<script>
+const pc = (label, key) => ({ label, key, num: true, fmt: (v) => fmt.pct(v) });
+const q = (extra = {}) => new URLSearchParams({ from: $("#from").value, to: $("#to").value, group: $("#group").value, ...extra }).toString();
+async function run() {
+  const rows = await api("/api/reports/compare?" + q());
+  barChart($("#chart"), { labels: rows.map((r) => r.key), series: [{ name: "OEE %", color: cssVar("--series-1"), decimals: 1, values: rows.map((r) => (r.oee || 0) * 100) }] });
+  clear($("#table")).append(rows.length ? table([
+    { label: "Plant", key: "plant" }, ...($("#group").value === "line" ? [{ label: "Line", key: "line" }] : []),
+    ...($("#group").value === "day" ? [{ label: "Day", key: "day" }] : []),
+    pc("OEE", "oee"), pc("Avail.", "availability"), pc("Perf.", "performance"), pc("Quality", "quality"),
+    { label: "Good", key: "good", num: true, fmt: (v) => fmt.num(v) }, { label: "Rejects", key: "reject", num: true, fmt: (v) => fmt.num(v) },
+    { label: "Downtime", key: "down_seconds", num: true, fmt: fmt.dur }, { label: "Stops", key: "down_events", num: true },
+  ], rows) : el("div", { class: "muted" }, "No data for this range."));
+}
+(async () => {
+  await shell("Plant Monitor · Corporate", CORP_LINKS, "/reports");
+  $("#to").value = plantDate(); $("#from").value = plantDate(-6);
+  $("#run").addEventListener("click", run);
+  $("#group").addEventListener("change", run);
+  $("#csv").addEventListener("click", () => download("/api/reports/compare?" + q({ format: "csv" })));
+  run();
+})();
+</script>
+</body>
+</html>

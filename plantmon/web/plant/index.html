@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floor · Plant Monitor</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <div class="row spread">
+    <div>
+      <h1 id="plant-name">Plant</h1>
+      <div class="muted" id="shift-info"></div>
+    </div>
+    <div class="muted small" id="updated"></div>
+  </div>
+  <div class="kpis section" id="kpis"></div>
+  <div id="lines"></div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+let plant;
+
+function kpi(label, value, sub) {
+  return el("div", { class: "kpi" }, el("div", { class: "label" }, label), el("div", { class: "value" }, value), sub ? el("div", { class: "sub" }, sub) : null);
+}
+function meterRow(label, v) {
+  return [el("span", { class: "muted" }, label), el("div", { class: "meter" }, el("i", { style: { width: ((v || 0) * 100).toFixed(1) + "%" } })), el("span", {}, fmt.pct(v, 0))];
+}
+
+function machineCard(m) {
+  const s = m.shift || {};
+  const now = Date.now() / 1000;
+  let status = "";
+  if (m.state === "down") status = `${m.reason || "Unassigned"} · ${fmt.dur(now - m.since)}`;
+  else if (m.state === "offline") status = m.error || "Waiting for data";
+  else if (m.since) status = `for ${fmt.dur(now - m.since)}`;
+  const alarms = m.tags.filter((t) => t.alarm);
+  return el("a", { class: `machine ${m.state}`, href: `/equipment?id=${encodeURIComponent(m.id)}` },
+    el("div", { class: "row spread" }, el("span", { class: "name" }, m.name), badge(m.state)),
+    el("div", { class: "reason muted" }, status),
+    el("div", { class: "row spread", style: { marginTop: "6px", alignItems: "flex-end" } },
+      el("div", {}, el("div", { class: "muted small" }, "OEE this shift"), el("div", { class: "oee-big" }, fmt.pct(s.oee))),
+      el("div", { class: "bars", style: { flex: "1", maxWidth: "170px", marginTop: 0 } },
+        ...meterRow("A", s.availability), ...meterRow("P", s.performance), ...meterRow("Q", s.quality))),
+    el("div", { class: "stats" },
+      el("div", {}, el("b", {}, fmt.num(s.good)), el("span", { class: "muted" }, `good ${m.unit_name}`)),
+      el("div", {}, el("b", {}, fmt.num(s.reject)), el("span", { class: "muted" }, "rejects")),
+      el("div", {}, el("b", {}, fmt.dur(s.down_seconds)), el("span", { class: "muted" }, "downtime"))),
+    alarms.length ? el("div", { class: "alarm small", style: { marginTop: "8px" } }, alarms.map((t) => `${t.name} ${fmt.num(t.value, 1)}${t.units}`).join(" · ")) : null);
+}
+
+async function refresh() {
+  try {
+    const d = await api("/api/live");
+    const t = d.total;
+    $("#shift-info").textContent = `${d.shift.active ? "Current shift" : "Last shift"}: ${d.shift.name} · ${d.shift.day} · started ${fmt.time(d.shift.start)}`;
+    clear($("#kpis")).append(
+      kpi("Plant OEE", fmt.pct(t.oee), "this shift"),
+      kpi("Availability", fmt.pct(t.availability), `${fmt.dur(t.run_seconds)} run`),
+      kpi("Performance", fmt.pct(t.performance)),
+      kpi("Quality", fmt.pct(t.quality), `${fmt.num(t.reject)} rejects`),
+      kpi("Good units", fmt.num(t.good)),
+      kpi("Downtime", fmt.dur(t.down_seconds), `${d.equipment.filter((m) => m.state === "down").length} machine(s) down now`));
+    const box = clear($("#lines"));
+    const lineOee = Object.fromEntries(d.lines.map((l) => [l.line, l]));
+    for (const line of plant.lines) {
+      const ms = d.equipment.filter((m) => m.line === line);
+      if (!ms.length) continue;
+      box.append(el("div", { class: "line-title" }, el("b", {}, line), el("span", { class: "muted" }, `OEE ${fmt.pct(lineOee[line]?.oee)}`)),
+        el("div", { class: "machines" }, ms.map(machineCard)));
+    }
+    $("#updated").textContent = "Updated " + new Date().toLocaleTimeString();
+  } catch (e) {
+    $("#updated").textContent = "Connection lost: " + e.message;
+  }
+}
+
+(async () => {
+  await shell("Plant Monitor", PLANT_LINKS, "/");
+  plant = await api("/api/plant");
+  PM.tz = plant.timezone;
+  $("#plant-name").textContent = plant.plant_name;
+  document.title = `${plant.plant_name} · Floor`;
+  await refresh();
+  setInterval(refresh, 3000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Plant Monitor Corporate</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <h1>Admin</h1>
+  <div class="tabs section">
+    <button data-tab="plants" class="active">Plants</button>
+    <button data-tab="users">Users</button>
+    <button data-tab="audit">Audit log</button>
+  </div>
+  <section id="tab-plants">
+    <div class="grid cols-2">
+      <div class="card"><h2>Registered plants</h2><div id="plants"></div></div>
+      <div class="card">
+        <h2>Add a plant (or issue a new key)</h2>
+        <p class="muted">Use the same <b>plant_id</b> as in that plant's configuration. The key is shown once: paste it into the plant's config under <code>corporate.plant_key</code>.</p>
+        <form id="plant-form" class="grid" style="gap:10px">
+          <label>Plant id <input name="plant_id" required pattern="[A-Za-z0-9_-]+"></label>
+          <label>Plant name <input name="plant_name" required></label>
+          <label>Plant dashboard URL (optional) <input name="url" placeholder="http://plant-01-monitor:8080"></label>
+          <button type="submit">Save plant &amp; issue key</button>
+          <div id="plant-msg" class="hidden"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+  <section id="tab-users" class="hidden">
+    <div class="grid cols-2">
+      <div class="card"><h2>Users</h2><div id="users"></div></div>
+      <div class="card">
+        <h2>Add or update a user</h2>
+        <form id="user-form" class="grid" style="gap:10px">
+          <label>Username <input name="username" required pattern="[A-Za-z0-9_.@-]+"></label>
+          <label>Display name <input name="display_name"></label>
+          <label>Role
+            <select name="role">
+              <option value="operator">Operator (view only)</option>
+              <option value="supervisor">Supervisor (view only)</option>
+              <option value="admin">Admin (configure)</option>
+            </select>
+          </label>
+          <label>Password <input name="password" type="password" minlength="8" placeholder="Leave blank to keep the current password"></label>
+          <button type="submit">Save user</button>
+          <div id="user-msg" class="hidden"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+  <section id="tab-audit" class="hidden"><div class="card"><div id="audit"></div></div></section>
+</main>
+<script src="/static/common.js"></script>
+<script>
+async function loadPlants() {
+  const ps = await api("/api/admin/plants");
+  clear($("#plants")).append(ps.length ? table([
+    { label: "Id", key: "plant_id" }, { label: "Name", key: "plant_name" }, { label: "Last report", key: "last_seen_ts", fmt: fmt.ago },
+    { label: "", get: (p) => p, fmt: (p) => el("button", { class: "danger", onclick: async () => {
+      if (!confirm(`Remove ${p.plant_name} and all of its history on this server?`)) return;
+      await api(`/api/admin/plants/${encodeURIComponent(p.plant_id)}`, { method: "DELETE" }); loadPlants(); } }, "Remove") },
+  ], ps) : el("div", { class: "muted" }, "None yet."));
+}
+async function loadUsers() {
+  const us = await api("/api/users");
+  clear($("#users")).append(table([
+    { label: "Username", key: "username" }, { label: "Name", key: "display_name" }, { label: "Role", key: "role" },
+    { label: "", get: (u) => u, fmt: (u) => el("span", {},
+      el("button", { class: "secondary", onclick: () => { const f = $("#user-form"); f.username.value = u.username; f.display_name.value = u.display_name; f.role.value = u.role; } }, "Edit"), " ",
+      u.username === PM.user.username ? null : el("button", { class: "danger", onclick: async () => {
+        if (!confirm(`Delete user ${u.username}?`)) return;
+        try { await api(`/api/users/${encodeURIComponent(u.username)}`, { method: "DELETE" }); loadUsers(); } catch (e) { alert(e.message); } } }, "Delete")) },
+  ], us));
+}
+async function loadAudit() {
+  const rows = await api("/api/audit");
+  clear($("#audit")).append(rows.length ? table([
+    { label: "When", key: "ts", fmt: (v) => new Date(v * 1000).toLocaleString() }, { label: "User", key: "username" },
+    { label: "Action", key: "action" }, { label: "Detail", key: "detail" },
+  ], rows) : el("div", { class: "muted" }, "Nothing yet."));
+}
+(async () => {
+  const me = await shell("Plant Monitor · Corporate", CORP_LINKS, "/admin");
+  if (me.role !== "admin") { clear($("main")).append(el("div", { class: "card" }, "Admins only.")); return; }
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
+    for (const t of ["plants", "users", "audit"]) $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+    ({ plants: loadPlants, users: loadUsers, audit: loadAudit })[b.dataset.tab]();
+  }));
+  $("#plant-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      const r = await api("/api/admin/plants", { method: "POST", body: { plant_id: f.plant_id.value, plant_name: f.plant_name.value, url: f.url.value } });
+      showMsg($("#plant-msg"), `Plant key for ${r.plant_id} (copy it now, it is not shown again):\n\n${r.plant_key}\n\nIn the plant's config:\ncorporate:\n  url: ${location.origin}\n  plant_key: ${r.plant_key}`, true);
+      f.reset(); loadPlants();
+    } catch (err) { showMsg($("#plant-msg"), err.message); }
+  });
+  $("#user-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await api("/api/users", { method: "POST", body: { username: f.username.value, display_name: f.display_name.value, role: f.role.value, password: f.password.value || null } });
+      showMsg($("#user-msg"), `Saved ${f.username.value}.`, true); f.reset(); loadUsers();
+    } catch (err) { showMsg($("#user-msg"), err.message); }
+  });
+  loadPlants();
+})();
+</script>
+</body>
+</html>
