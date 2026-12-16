@@ -124,6 +124,26 @@
   .tooltip .tl { color: var(--text-secondary); }
   .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin-top: 8px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .card h3 { font-size: 14px; margin: 20px 0 8px; }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+  .check input { width: 16px; height: 16px; }
+  code { background: var(--page); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-size: 13px; }
+  .console {
+    background: var(--page); border: 1px solid var(--border); border-radius: 8px; padding: 10px; min-height: 60px;
+    max-height: 220px; overflow: auto; font: 13px/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; margin: 10px 0 0;
+  }
+  .scale-panel {
+    display: flex; gap: 28px; align-items: center; flex-wrap: wrap; margin-top: 12px; padding: 14px 18px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--page);
+  }
+  .scale-panel[hidden] { display: none; }
+  .scale-weight { font-size: 34px; font-weight: 650; font-variant-numeric: tabular-nums; min-width: 200px; }
+  .scale-actions { display: flex; flex-direction: column; gap: 8px; }
+  .kbd { font-size: 11px; border: 1px solid rgba(255,255,255,.6); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+  .badge.moving { background: var(--warning-bg); color: var(--warning-ink); }
+  .badge.off { background: var(--critical-bg); color: var(--critical); }
+  tr.target td { background: color-mix(in srgb, var(--series-1) 10%, transparent); }
+  tr.target input.w { outline: 2px solid var(--series-1); }
   .print-only { display: none; }
   @media print {
     header, .no-print, nav { display: none !important; }
@@ -159,6 +179,18 @@
       <label class="field">Bottles in set<input id="recCount" type="number" min="1" max="60" value="6" style="width:90px"></label>
     </div>
     <p class="note" id="recProductInfo" style="margin-top:12px"></p>
+    <div class="scale-panel" id="scalePanel" hidden>
+      <div>
+        <div class="note">Scale</div>
+        <div class="scale-weight" id="scaleWeight">–</div>
+        <div id="scaleState"></div>
+      </div>
+      <div class="scale-actions">
+        <button class="btn primary" id="scaleCapture">Capture weight <span class="kbd">F2</span></button>
+        <label class="check"><input type="checkbox" id="scaleAuto"> Auto-capture when stable</label>
+        <div class="note" id="scaleTarget"></div>
+      </div>
+    </div>
     <div class="table-wrap" style="margin-top:8px">
       <table>
         <thead><tr>
@@ -237,13 +269,84 @@
   <div class="card">
     <h2>General</h2>
     <div class="row">
-      <label class="field">Scale weight unit
+      <label class="field">Weight unit (entry &amp; display)
         <select id="setUnit"><option value="g">grams (g)</option><option value="lb">pounds (lb)</option><option value="oz">ounces (oz, weight)</option></select>
       </label>
       <label class="field" style="flex:1">Lines / fillers (comma separated)<input id="setLines"></label>
       <button class="btn primary" id="saveGeneral">Save</button>
     </div>
     <div id="genMsg"></div>
+  </div>
+
+  <div class="card" id="scaleCard">
+    <h2>Scale connection (Ethernet)</h2>
+    <p class="sub">Read weights straight from a network scale instead of typing them in. A browser can't connect to a scale on its own, so the small <strong>scale bridge</strong> program must be running on this PC (see step 1).</p>
+
+    <label class="check" style="margin-bottom:14px"><input type="checkbox" id="scEnabled"> <strong>Use a network scale on the Record weights page</strong></label>
+
+    <h3>1. Scale bridge on this PC</h3>
+    <p class="note" style="margin-top:0">Start <code>start_scale_bridge.bat</code> from the <code>scale-bridge</code> folder (or run <code>python scale_bridge.py</code>) and leave its window open. Python 3.8 or newer is needed.</p>
+    <div class="row">
+      <label class="field" style="flex:1;max-width:360px">Bridge address<input id="scBridge" placeholder="http://127.0.0.1:8765"></label>
+      <button class="btn" id="scCheckBridge">Check bridge</button>
+      <span id="scBridgeStatus"></span>
+    </div>
+
+    <h3>2. Scale</h3>
+    <div class="row">
+      <label class="field">Scale IP address<input id="scHost" placeholder="e.g. 192.168.1.50" size="16"></label>
+      <label class="field">TCP port<input id="scPort" type="number" min="1" max="65535" style="width:100px"></label>
+      <label class="field">Protocol
+        <select id="scProtocol">
+          <option value="mt-sics">Mettler Toledo MT-SICS (SI / S)</option>
+          <option value="sma">SMA standard: Rice Lake, Cardinal, Avery… (W)</option>
+          <option value="continuous">Continuous output (scale streams weight)</option>
+          <option value="custom">Custom command</option>
+        </select>
+      </label>
+    </div>
+    <p class="note" id="scProtoHelp"></p>
+    <div class="row">
+      <label class="field">Command sent to scale<input id="scCommand" size="10"></label>
+      <label class="field">Line ending
+        <select id="scTerm"><option value="CRLF">CR + LF</option><option value="CR">CR</option><option value="LF">LF</option><option value="NONE">None</option></select>
+      </label>
+      <label class="field">Reply timeout (ms)<input id="scTimeout" type="number" min="100" max="15000" step="100" style="width:110px"></label>
+    </div>
+    <details style="margin-top:12px">
+      <summary class="note" style="cursor:pointer">Advanced: patterns for unusual scale formats</summary>
+      <div class="row" style="margin-top:10px">
+        <label class="field" style="flex:1">Value pattern (regex, group 1 = weight, optional group 2 = unit)<input id="scValueRx" placeholder="leave blank for automatic"></label>
+        <label class="field" style="flex:1">Stable pattern (regex that matches only when stable)<input id="scStableRx" placeholder="leave blank for automatic"></label>
+        <label class="field">Hold time for stable (ms)<input id="scStableMs" type="number" min="100" max="10000" step="100" style="width:110px"></label>
+      </div>
+      <p class="note">Example for a reply like <code>GS   3966.2 g</code> where GS means stable gross: value <code>([-+]?\d+\.?\d*)\s*(g|kg|lb)</code>, stable <code>^GS</code>.</p>
+    </details>
+
+    <h3>3. Weighing</h3>
+    <div class="row">
+      <label class="field">Read every (ms)<input id="scPoll" type="number" min="200" max="5000" step="100" style="width:100px"></label>
+      <label class="field">Scale reports in
+        <select id="scUnit"><option value="auto">Auto (from reply)</option><option value="g">g</option><option value="kg">kg</option><option value="lb">lb</option><option value="oz">oz</option></select>
+      </label>
+      <label class="field"><span>Min. weight to capture (<span class="unitLbl"></span>)</span><input id="scMin" type="number" step="any" style="width:110px" placeholder="e.g. 100"></label>
+      <label class="check"><input type="checkbox" id="scRequireStable"> Only capture stable weights</label>
+    </div>
+    <p class="note">Auto-capture takes the weight once it is stable and above the minimum, then waits for the bottle to be lifted off before taking the next one.</p>
+
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" id="scSave">Save &amp; send to bridge</button>
+      <button class="btn" id="scTest">Test read</button>
+    </div>
+    <div id="scMsg"></div>
+
+    <h3>4. Test console</h3>
+    <p class="note" style="margin-top:0">Send any command to the scale and see exactly what it replies. Useful when setting up a new scale model.</p>
+    <div class="row">
+      <label class="field">Command<input id="scRawCmd" size="12" placeholder="e.g. SI"></label>
+      <button class="btn" id="scRawSend">Send</button>
+    </div>
+    <pre class="console" id="scConsole"></pre>
   </div>
 
   <div class="card">
@@ -277,6 +380,19 @@ const DEFAULT_PRODUCTS = [
   { id: uid(), name: 'Chocolate Milk Pint',    labeled: 16,  density: 1.060, tare_g: 18, lower: 16,  upper: 16.6 },
 ];
 
+const DEFAULT_SCALE = {
+  enabled: false, bridge: 'http://127.0.0.1:8765',
+  host: '', port: 4001, protocol: 'mt-sics', command: 'SI', terminator: 'CRLF', timeout_ms: 1500,
+  value_regex: '', stable_regex: '', stable_ms: 800,
+  poll_ms: 500, unit: 'auto', min_capture_g: 100, require_stable: true, auto_capture: false,
+};
+const PROTOCOL_PRESETS = {
+  'mt-sics':    { command: 'SI', terminator: 'CRLF', help: 'Mettler Toledo terminals and balances (IND, ICS, MS/ML…). SI returns the current weight right away; S waits for a stable one. Set the scale\'s Ethernet port to MT-SICS / "SICS" mode.' },
+  'sma':        { command: 'W',  terminator: 'CR',   help: 'SMA standard (SCP-01). Supported by many Rice Lake, Cardinal, Avery Weigh-Tronix, Fairbanks and other indicators. Set the scale\'s Ethernet port to demand mode with SMA format.' },
+  'continuous': { command: '',   terminator: 'CRLF', help: 'The scale sends its weight over and over without being asked (e.g. Toledo or "stream" mode). Stability is judged by the weight holding steady for the hold time under Advanced.' },
+  'custom':     { command: '',   terminator: 'CRLF', help: 'Enter the command your scale manual gives for "send weight". Use the test console below to see the reply, then set patterns under Advanced if the weight is not picked up automatically.' },
+};
+
 // ---------- state ----------
 let state = load();
 
@@ -284,9 +400,9 @@ function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toS
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (s && Array.isArray(s.records)) return s;
+    if (s && Array.isArray(s.records)) { s.scale = { ...DEFAULT_SCALE, ...(s.scale || {}) }; return s; }
   } catch (e) { /* ignore */ }
-  return { unit: 'g', lines: ['Line 1', 'Line 2'], products: DEFAULT_PRODUCTS, records: [] };
+  return { unit: 'g', lines: ['Line 1', 'Line 2'], products: DEFAULT_PRODUCTS, records: [], scale: { ...DEFAULT_SCALE } };
 }
 function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
 
@@ -335,7 +451,7 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 function showTab(name) {
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'tab-' + name);
-  if (name === 'record') renderRecord();
+  if (name === 'record') renderRecord(); else stopScale();
   if (name === 'records') renderRecords();
   if (name === 'reports') renderReport();
   if (name === 'settings') renderSettings();
@@ -357,6 +473,7 @@ function renderRecord() {
   fillSelect($('recLine'), state.lines.map(l => [l, l]), true);
   buildEntryRows();
   renderToday();
+  startScale();
 }
 function buildEntryRows() {
   const n = Math.max(1, Math.min(60, parseInt($('recCount').value, 10) || 1));
@@ -395,6 +512,7 @@ function updateEntryCalcs() {
     tr.querySelector('.c-oz').textContent = fmt(r.oz, 2);
     tr.querySelector('.c-st').innerHTML = badge(r.status);
   });
+  updateTarget();
 }
 $('recCount').addEventListener('change', buildEntryRows);
 $('recProduct').addEventListener('change', () => { updateEntryCalcs(); updateProductInfo(); });
@@ -771,6 +889,7 @@ function renderSettings() {
   $('setUnit').value = state.unit;
   $('setLines').value = state.lines.join(', ');
   drawProductRows(state.products);
+  renderScaleSettings();
 }
 function drawProductRows(products) {
   const d = unitDecimals();
@@ -828,7 +947,7 @@ $('restoreFile').addEventListener('change', e => {
     const s = JSON.parse(txt);
     if (!s || !Array.isArray(s.records) || !Array.isArray(s.products)) throw new Error('bad file');
     if (!confirm(`Replace all current data with this backup (${s.records.length} records)?`)) return;
-    state = { unit: s.unit || 'g', lines: s.lines || ['Line 1'], products: s.products, records: s.records };
+    state = { unit: s.unit || 'g', lines: s.lines || ['Line 1'], products: s.products, records: s.records, scale: { ...DEFAULT_SCALE, ...(s.scale || {}) } };
     save(); renderSettings();
     flash($('backupMsg'), `Restored ${s.records.length} records.`);
   }).catch(() => flash($('backupMsg'), 'That file is not a valid backup.', 'err'));
@@ -841,6 +960,210 @@ $('wipeBtn').addEventListener('click', () => {
   state.records = []; save();
   flash($('backupMsg'), 'All records deleted.');
 });
+
+// ---------- SCALE (Ethernet, via the local scale bridge) ----------
+const UNIT_G = { g: 1, kg: 1000, lb: 453.59237, oz: 28.349523125 };
+const SC = { timer: null, last: null, history: [], armed: true, pushed: false, targetIdx: null };
+
+function bridgeUrl(path) { return String(state.scale.bridge || DEFAULT_SCALE.bridge).trim().replace(/\/+$/, '') + path; }
+async function bridge(path, body) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), Math.max(3000, (+state.scale.timeout_ms || 1500) + 2000));
+  try {
+    const opt = body === undefined ? { signal: ctl.signal }
+      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal };
+    const res = await fetch(bridgeUrl(path), opt);
+    return await res.json().catch(() => ({ ok: false, error: `The bridge replied with HTTP ${res.status}.` }));
+  } catch (e) {
+    return { ok: false, offline: true, error: `Can't reach the scale bridge at ${bridgeUrl('')}. Is it running on this PC?` };
+  } finally { clearTimeout(t); }
+}
+function bridgeConfig() {
+  const s = state.scale;
+  return { host: s.host, port: +s.port, protocol: s.protocol, command: s.command, terminator: s.terminator,
+    timeout_ms: +s.timeout_ms, value_regex: s.value_regex, stable_regex: s.stable_regex, stable_ms: +s.stable_ms };
+}
+function readingToG(r) {
+  const u = state.scale.unit !== 'auto' ? state.scale.unit : (r.unit || state.unit);
+  return r.value * (UNIT_G[u] || 1);
+}
+
+// --- record page: live reading + capture
+function scaleActive() { return state.scale.enabled && !$('tab-record').hidden; }
+function startScale() {
+  stopScale();
+  $('scalePanel').hidden = !state.scale.enabled;
+  if (!state.scale.enabled) return;
+  $('scaleAuto').checked = !!state.scale.auto_capture;
+  SC.pushed = false; SC.armed = true; SC.history = []; SC.last = null;
+  showScaleError('Connecting…', true);
+  pollScale();
+}
+function stopScale() { clearTimeout(SC.timer); SC.timer = null; }
+function schedule(ms) { clearTimeout(SC.timer); SC.timer = setTimeout(pollScale, ms); }
+async function pollScale() {
+  if (!scaleActive()) return;
+  if (!SC.pushed) {
+    if (!state.scale.host) { showScaleError('The scale is not set up yet. Go to Products & settings → Scale connection.'); return schedule(3000); }
+    const c = await bridge('/config', bridgeConfig());
+    if (!c.ok) { showScaleError(c.error); return schedule(3000); }
+    SC.pushed = true;
+  }
+  const r = await bridge('/weight');
+  if (!scaleActive()) return;
+  if (r.ok) { onReading(r); schedule(Math.max(200, +state.scale.poll_ms || 500)); }
+  else {
+    if (r.offline) SC.pushed = false;   // re-send settings once the bridge is back
+    SC.last = null; SC.history = [];
+    showScaleError(r.error);
+    schedule(Math.max(2000, +state.scale.poll_ms || 500));
+  }
+}
+function showScaleError(msg, neutral) {
+  $('scaleWeight').textContent = '–';
+  $('scaleState').innerHTML = neutral ? `<span class="note">${esc(msg)}</span>`
+    : `<span class="badge off">✗ Not connected</span> <div class="note" style="max-width:420px;margin-top:4px">${esc(msg)}</div>`;
+}
+function onReading(r) {
+  const g = readingToG(r);
+  SC.history.push(g); if (SC.history.length > 3) SC.history.shift();
+  let stable = r.stable;
+  if (stable === null || stable === undefined) {   // scale gives no motion flag: judge it ourselves
+    stable = SC.history.length === 3 && Math.max(...SC.history) - Math.min(...SC.history) < 1e-6;
+  }
+  SC.last = { g, stable, ts: Date.now() };
+  $('scaleWeight').textContent = `${fmt(fromG(g), unitDecimals())} ${state.unit}`;
+  $('scaleState').innerHTML = stable ? '<span class="badge ok">✓ Stable</span>' : '<span class="badge moving">~ Moving</span>';
+
+  const minG = +state.scale.min_capture_g || 0;
+  if (g < minG / 2) SC.armed = true;                 // bottle lifted off: ready for the next one
+  if (state.scale.auto_capture && SC.armed && minG > 0 && g >= minG && stable) {
+    const res = captureWeight(true);
+    if (res === 'ok' || res === 'full') SC.armed = false;
+  }
+}
+function targetInput() {
+  const inputs = [...$('entryRows').querySelectorAll('input.w')];
+  if (SC.targetIdx !== null && inputs[SC.targetIdx]) return inputs[SC.targetIdx];
+  return inputs.find(i => i.value.trim() === '') || null;
+}
+function updateTarget() {
+  if (!$('scaleTarget')) return;
+  const t = targetInput();
+  $('entryRows').querySelectorAll('tr').forEach(tr => tr.classList.toggle('target', !!t && state.scale.enabled && tr.contains(t)));
+  $('scaleTarget').textContent = t ? `Next weight goes to Head ${+t.dataset.i + 1}` : 'All heads have a weight: press Save sample set.';
+}
+function captureWeight(auto) {
+  const L = SC.last;
+  const say = (m, k = 'err') => { if (!auto || k === 'ok') flash($('recMsg'), m, k); };
+  if (!L || Date.now() - L.ts > 3000) { say('No current reading from the scale.'); return 'nodata'; }
+  if (state.scale.require_stable && !L.stable) { say('The weight is not stable yet. Wait a moment and try again.'); return 'unstable'; }
+  if (L.g < (+state.scale.min_capture_g || 0)) { say('The weight is below the minimum capture weight. Is a bottle on the scale?'); return 'light'; }
+  const inp = targetInput();
+  if (!inp) { flash($('recMsg'), 'All heads in this set have a weight. Save the set, or click a box to weigh that head again.', 'err'); return 'full'; }
+  inp.value = fromG(L.g).toFixed(unitDecimals());
+  inp.dispatchEvent(new Event('input', { bubbles: true }));
+  SC.targetIdx = null;
+  updateTarget();
+  return 'ok';
+}
+$('scaleCapture').addEventListener('click', () => captureWeight(false));
+$('scaleAuto').addEventListener('change', e => { state.scale.auto_capture = e.target.checked; SC.armed = true; save(); });
+$('entryRows').addEventListener('focusin', e => {
+  if (e.target.matches('input.w')) { SC.targetIdx = +e.target.dataset.i; updateTarget(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'F2' && scaleActive()) { e.preventDefault(); captureWeight(false); }
+});
+
+// --- settings card
+function renderScaleSettings() {
+  const s = state.scale;
+  $('scEnabled').checked = !!s.enabled;
+  $('scBridge').value = s.bridge; $('scHost').value = s.host; $('scPort').value = s.port;
+  $('scProtocol').value = s.protocol; $('scCommand').value = s.command; $('scTerm').value = s.terminator;
+  $('scTimeout').value = s.timeout_ms; $('scValueRx').value = s.value_regex; $('scStableRx').value = s.stable_regex;
+  $('scStableMs').value = s.stable_ms; $('scPoll').value = s.poll_ms; $('scUnit').value = s.unit;
+  $('scMin').value = s.min_capture_g ? +fromG(s.min_capture_g).toFixed(unitDecimals()) : '';
+  $('scRequireStable').checked = !!s.require_stable;
+  protoHelp();
+}
+function protoHelp() {
+  const p = $('scProtocol').value;
+  $('scProtoHelp').textContent = PROTOCOL_PRESETS[p].help;
+  $('scCommand').disabled = p === 'continuous';
+}
+$('scProtocol').addEventListener('change', () => {
+  const p = PROTOCOL_PRESETS[$('scProtocol').value];
+  $('scCommand').value = p.command; $('scTerm').value = p.terminator;
+  protoHelp();
+});
+function readScaleForm() {
+  const n = (id, d) => { const v = parseFloat($(id).value); return isFinite(v) ? v : d; };
+  return {
+    ...state.scale,
+    enabled: $('scEnabled').checked, bridge: $('scBridge').value.trim() || DEFAULT_SCALE.bridge,
+    host: $('scHost').value.trim(), port: Math.round(n('scPort', 0)), protocol: $('scProtocol').value,
+    command: $('scCommand').value.trim(), terminator: $('scTerm').value, timeout_ms: Math.round(n('scTimeout', 1500)),
+    value_regex: $('scValueRx').value.trim(), stable_regex: $('scStableRx').value.trim(), stable_ms: Math.round(n('scStableMs', 800)),
+    poll_ms: Math.round(n('scPoll', 500)), unit: $('scUnit').value,
+    min_capture_g: $('scMin').value.trim() === '' ? 0 : toG(n('scMin', 0)), require_stable: $('scRequireStable').checked,
+  };
+}
+function checkScaleForm(s) {
+  if (!/^https?:\/\/[^\s/]+/.test(s.bridge)) return 'Bridge address should look like http://127.0.0.1:8765';
+  if (!s.host) return 'Enter the scale\'s IP address.';
+  if (!(s.port >= 1 && s.port <= 65535)) return 'Enter a TCP port between 1 and 65535.';
+  if (s.protocol !== 'continuous' && !s.command) return 'Enter the command that asks the scale for a weight.';
+  if (!(s.poll_ms >= 200)) return 'Read every: use 200 ms or more.';
+  for (const [k, label] of [['value_regex', 'Value pattern'], ['stable_regex', 'Stable pattern']]) {
+    if (s[k]) { try { new RegExp(s[k]); } catch (e) { return `${label} is not a valid regex.`; } }
+  }
+  return null;
+}
+async function applyScaleSettings() {
+  const s = readScaleForm();
+  const err = checkScaleForm(s);
+  if (err) { flash($('scMsg'), err, 'err'); return false; }
+  state.scale = s; save(); SC.pushed = false;
+  const r = await bridge('/config', bridgeConfig());
+  if (!r.ok) { flash($('scMsg'), 'Settings saved in this page, but the bridge did not accept them: ' + r.error, 'err'); return false; }
+  SC.pushed = true;
+  return true;
+}
+function consoleLog(lines) {
+  const c = $('scConsole');
+  c.textContent += lines.map(l => `[${new Date().toTimeString().slice(0, 8)}] ${l}`).join('\n') + '\n';
+  c.scrollTop = c.scrollHeight;
+}
+$('scSave').addEventListener('click', async () => {
+  if (await applyScaleSettings()) flash($('scMsg'), `Saved. The bridge is now set to ${state.scale.host}:${state.scale.port} (${state.scale.protocol}).`);
+});
+$('scTest').addEventListener('click', async () => {
+  $('scMsg').innerHTML = '<div class="msg">Reading…</div>';
+  if (!(await applyScaleSettings())) return;
+  const r = await bridge('/weight');
+  if (r.raw !== undefined && r.raw !== null) consoleLog([`< ${JSON.stringify(r.raw)}`]);
+  if (!r.ok) return flash($('scMsg'), 'Read failed: ' + r.error, 'err');
+  const g = readingToG(r);
+  flash($('scMsg'), `Read OK: ${r.value} ${r.unit || '(no unit in reply)'} = ${fmt(fromG(g), unitDecimals())} ${state.unit}` +
+    (r.stable === true ? ', stable' : r.stable === false ? ', moving' : ', stability not reported (judged by the page)'));
+});
+$('scCheckBridge').addEventListener('click', async () => {
+  state.scale.bridge = $('scBridge').value.trim() || DEFAULT_SCALE.bridge;
+  const r = await bridge('/status');
+  $('scBridgeStatus').innerHTML = r.ok
+    ? `<span class="badge ok">✓ Bridge ${esc(r.version)} running</span>`
+    : `<span class="badge off">✗ Not found</span> <span class="note">${esc(r.error)}</span>`;
+});
+$('scRawSend').addEventListener('click', async () => {
+  const cmd = $('scRawCmd').value;
+  if (!(await applyScaleSettings())) return;
+  consoleLog([`> ${JSON.stringify(cmd)}`]);
+  const r = await bridge('/raw', { command: cmd });
+  consoleLog([r.ok ? `< ${JSON.stringify(r.raw)}${r.note ? '   (' + r.note + ')' : ''}` : `! ${r.error}`]);
+});
+$('scRawCmd').addEventListener('keydown', e => { if (e.key === 'Enter') $('scRawSend').click(); });
 
 // ---------- init ----------
 renderRecord();

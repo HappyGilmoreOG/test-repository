@@ -10,6 +10,31 @@ Open `index.html` in a browser (Chrome or Edge). It needs no server or install. 
 3. **Records**: filter, export to CSV for Excel, or delete mistakes.
 4. **Reports**: choose a date range and product to see the average fill, giveaway, standard deviation, under/over counts, a per-bottle chart, and a per-head breakdown. Print or save it as a PDF, or export a summary CSV.
 
+## Connecting an Ethernet scale
+Browsers can't talk to a scale directly, so a small **scale bridge** program runs on the same PC as the page. It connects to the scale over TCP and passes the readings to the page.
+
+1. Install Python 3.8 or newer on the PC (python.org; tick "Add python.exe to PATH"). Nothing else is needed.
+2. Copy the `scale-bridge` folder to the PC and double-click `start_scale_bridge.bat`. Leave the window open.
+3. In the page open **Products & settings → Scale connection**, then:
+   - tick **Use a network scale** and click **Check bridge**
+   - enter the scale's IP address and TCP port, and pick the protocol
+   - click **Test read**. Use the **Test console** to see the scale's exact replies if something is off.
+4. On **Record weights**, the live weight appears. Press **Capture weight** (or F2), or tick **Auto-capture** so each bottle is recorded once it settles. Lift the bottle off before placing the next one.
+
+Supported protocols:
+| Protocol | Typical scales | Command |
+|---|---|---|
+| MT-SICS | Mettler Toledo terminals and balances | `SI` (or `S` for stable only) |
+| SMA standard | Rice Lake, Cardinal, Avery Weigh-Tronix, Fairbanks and others | `W` |
+| Continuous output | Any scale set to stream its weight | none |
+| Custom | Anything else: set the command, plus regex patterns under Advanced | your choice |
+
+The scale's Ethernet port has to be set to the matching mode in the scale's own setup menu (check its manual for the port number).
+
+**No scale yet?** Run `start_scale_simulator.bat` and use IP `127.0.0.1`, port `4001`. It pretends a bottle is placed, settles and is removed, over and over.
+
+The bridge listens only on this PC (`127.0.0.1:8765`) and only accepts requests from the page opened as a file or from localhost. Run `python scale_bridge.py --help` for options.
+
 ## The calculation
 ```
 net weight (g)  = gross weight - tare
