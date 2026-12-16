@@ -11,7 +11,7 @@ All scale settings (IP address, port, protocol, command ...) are entered in the
 page under "Products & settings > Scale connection". The page sends them here and
 they are saved next to this file in scale_bridge_config.json.
 
-Run it:      python scale_bridge.py
+Run it:      double-click scale_bridge.py   (or: python scale_bridge.py)
 Options:     python scale_bridge.py --help
 
 Only the Python standard library is used (Python 3.8 or newer), so there is nothing
@@ -509,5 +509,24 @@ def main():
         print("\nStopping.")
 
 
+def _pause_on_windows():
+    """When started by double-clicking, Windows closes the window as soon as the
+    program ends. Wait for Enter so any message can be read first."""
+    if os.name == "nt":
+        try:
+            input("\nPress Enter to close this window...")
+        except (EOFError, KeyboardInterrupt):
+            pass
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        _pause_on_windows()
+        raise
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        _pause_on_windows()
+        sys.exit(1)

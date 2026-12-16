@@ -8,11 +8,13 @@ bottle is taken off, over and over. It answers:
   SMA command       W        ->  '<LF> 1G      3966.2g  <CR>'  ('M' flag while moving)
 or, with --continuous, it sends a weight line every 100 ms without being asked.
 
-Run it:   python scale_simulator.py            (listens on 127.0.0.1:4001)
+Run it:   double-click scale_simulator.py   (listens on 127.0.0.1:4001)
 Then in the page set scale IP 127.0.0.1, port 4001.
 """
 
 import argparse
+import os
+import sys
 import random
 import socket
 import socketserver
@@ -121,7 +123,11 @@ def main():
     a = ap.parse_args()
     scale = FakeScale(a.target, a.spread, a.unit)
     socketserver.ThreadingTCPServer.allow_reuse_address = True
-    srv = socketserver.ThreadingTCPServer((a.host, a.port), make_handler(scale, a.continuous))
+    try:
+        srv = socketserver.ThreadingTCPServer((a.host, a.port), make_handler(scale, a.continuous))
+    except OSError as e:
+        print(f"Could not start on port {a.port}: {e}\nIs the simulator already running?")
+        sys.exit(1)
     srv.daemon_threads = True
     print(f"Simulated scale on {a.host}:{a.port} ({'continuous' if a.continuous else 'MT-SICS + SMA commands'}, {a.unit})")
     try:
@@ -130,5 +136,24 @@ def main():
         pass
 
 
+def _pause_on_windows():
+    """When started by double-clicking, Windows closes the window as soon as the
+    program ends. Wait for Enter so any message can be read first."""
+    if os.name == "nt":
+        try:
+            input("\nPress Enter to close this window...")
+        except (EOFError, KeyboardInterrupt):
+            pass
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        _pause_on_windows()
+        raise
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        _pause_on_windows()
+        sys.exit(1)

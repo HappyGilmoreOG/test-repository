@@ -14,7 +14,9 @@ Open `index.html` in a browser (Chrome or Edge). It needs no server or install. 
 Browsers can't talk to a scale directly, so a small **scale bridge** program runs on the same PC as the page. It connects to the scale over TCP and passes the readings to the page.
 
 1. Install Python 3.8 or newer on the PC (python.org; tick "Add python.exe to PATH"). Nothing else is needed.
-2. Copy the `scale-bridge` folder to the PC and double-click `start_scale_bridge.bat`. Leave the window open.
+2. Copy the `scale-bridge` folder to the PC and double-click `scale_bridge.py`. Leave its window open.
+   - If double-clicking opens the file in an editor instead of running it, open Command Prompt in the folder and run `py scale_bridge.py` (or `python scale_bridge.py`).
+   - The `.bat` launchers do the same thing. They're optional, and some networks block downloading them.
 3. In the page open **Products & settings → Scale connection**, then:
    - tick **Use a network scale** and click **Check bridge**
    - enter the scale's IP address and TCP port, and pick the protocol
@@ -31,7 +33,7 @@ Supported protocols:
 
 The scale's Ethernet port has to be set to the matching mode in the scale's own setup menu (check its manual for the port number).
 
-**No scale yet?** Run `start_scale_simulator.bat` and use IP `127.0.0.1`, port `4001`. It pretends a bottle is placed, settles and is removed, over and over.
+**No scale yet?** Double-click `scale_simulator.py` and use IP `127.0.0.1`, port `4001`. It pretends a bottle is placed, settles and is removed, over and over.
 
 The bridge listens only on this PC (`127.0.0.1:8765`) and only accepts requests from the page opened as a file or from localhost. Run `python scale_bridge.py --help` for options.
 
