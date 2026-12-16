@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bottle Fill Weight &amp; Volume Checks</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface-1: #ffffff;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11,11,11,0.12);
+    --series-1: #257de0;
+    --accent: #1b64be;
+    --good: #006c10;
+    --good-bg: #e6f4e8;
+    --critical: #dc3c3d;
+    --critical-bg: #fdecec;
+    --warning-bg: #fff5dc;
+    --warning-ink: #7a5200;
+    --input-bg: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface-1: #191919;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255,255,255,0.12);
+      --series-1: #338ced;
+      --accent: #519ced;
+      --good: #53c556;
+      --good-bg: #13301a;
+      --critical: #eb6263;
+      --critical-bg: #3a1818;
+      --warning-bg: #3a2e10;
+      --warning-ink: #fbb315;
+      --input-bg: #222222;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--text-primary);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    background: var(--surface-1); border-bottom: 1px solid var(--border);
+    padding: 14px 24px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 18px; margin: 0; font-weight: 650; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav button {
+    border: 0; background: transparent; color: var(--text-secondary);
+    padding: 8px 14px; border-radius: 8px; font: inherit; cursor: pointer;
+  }
+  nav button:hover { background: var(--page); color: var(--text-primary); }
+  nav button[aria-selected="true"] { background: var(--page); color: var(--text-primary); font-weight: 600; }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  section[hidden] { display: none; }
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; margin-bottom: 20px;
+  }
+  .card h2 { font-size: 16px; margin: 0 0 4px; }
+  .card .sub { color: var(--text-secondary); margin: 0 0 16px; font-size: 13px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+  input, select, textarea {
+    font: inherit; color: var(--text-primary); background: var(--input-bg);
+    border: 1px solid var(--axis); border-radius: 8px; padding: 7px 10px; min-width: 0;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--series-1); outline-offset: 1px; }
+  input[type="number"] { font-variant-numeric: tabular-nums; }
+  .btn {
+    font: inherit; border-radius: 8px; padding: 8px 16px; cursor: pointer;
+    border: 1px solid var(--axis); background: var(--surface-1); color: var(--text-primary);
+  }
+  .btn:hover { background: var(--page); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.danger { color: var(--critical); }
+  .btn.small { padding: 4px 10px; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-wrap { overflow-x: auto; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .badge.ok { background: var(--good-bg); color: var(--good); }
+  .badge.under { background: var(--critical-bg); color: var(--critical); }
+  .badge.over { background: var(--warning-bg); color: var(--warning-ink); }
+  .badge.none { color: var(--text-secondary); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .tile .k { color: var(--text-secondary); font-size: 12px; }
+  .tile .v { font-size: 24px; font-weight: 650; margin-top: 2px; }
+  .tile .d { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .note { font-size: 13px; color: var(--text-secondary); }
+  .msg { padding: 10px 14px; border-radius: 8px; margin-top: 12px; font-size: 14px; }
+  .msg.ok { background: var(--good-bg); color: var(--good); }
+  .msg.err { background: var(--critical-bg); color: var(--critical); }
+  .verdict { padding: 12px 16px; border-radius: 10px; font-weight: 600; margin-bottom: 16px; }
+  .verdict.pass { background: var(--good-bg); color: var(--good); }
+  .verdict.fail { background: var(--critical-bg); color: var(--critical); }
+  #entryRows input.w { width: 130px; }
+  .chart-wrap { position: relative; }
+  .chart-wrap svg { display: block; width: 100%; height: auto; }
+  .tooltip {
+    position: absolute; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.15); white-space: nowrap; display: none; z-index: 5;
+  }
+  .tooltip strong { font-size: 15px; }
+  .tooltip .tl { color: var(--text-secondary); }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin-top: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .print-only { display: none; }
+  @media print {
+    header, .no-print, nav { display: none !important; }
+    body { background: #fff; color: #000; }
+    main { padding: 0; max-width: none; }
+    .card, .tile { border-color: #bbb; break-inside: avoid; }
+    .print-only { display: block; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bottle Fill Checks</h1>
+  <nav role="tablist">
+    <button role="tab" data-tab="record" aria-selected="true">Record weights</button>
+    <button role="tab" data-tab="records" aria-selected="false">Records</button>
+    <button role="tab" data-tab="reports" aria-selected="false">Reports</button>
+    <button role="tab" data-tab="settings" aria-selected="false">Products &amp; settings</button>
+  </nav>
+</header>
+
+<main>
+<!-- ========== RECORD ========== -->
+<section id="tab-record">
+  <div class="card">
+    <h2>New sample set</h2>
+    <p class="sub">Weigh the filled bottles (with cap) and enter the gross weights. Net weight is converted to volume with the product's density.</p>
+    <div class="row">
+      <label class="field">Product<select id="recProduct"></select></label>
+      <label class="field">Line / filler<select id="recLine"></select></label>
+      <label class="field">Shift<select id="recShift"><option>1</option><option>2</option><option>3</option></select></label>
+      <label class="field">Operator<input id="recOperator" placeholder="Initials" size="10"></label>
+      <label class="field">Bottles in set<input id="recCount" type="number" min="1" max="60" value="6" style="width:90px"></label>
+    </div>
+    <p class="note" id="recProductInfo" style="margin-top:12px"></p>
+    <div class="table-wrap" style="margin-top:8px">
+      <table>
+        <thead><tr>
+          <th>Head / valve</th><th>Gross weight (<span class="unitLbl"></span>)</th>
+          <th class="num">Net (g)</th><th class="num">Volume (mL)</th><th class="num">Volume (fl oz)</th><th>Status</th>
+        </tr></thead>
+        <tbody id="entryRows"></tbody>
+      </table>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <label class="field" style="flex:1">Notes (optional)<input id="recNotes" placeholder="e.g. after filler adjustment"></label>
+      <button class="btn" id="recClear">Clear</button>
+      <button class="btn primary" id="recSave">Save sample set</button>
+    </div>
+    <div id="recMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Today's checks</h2>
+    <p class="sub">The latest sample sets recorded today.</p>
+    <div class="table-wrap"><table id="todayTable"></table></div>
+  </div>
+</section>
+
+<!-- ========== RECORDS ========== -->
+<section id="tab-records" hidden>
+  <div class="card">
+    <h2>All records</h2>
+    <p class="sub">Every bottle weighed. Filter, export to Excel (CSV), or delete mistakes.</p>
+    <div class="row" id="recordsFilters"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="exportCsv">Export CSV</button>
+      <span class="note" id="recordsCount"></span>
+    </div>
+    <div class="table-wrap" style="margin-top:12px"><table id="recordsTable"></table></div>
+  </div>
+</section>
+
+<!-- ========== REPORTS ========== -->
+<section id="tab-reports" hidden>
+  <div class="card no-print">
+    <h2>Fill report</h2>
+    <p class="sub">Choose a date range and product. Choose one product to see the chart and per-head breakdown.</p>
+    <div class="row" id="reportFilters"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="printReport">Print / save as PDF</button>
+      <button class="btn" id="exportReportCsv">Export summary CSV</button>
+    </div>
+  </div>
+  <div class="print-only" id="printHeader"></div>
+  <div id="reportBody"></div>
+</section>
+
+<!-- ========== SETTINGS ========== -->
+<section id="tab-settings" hidden>
+  <div class="card">
+    <h2>Products</h2>
+    <p class="sub">The starting values are <strong>examples only</strong>. Before using this for real checks, weigh your own empty bottles and caps for tare, and confirm densities and limits with your QA department. Each saved record keeps the values it was recorded with.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Product name</th><th class="num">Labeled (fl oz)</th><th class="num">Density (g/mL)</th>
+          <th class="num">Tare bottle+cap (<span class="unitLbl"></span>)</th><th class="num">Lower limit (fl oz)</th>
+          <th class="num">Upper limit (fl oz)</th><th></th>
+        </tr></thead>
+        <tbody id="productRows"></tbody>
+      </table>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="addProduct">+ Add product</button>
+      <button class="btn primary" id="saveProducts">Save products</button>
+    </div>
+    <div id="prodMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>General</h2>
+    <div class="row">
+      <label class="field">Scale weight unit
+        <select id="setUnit"><option value="g">grams (g)</option><option value="lb">pounds (lb)</option><option value="oz">ounces (oz, weight)</option></select>
+      </label>
+      <label class="field" style="flex:1">Lines / fillers (comma separated)<input id="setLines"></label>
+      <button class="btn primary" id="saveGeneral">Save</button>
+    </div>
+    <div id="genMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Backup &amp; restore</h2>
+    <p class="sub">Data is stored in this browser on this computer only. Back it up regularly. Clearing browser data deletes it.</p>
+    <div class="row">
+      <button class="btn" id="backupBtn">Download backup (JSON)</button>
+      <label class="btn" style="display:inline-block">Restore from backup<input type="file" id="restoreFile" accept=".json" hidden></label>
+      <button class="btn danger" id="wipeBtn">Delete all records</button>
+    </div>
+    <div id="backupMsg"></div>
+  </div>
+</section>
+</main>
+
+<div class="tooltip" id="tooltip" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------- constants ----------
+const ML_PER_FLOZ = 29.5735295625;
+const G_PER = { g: 1, lb: 453.59237, oz: 28.349523125 };
+const STORE_KEY = 'bottleFillChecks.v1';
+
+const DEFAULT_PRODUCTS = [
+  { id: uid(), name: 'Whole Milk Gallon',      labeled: 128, density: 1.032, tare_g: 60, lower: 128, upper: 130 },
+  { id: uid(), name: 'Whole Milk Half Gallon', labeled: 64,  density: 1.032, tare_g: 40, lower: 64,  upper: 65.5 },
+  { id: uid(), name: '2% Milk Quart',          labeled: 32,  density: 1.033, tare_g: 28, lower: 32,  upper: 33 },
+  { id: uid(), name: 'Chocolate Milk Pint',    labeled: 16,  density: 1.060, tare_g: 18, lower: 16,  upper: 16.6 },
+];
+
+// ---------- state ----------
+let state = load();
+
+function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (s && Array.isArray(s.records)) return s;
+  } catch (e) { /* ignore */ }
+  return { unit: 'g', lines: ['Line 1', 'Line 2'], products: DEFAULT_PRODUCTS, records: [] };
+}
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+// ---------- helpers ----------
+const $ = (id) => document.getElementById(id);
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function fmt(n, d = 2) { return (n == null || !isFinite(n)) ? '–' : Number(n).toFixed(d); }
+function toG(v) { return v * G_PER[state.unit]; }
+function fromG(g) { return g / G_PER[state.unit]; }
+function unitDecimals() { return state.unit === 'g' ? 1 : 3; }
+function dateKey(ts) { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fmtDT(ts) { const d = new Date(ts); return dateKey(ts) + ' ' + d.toTimeString().slice(0, 5); }
+function today() { return dateKey(Date.now()); }
+function daysAgo(n) { return dateKey(Date.now() - n * 864e5); }
+function flash(el, text, kind = 'ok') {
+  el.innerHTML = `<div class="msg ${kind}">${esc(text)}</div>`;
+  clearTimeout(el._t); el._t = setTimeout(() => { el.innerHTML = ''; }, 4000);
+}
+function statusOf(volOz, p) {
+  if (p.lower !== null && p.lower !== '' && volOz < p.lower) return 'UNDER';
+  if (p.upper !== null && p.upper !== '' && volOz > p.upper) return 'OVER';
+  return 'OK';
+}
+function badge(st) {
+  if (st === 'UNDER') return '<span class="badge under">▼ Under</span>';
+  if (st === 'OVER') return '<span class="badge over">▲ Over</span>';
+  if (st === 'OK') return '<span class="badge ok">✓ OK</span>';
+  return '<span class="badge none">–</span>';
+}
+function calc(grossG, p) {
+  const net = grossG - p.tare_g;
+  const ml = net / p.density;
+  const oz = ml / ML_PER_FLOZ;
+  return { net, ml, oz, status: statusOf(oz, p) };
+}
+function stats(arr) {
+  const n = arr.length;
+  if (!n) return { n: 0 };
+  const mean = arr.reduce((a, b) => a + b, 0) / n;
+  const sd = n > 1 ? Math.sqrt(arr.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : 0;
+  return { n, mean, sd, min: Math.min(...arr), max: Math.max(...arr) };
+}
+
+// ---------- tabs ----------
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+function showTab(name) {
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'tab-' + name);
+  if (name === 'record') renderRecord();
+  if (name === 'records') renderRecords();
+  if (name === 'reports') renderReport();
+  if (name === 'settings') renderSettings();
+}
+
+function refreshUnitLabels() { document.querySelectorAll('.unitLbl').forEach(e => e.textContent = state.unit); }
+
+// ---------- RECORD tab ----------
+function fillSelect(sel, items, keep) {
+  const prev = keep ? sel.value : null;
+  sel.innerHTML = items.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+  if (prev && items.some(([v]) => v === prev)) sel.value = prev;
+}
+function currentProduct() { return state.products.find(p => p.id === $('recProduct').value); }
+
+function renderRecord() {
+  refreshUnitLabels();
+  fillSelect($('recProduct'), state.products.map(p => [p.id, p.name]), true);
+  fillSelect($('recLine'), state.lines.map(l => [l, l]), true);
+  buildEntryRows();
+  renderToday();
+}
+function buildEntryRows() {
+  const n = Math.max(1, Math.min(60, parseInt($('recCount').value, 10) || 1));
+  const tb = $('entryRows');
+  const old = [...tb.querySelectorAll('input.w')].map(i => i.value);
+  tb.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>Head ${i + 1}</td>
+      <td><input class="w" type="number" step="any" inputmode="decimal" data-i="${i}" value="${esc(old[i] ?? '')}"></td>
+      <td class="num c-net">–</td><td class="num c-ml">–</td><td class="num c-oz">–</td><td class="c-st">${badge()}</td>`;
+    tb.appendChild(tr);
+  }
+  updateEntryCalcs();
+  updateProductInfo();
+}
+function updateProductInfo() {
+  const p = currentProduct();
+  $('recProductInfo').textContent = p
+    ? `Labeled ${p.labeled} fl oz · density ${p.density} g/mL · tare ${fmt(fromG(p.tare_g), unitDecimals())} ${state.unit} · limits ${p.lower ?? '–'} to ${p.upper ?? '–'} fl oz`
+    : 'Add a product on the Products & settings tab first.';
+}
+function updateEntryCalcs() {
+  const p = currentProduct();
+  $('entryRows').querySelectorAll('tr').forEach(tr => {
+    const inp = tr.querySelector('input.w');
+    const v = parseFloat(inp.value);
+    if (!p || !isFinite(v)) {
+      tr.querySelector('.c-net').textContent = '–'; tr.querySelector('.c-ml').textContent = '–';
+      tr.querySelector('.c-oz').textContent = '–'; tr.querySelector('.c-st').innerHTML = badge();
+      return;
+    }
+    const r = calc(toG(v), p);
+    tr.querySelector('.c-net').textContent = fmt(r.net, 1);
+    tr.querySelector('.c-ml').textContent = fmt(r.ml, 1);
+    tr.querySelector('.c-oz').textContent = fmt(r.oz, 2);
+    tr.querySelector('.c-st').innerHTML = badge(r.status);
+  });
+}
+$('recCount').addEventListener('change', buildEntryRows);
+$('recProduct').addEventListener('change', () => { updateEntryCalcs(); updateProductInfo(); });
+$('entryRows').addEventListener('input', updateEntryCalcs);
+$('entryRows').addEventListener('keydown', e => {
+  // Enter moves to the next head, which makes keying in weights quick
+  if (e.key === 'Enter' && e.target.matches('input.w')) {
+    e.preventDefault();
+    const next = $('entryRows').querySelector(`input.w[data-i="${+e.target.dataset.i + 1}"]`);
+    if (next) next.focus(); else $('recSave').focus();
+  }
+});
+$('recClear').addEventListener('click', () => {
+  $('entryRows').querySelectorAll('input.w').forEach(i => i.value = '');
+  $('recNotes').value = ''; updateEntryCalcs();
+});
+$('recSave').addEventListener('click', () => {
+  const p = currentProduct();
+  if (!p) return flash($('recMsg'), 'Choose a product first.', 'err');
+  const operator = $('recOperator').value.trim();
+  if (!operator) return flash($('recMsg'), 'Enter operator initials.', 'err');
+  const inputs = [...$('entryRows').querySelectorAll('input.w')];
+  const entries = inputs.map((inp, i) => ({ head: i + 1, v: parseFloat(inp.value) })).filter(e => isFinite(e.v));
+  if (!entries.length) return flash($('recMsg'), 'Enter at least one weight.', 'err');
+  const bad = entries.find(e => toG(e.v) <= p.tare_g);
+  if (bad) return flash($('recMsg'), `Head ${bad.head}: gross weight is not more than the tare weight. Check the value and unit.`, 'err');
+
+  const ts = Date.now(), setId = uid();
+  const snap = { productId: p.id, product: p.name, labeled: p.labeled, density: p.density, tare_g: p.tare_g, lower: p.lower, upper: p.upper };
+  entries.forEach(e => {
+    const gross_g = toG(e.v), r = calc(gross_g, p);
+    state.records.push({
+      id: uid(), setId, ts, ...snap, line: $('recLine').value, shift: $('recShift').value,
+      operator, head: e.head, gross_g, net_g: r.net, ml: r.ml, oz: r.oz, status: r.status,
+      notes: $('recNotes').value.trim(),
+    });
+  });
+  save();
+  const under = entries.filter(e => calc(toG(e.v), p).status === 'UNDER').length;
+  flash($('recMsg'), `Saved ${entries.length} bottle${entries.length > 1 ? 's' : ''}.` + (under ? ` ${under} under the lower limit. Notify QA / adjust filler.` : ''), under ? 'err' : 'ok');
+  inputs.forEach(i => i.value = ''); $('recNotes').value = '';
+  updateEntryCalcs(); renderToday();
+  inputs[0]?.focus();
+});
+
+function setsFrom(records) {
+  const m = new Map();
+  records.forEach(r => { if (!m.has(r.setId)) m.set(r.setId, []); m.get(r.setId).push(r); });
+  return [...m.values()].sort((a, b) => b[0].ts - a[0].ts);
+}
+function renderToday() {
+  const t = today();
+  const sets = setsFrom(state.records.filter(r => dateKey(r.ts) === t)).slice(0, 20);
+  const tbl = $('todayTable');
+  if (!sets.length) { tbl.innerHTML = '<tr><td class="note">No checks recorded today yet.</td></tr>'; return; }
+  tbl.innerHTML = `<thead><tr><th>Time</th><th>Product</th><th>Line</th><th>Shift</th><th>Operator</th>
+    <th class="num">Bottles</th><th class="num">Avg fl oz</th><th class="num">Min fl oz</th><th>Result</th></tr></thead><tbody>` +
+    sets.map(s => {
+      const st = stats(s.map(r => r.oz));
+      const worst = s.some(r => r.status === 'UNDER') ? 'UNDER' : s.some(r => r.status === 'OVER') ? 'OVER' : 'OK';
+      return `<tr><td>${esc(fmtDT(s[0].ts).slice(11))}</td><td>${esc(s[0].product)}</td><td>${esc(s[0].line)}</td>
+        <td>${esc(s[0].shift)}</td><td>${esc(s[0].operator)}</td><td class="num">${s.length}</td>
+        <td class="num">${fmt(st.mean)}</td><td class="num">${fmt(st.min)}</td><td>${badge(worst)}</td></tr>`;
+    }).join('') + '</tbody>';
+}
+
+// ---------- shared filters ----------
+function buildFilters(container, onChange, { allProducts = true } = {}) {
+  const prev = container._vals || { from: daysAgo(6), to: today(), product: allProducts ? '' : (state.products[0]?.id || ''), line: '' };
+  const productOpts = [...(allProducts ? [['', 'All products']] : []), ...productList().map(p => [p.id, p.name])];
+  container.innerHTML = `
+    <label class="field">From<input type="date" data-k="from" value="${esc(prev.from)}"></label>
+    <label class="field">To<input type="date" data-k="to" value="${esc(prev.to)}"></label>
+    <label class="field">Product<select data-k="product">${productOpts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></label>
+    <label class="field">Line<select data-k="line"><option value="">All lines</option>${lineList().map(l => `<option>${esc(l)}</option>`).join('')}</select></label>
+    <label class="field">Quick range<select data-k="quick">
+      <option value="">–</option><option value="0">Today</option><option value="6">Last 7 days</option>
+      <option value="29">Last 30 days</option><option value="89">Last 90 days</option></select></label>`;
+  container.querySelector('[data-k=product]').value = prev.product;
+  container.querySelector('[data-k=line]').value = prev.line;
+  container._vals = prev;
+  container.oninput = container.onchange = (e) => {
+    const k = e.target.dataset.k;
+    if (k === 'quick' && e.target.value !== '') {
+      container.querySelector('[data-k=from]').value = daysAgo(+e.target.value);
+      container.querySelector('[data-k=to]').value = today();
+      e.target.value = '';
+    }
+    const v = {}; container.querySelectorAll('[data-k]').forEach(i => v[i.dataset.k] = i.value);
+    container._vals = v; onChange();
+  };
+}
+// products/lines seen in records too, so deleted products can still be reported on
+function productList() {
+  const m = new Map(state.products.map(p => [p.id, p]));
+  state.records.forEach(r => { if (!m.has(r.productId)) m.set(r.productId, { id: r.productId, name: r.product + ' (removed)' }); });
+  return [...m.values()];
+}
+function lineList() { return [...new Set([...state.lines, ...state.records.map(r => r.line)])]; }
+function applyFilters(vals) {
+  return state.records.filter(r => {
+    const d = dateKey(r.ts);
+    if (vals.from && d < vals.from) return false;
+    if (vals.to && d > vals.to) return false;
+    if (vals.product && r.productId !== vals.product) return false;
+    if (vals.line && r.line !== vals.line) return false;
+    return true;
+  }).sort((a, b) => a.ts - b.ts || a.head - b.head);
+}
+
+// ---------- RECORDS tab ----------
+function renderRecords() {
+  buildFilters($('recordsFilters'), drawRecords);
+  drawRecords();
+}
+function drawRecords() {
+  const rows = applyFilters($('recordsFilters')._vals).reverse();
+  $('recordsCount').textContent = `${rows.length} bottle${rows.length === 1 ? '' : 's'}`;
+  const tbl = $('recordsTable');
+  if (!rows.length) { tbl.innerHTML = '<tr><td class="note">No records match these filters.</td></tr>'; return; }
+  const shown = rows.slice(0, 1000);
+  tbl.innerHTML = `<thead><tr><th>Date / time</th><th>Product</th><th>Line</th><th>Shift</th><th>Op.</th><th class="num">Head</th>
+    <th class="num">Gross (${esc(state.unit)})</th><th class="num">Net (g)</th><th class="num">mL</th><th class="num">fl oz</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody>` +
+    shown.map(r => `<tr><td>${esc(fmtDT(r.ts))}</td><td>${esc(r.product)}</td><td>${esc(r.line)}</td><td>${esc(r.shift)}</td>
+      <td>${esc(r.operator)}</td><td class="num">${r.head}</td><td class="num">${fmt(fromG(r.gross_g), unitDecimals())}</td>
+      <td class="num">${fmt(r.net_g, 1)}</td><td class="num">${fmt(r.ml, 1)}</td><td class="num">${fmt(r.oz)}</td>
+      <td>${badge(r.status)}</td><td>${esc(r.notes)}</td>
+      <td><button class="btn small danger" data-del="${esc(r.id)}" title="Delete this record">Delete</button></td></tr>`).join('') +
+    '</tbody>' + (rows.length > shown.length ? `<tfoot><tr><td colspan="13" class="note">Showing the latest 1000. Export CSV for all ${rows.length}.</td></tr></tfoot>` : '');
+}
+$('recordsTable').addEventListener('click', e => {
+  const id = e.target.dataset?.del;
+  if (!id) return;
+  if (!confirm('Delete this record? This cannot be undone.')) return;
+  state.records = state.records.filter(r => r.id !== id); save(); drawRecords();
+});
+
+function csvCell(v) { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function download(name, text, type = 'text/csv') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('exportCsv').addEventListener('click', () => {
+  const rows = applyFilters($('recordsFilters')._vals);
+  const head = ['Date', 'Time', 'Sample set', 'Product', 'Labeled fl oz', 'Line', 'Shift', 'Operator', 'Head',
+    `Gross (${state.unit})`, 'Gross g', 'Tare g', 'Net g', 'Density g/mL', 'Volume mL', 'Volume fl oz',
+    'Lower limit fl oz', 'Upper limit fl oz', 'Status', 'Notes'];
+  const lines = [head.join(',')].concat(rows.map(r => [
+    dateKey(r.ts), fmtDT(r.ts).slice(11), r.setId, r.product, r.labeled, r.line, r.shift, r.operator, r.head,
+    fmt(fromG(r.gross_g), unitDecimals()), fmt(r.gross_g, 1), fmt(r.tare_g, 1), fmt(r.net_g, 1), r.density,
+    fmt(r.ml, 1), fmt(r.oz, 3), r.lower ?? '', r.upper ?? '', r.status, r.notes,
+  ].map(csvCell).join(',')));
+  download(`bottle-fill-records_${today()}.csv`, lines.join('\r\n'));
+});
+
+// ---------- REPORTS tab ----------
+function renderReport() {
+  buildFilters($('reportFilters'), drawReport);
+  drawReport();
+}
+function summarize(rows) {
+  const st = stats(rows.map(r => r.oz));
+  const labeled = rows[0]?.labeled;
+  return {
+    ...st, labeled,
+    under: rows.filter(r => r.status === 'UNDER').length,
+    over: rows.filter(r => r.status === 'OVER').length,
+    giveaway: st.n ? st.mean - labeled : null,
+    sets: new Set(rows.map(r => r.setId)).size,
+  };
+}
+function drawReport() {
+  const vals = $('reportFilters')._vals;
+  const rows = applyFilters(vals);
+  const body = $('reportBody');
+  const prodName = vals.product ? (productList().find(p => p.id === vals.product)?.name || '') : 'All products';
+  $('printHeader').innerHTML = `<h2 style="margin:0 0 4px">Bottle fill report: ${esc(prodName)}</h2>
+    <p class="note" style="margin:0 0 16px">${esc(vals.from || '…')} to ${esc(vals.to || '…')} · ${esc(vals.line || 'All lines')} · printed ${esc(fmtDT(Date.now()))}</p>`;
+
+  if (!rows.length) { body.innerHTML = '<div class="card note">No records match these filters.</div>'; return; }
+
+  // per-product summary always shown
+  const byProduct = groupBy(rows, r => r.productId);
+  const prodTable = `<div class="card"><h2>Summary by product</h2><p class="sub">Volumes in fl oz. Giveaway is the average fill above the labeled volume.</p>
+    <div class="table-wrap"><table><thead><tr><th>Product</th><th class="num">Labeled</th><th class="num">Sets</th><th class="num">Bottles</th>
+    <th class="num">Average</th><th class="num">Std dev</th><th class="num">Min</th><th class="num">Max</th>
+    <th class="num">Giveaway / bottle</th><th class="num">Under</th><th class="num">Over</th><th>Avg ≥ labeled?</th></tr></thead><tbody>` +
+    [...byProduct.values()].map(rs => {
+      const s = summarize(rs);
+      return `<tr><td>${esc(rs[0].product)}</td><td class="num">${fmt(s.labeled)}</td><td class="num">${s.sets}</td><td class="num">${s.n}</td>
+        <td class="num">${fmt(s.mean)}</td><td class="num">${fmt(s.sd, 3)}</td><td class="num">${fmt(s.min)}</td><td class="num">${fmt(s.max)}</td>
+        <td class="num">${fmt(s.giveaway, 3)}</td><td class="num">${s.under}</td><td class="num">${s.over}</td>
+        <td>${s.mean >= s.labeled ? '<span class="badge ok">✓ Yes</span>' : '<span class="badge under">✗ No</span>'}</td></tr>`;
+    }).join('') + '</tbody></table></div></div>';
+
+  if (!vals.product) {
+    body.innerHTML = prodTable + '<div class="card note no-print">Choose a single product above to see the fill chart, the per-head breakdown and the pass/fail summary.</div>';
+    return;
+  }
+
+  const s = summarize(rows);
+  const p0 = rows[rows.length - 1];
+  const avgOk = s.mean >= s.labeled;
+  const verdict = (avgOk && s.under === 0)
+    ? `<div class="verdict pass">✓ Average fill (${fmt(s.mean)} fl oz) meets the labeled ${fmt(s.labeled)} fl oz, and no bottles were under the lower limit.</div>`
+    : `<div class="verdict fail">✗ ${!avgOk ? `Average fill (${fmt(s.mean)} fl oz) is BELOW the labeled ${fmt(s.labeled)} fl oz. ` : ''}${s.under ? `${s.under} bottle${s.under > 1 ? 's were' : ' was'} under the lower limit.` : ''}</div>`;
+
+  const pctUnder = (s.under / s.n * 100);
+  const tiles = `<div class="tiles">
+    <div class="tile"><div class="k">Bottles checked</div><div class="v">${s.n}</div><div class="d">${s.sets} sample sets</div></div>
+    <div class="tile"><div class="k">Average fill</div><div class="v">${fmt(s.mean)} <small style="font-size:14px">fl oz</small></div><div class="d">Labeled ${fmt(s.labeled)} fl oz</div></div>
+    <div class="tile"><div class="k">Giveaway per bottle</div><div class="v">${fmt(s.giveaway, 3)} <small style="font-size:14px">fl oz</small></div><div class="d">${fmt(s.giveaway / s.labeled * 100, 2)}% of label</div></div>
+    <div class="tile"><div class="k">Std deviation</div><div class="v">${fmt(s.sd, 3)}</div><div class="d">Range ${fmt(s.min)} – ${fmt(s.max)}</div></div>
+    <div class="tile"><div class="k">Under lower limit</div><div class="v">${s.under}</div><div class="d">${fmt(pctUnder, 1)}% of bottles</div></div>
+    <div class="tile"><div class="k">Over upper limit</div><div class="v">${s.over}</div><div class="d">${fmt(s.over / s.n * 100, 1)}% of bottles</div></div>
+  </div>`;
+
+  // per-head
+  const byHead = groupBy(rows, r => r.line + '|' + r.head);
+  const headRows = [...byHead.values()].sort((a, b) => a[0].line.localeCompare(b[0].line) || a[0].head - b[0].head);
+  const headTable = `<div class="card"><h2>By filler head</h2><p class="sub">A head that is consistently low or high needs its own adjustment.</p>
+    <div class="table-wrap"><table><thead><tr><th>Line</th><th>Head</th><th class="num">Bottles</th><th class="num">Average fl oz</th>
+    <th class="num">vs labeled</th><th class="num">Min</th><th class="num">Max</th><th class="num">Under</th><th class="num">Over</th></tr></thead><tbody>` +
+    headRows.map(rs => {
+      const h = summarize(rs);
+      return `<tr><td>${esc(rs[0].line)}</td><td>Head ${rs[0].head}</td><td class="num">${h.n}</td><td class="num">${fmt(h.mean)}</td>
+        <td class="num">${h.giveaway >= 0 ? '+' : ''}${fmt(h.giveaway, 3)}</td><td class="num">${fmt(h.min)}</td><td class="num">${fmt(h.max)}</td>
+        <td class="num">${h.under ? `<span class="badge under">▼ ${h.under}</span>` : 0}</td><td class="num">${h.over ? `<span class="badge over">▲ ${h.over}</span>` : 0}</td></tr>`;
+    }).join('') + '</tbody></table></div></div>';
+
+  const limitsChanged = new Set(rows.map(r => `${r.lower}|${r.upper}|${r.labeled}`)).size > 1;
+  body.innerHTML = verdict + tiles +
+    `<div class="card"><h2>Fill volume per bottle</h2><p class="sub">Every bottle in order of time. The dashed lines show the lower and upper limits; the solid gray line shows the labeled volume.${limitsChanged ? ' Limits changed during this period; the lines show the latest values.' : ''}</p>
+     <div class="chart-wrap" id="chartWrap"></div>
+     <div class="legend">
+       <span><svg width="16" height="10"><circle cx="8" cy="5" r="4" fill="var(--series-1)"/></svg>Within limits</span>
+       <span><svg width="16" height="12"><path d="M3 2 L13 2 L8 11 Z" fill="var(--critical)"/></svg>Under lower limit</span>
+       <span><svg width="16" height="12"><path d="M3 11 L13 11 L8 2 Z" fill="var(--warning-ink)"/></svg>Over upper limit</span>
+       <span><svg width="22" height="10"><line x1="0" y1="5" x2="22" y2="5" stroke="var(--text-secondary)" stroke-width="1.5"/></svg>Labeled</span>
+       <span><svg width="22" height="10"><line x1="0" y1="5" x2="22" y2="5" stroke="var(--text-secondary)" stroke-width="1.5" stroke-dasharray="4 3"/></svg>Limits</span>
+     </div></div>` +
+    headTable + prodTable;
+
+  drawChart($('chartWrap'), rows, { labeled: p0.labeled, lower: p0.lower, upper: p0.upper });
+}
+function groupBy(arr, fn) { const m = new Map(); arr.forEach(x => { const k = fn(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; }
+
+function drawChart(wrap, rows, lim) {
+  const W = 1100, H = 360, m = { t: 16, r: 110, b: 40, l: 56 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const ys = rows.map(r => r.oz).concat([lim.labeled, lim.lower, lim.upper].filter(v => v !== null && v !== '' && isFinite(v)));
+  let lo = Math.min(...ys), hi = Math.max(...ys);
+  const pad = (hi - lo || 1) * 0.12; lo -= pad; hi += pad;
+  const n = rows.length;
+  const x = i => m.l + (n === 1 ? iw / 2 : i / (n - 1) * iw);
+  const y = v => m.t + (1 - (v - lo) / (hi - lo)) * ih;
+
+  // nice ticks
+  const step = niceStep((hi - lo) / 5);
+  const ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(+v.toFixed(6));
+  const dec = step < 0.1 ? 2 : step < 1 ? 1 : 0;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fill volume per bottle over time">`;
+  ticks.forEach(t => {
+    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)" stroke-width="1"/>`;
+    svg += `<text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end" font-size="12" fill="var(--text-secondary)" style="font-variant-numeric:tabular-nums">${t.toFixed(dec)}</text>`;
+  });
+  svg += `<text x="14" y="${m.t + ih / 2}" transform="rotate(-90 14 ${m.t + ih / 2})" text-anchor="middle" font-size="12" fill="var(--text-secondary)">fl oz</text>`;
+  svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="var(--axis)"/>`;
+
+  // reference lines with direct labels (labels nudged apart so they never collide)
+  const valid = v => v !== null && v !== '' && isFinite(v);
+  const refs = [];
+  if (valid(lim.upper)) refs.push({ v: +lim.upper, label: 'Upper', dash: true });
+  if (valid(lim.lower)) refs.push({ v: +lim.lower, label: 'Lower', dash: true });
+  if (valid(lim.labeled)) {
+    const same = refs.find(r => Math.abs(r.v - lim.labeled) < 1e-9);
+    if (same) { same.label = 'Labeled = ' + same.label; same.dash = false; }
+    else refs.push({ v: +lim.labeled, label: 'Labeled', dash: false });
+  }
+  refs.forEach(r => {
+    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(r.v)}" y2="${y(r.v)}" stroke="var(--text-secondary)" stroke-width="1.5" ${r.dash ? 'stroke-dasharray="6 4"' : ''}/>`;
+    r.ly = y(r.v) + 4;
+  });
+  refs.sort((a, b) => a.ly - b.ly);
+  for (let i = 1; i < refs.length; i++) if (refs[i].ly - refs[i - 1].ly < 14) refs[i].ly = refs[i - 1].ly + 14;
+  refs.forEach(r => { svg += `<text x="${W - m.r + 6}" y="${r.ly}" font-size="12" fill="var(--text-secondary)">${r.label}</text>`; });
+
+  // x labels: first, middle, last timestamps
+  const xl = n === 1 ? [0] : [0, Math.floor((n - 1) / 2), n - 1];
+  [...new Set(xl)].forEach((i, k, arr) => {
+    const anchor = arr.length === 1 ? 'middle' : k === 0 ? 'start' : k === arr.length - 1 ? 'end' : 'middle';
+    svg += `<text x="${x(i)}" y="${H - 12}" text-anchor="${anchor}" font-size="12" fill="var(--text-secondary)">${esc(fmtDT(rows[i].ts))}</text>`;
+  });
+
+  // connecting line (thin) then markers
+  if (n > 1) svg += `<polyline fill="none" stroke="var(--series-1)" stroke-opacity=".35" stroke-width="1.5" points="${rows.map((r, i) => x(i) + ',' + y(r.oz)).join(' ')}"/>`;
+  rows.forEach((r, i) => {
+    const cx = x(i), cy = y(r.oz);
+    if (r.status === 'UNDER') svg += `<path d="M${cx - 6} ${cy - 5} L${cx + 6} ${cy - 5} L${cx} ${cy + 6} Z" fill="var(--critical)" stroke="var(--surface-1)" stroke-width="2"/>`;
+    else if (r.status === 'OVER') svg += `<path d="M${cx - 6} ${cy + 5} L${cx + 6} ${cy + 5} L${cx} ${cy - 6} Z" fill="var(--warning-ink)" stroke="var(--surface-1)" stroke-width="2"/>`;
+    else svg += `<circle cx="${cx}" cy="${cy}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`;
+  });
+  svg += `<line id="xhair" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="var(--axis)" stroke-width="1" visibility="hidden"/>`;
+  svg += `<circle id="hoverDot" r="7" fill="none" stroke="var(--text-primary)" stroke-width="2" visibility="hidden"/>`;
+  svg += `<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="hit" tabindex="0"/>`;
+  svg += '</svg>';
+  wrap.innerHTML = svg;
+
+  const svgEl = wrap.querySelector('svg'), hit = wrap.querySelector('#hit');
+  const xh = wrap.querySelector('#xhair'), hd = wrap.querySelector('#hoverDot'), tip = $('tooltip');
+  let cur = n - 1;
+  const show = (i) => {
+    cur = Math.max(0, Math.min(n - 1, i));
+    const r = rows[cur];
+    xh.setAttribute('x1', x(cur)); xh.setAttribute('x2', x(cur)); xh.setAttribute('visibility', 'visible');
+    hd.setAttribute('cx', x(cur)); hd.setAttribute('cy', y(r.oz)); hd.setAttribute('visibility', 'visible');
+    tip.textContent = '';
+    const strong = document.createElement('strong'); strong.textContent = fmt(r.oz) + ' fl oz';
+    const st = document.createElement('div'); st.innerHTML = badge(r.status);
+    const l1 = document.createElement('div'); l1.className = 'tl'; l1.textContent = `${fmtDT(r.ts)} · ${r.line} · Head ${r.head}`;
+    const l2 = document.createElement('div'); l2.className = 'tl'; l2.textContent = `Net ${fmt(r.net_g, 1)} g · ${fmt(r.ml, 1)} mL · Op ${r.operator}`;
+    tip.append(strong, st, l1, l2);
+    const box = svgEl.getBoundingClientRect(), wb = wrap.getBoundingClientRect();
+    const sx = box.width / W;
+    tip.style.display = 'block';
+    let left = wb.left + window.scrollX + x(cur) * sx + 14;
+    if (left + tip.offsetWidth > window.scrollX + document.documentElement.clientWidth - 8) left -= tip.offsetWidth + 28;
+    tip.style.left = left + 'px';
+    tip.style.top = (wb.top + window.scrollY + y(r.oz) * sx - tip.offsetHeight / 2) + 'px';
+  };
+  const hide = () => { tip.style.display = 'none'; xh.setAttribute('visibility', 'hidden'); hd.setAttribute('visibility', 'hidden'); };
+  hit.addEventListener('pointermove', e => {
+    const box = svgEl.getBoundingClientRect();
+    const px = (e.clientX - box.left) * W / box.width;
+    show(n === 1 ? 0 : Math.round((px - m.l) / iw * (n - 1)));
+  });
+  hit.addEventListener('pointerleave', hide);
+  hit.addEventListener('focus', () => show(cur));
+  hit.addEventListener('blur', hide);
+  hit.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') { show(cur - 1); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { show(cur + 1); e.preventDefault(); }
+  });
+}
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+
+$('printReport').addEventListener('click', () => window.print());
+$('exportReportCsv').addEventListener('click', () => {
+  const vals = $('reportFilters')._vals;
+  const rows = applyFilters(vals);
+  const out = [['Report range', vals.from, vals.to], ['Line', vals.line || 'All lines'], [],
+    ['Product', 'Line', 'Head', 'Labeled fl oz', 'Bottles', 'Average fl oz', 'Std dev', 'Min', 'Max', 'Giveaway fl oz', 'Under', 'Over']];
+  groupBy(rows, r => r.productId).forEach(prs => {
+    const s = summarize(prs);
+    out.push([prs[0].product, 'All', 'All', s.labeled, s.n, fmt(s.mean, 3), fmt(s.sd, 3), fmt(s.min, 3), fmt(s.max, 3), fmt(s.giveaway, 3), s.under, s.over]);
+    [...groupBy(prs, r => r.line + '|' + r.head).values()].sort((a, b) => a[0].line.localeCompare(b[0].line) || a[0].head - b[0].head).forEach(hrs => {
+      const h = summarize(hrs);
+      out.push([prs[0].product, hrs[0].line, hrs[0].head, h.labeled, h.n, fmt(h.mean, 3), fmt(h.sd, 3), fmt(h.min, 3), fmt(h.max, 3), fmt(h.giveaway, 3), h.under, h.over]);
+    });
+  });
+  download(`bottle-fill-summary_${vals.from}_to_${vals.to}.csv`, out.map(r => r.map(csvCell).join(',')).join('\r\n'));
+});
+
+// ---------- SETTINGS tab ----------
+function renderSettings() {
+  refreshUnitLabels();
+  $('setUnit').value = state.unit;
+  $('setLines').value = state.lines.join(', ');
+  drawProductRows(state.products);
+}
+function drawProductRows(products) {
+  const d = unitDecimals();
+  $('productRows').innerHTML = products.map(p => `<tr data-id="${esc(p.id)}">
+    <td><input data-f="name" value="${esc(p.name)}" style="width:100%;min-width:180px"></td>
+    <td class="num"><input data-f="labeled" type="number" step="any" value="${esc(p.labeled)}" style="width:90px"></td>
+    <td class="num"><input data-f="density" type="number" step="0.001" value="${esc(p.density)}" style="width:90px"></td>
+    <td class="num"><input data-f="tare" type="number" step="any" value="${esc(fmt(fromG(p.tare_g), d))}" style="width:100px"></td>
+    <td class="num"><input data-f="lower" type="number" step="any" value="${esc(p.lower ?? '')}" style="width:90px"></td>
+    <td class="num"><input data-f="upper" type="number" step="any" value="${esc(p.upper ?? '')}" style="width:90px"></td>
+    <td><button class="btn small danger" data-rm>Remove</button></td></tr>`).join('');
+}
+function readProductRows() {
+  return [...$('productRows').querySelectorAll('tr')].map(tr => {
+    const g = f => tr.querySelector(`[data-f=${f}]`).value.trim();
+    const num = f => g(f) === '' ? null : parseFloat(g(f));
+    return { id: tr.dataset.id, name: g('name'), labeled: num('labeled'), density: num('density'),
+      tare_g: num('tare') === null ? null : toG(num('tare')), lower: num('lower'), upper: num('upper') };
+  });
+}
+$('addProduct').addEventListener('click', () => {
+  const cur = readProductRows();
+  cur.push({ id: uid(), name: '', labeled: '', density: 1.032, tare_g: 0, lower: '', upper: '' });
+  drawProductRows(cur);
+  $('productRows').lastElementChild.querySelector('input').focus();
+});
+$('productRows').addEventListener('click', e => {
+  if (e.target.matches('[data-rm]')) e.target.closest('tr').remove();
+});
+$('saveProducts').addEventListener('click', () => {
+  const ps = readProductRows();
+  for (const p of ps) {
+    if (!p.name) return flash($('prodMsg'), 'Every product needs a name.', 'err');
+    if (!(p.labeled > 0)) return flash($('prodMsg'), `${p.name}: labeled volume must be greater than 0.`, 'err');
+    if (!(p.density > 0.5 && p.density < 2)) return flash($('prodMsg'), `${p.name}: density looks wrong (expected about 1.0 to 1.1 g/mL for dairy).`, 'err');
+    if (p.tare_g === null || p.tare_g < 0) return flash($('prodMsg'), `${p.name}: enter a tare weight.`, 'err');
+    if (p.lower !== null && p.upper !== null && p.lower > p.upper) return flash($('prodMsg'), `${p.name}: lower limit is above the upper limit.`, 'err');
+  }
+  state.products = ps; save();
+  flash($('prodMsg'), 'Products saved.');
+});
+$('saveGeneral').addEventListener('click', () => {
+  const lines = $('setLines').value.split(',').map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return flash($('genMsg'), 'Enter at least one line.', 'err');
+  state.unit = $('setUnit').value; state.lines = lines; save();
+  renderSettings();
+  flash($('genMsg'), 'Saved.');
+});
+$('backupBtn').addEventListener('click', () => {
+  download(`bottle-fill-backup_${today()}.json`, JSON.stringify(state, null, 1), 'application/json');
+});
+$('restoreFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(txt => {
+    const s = JSON.parse(txt);
+    if (!s || !Array.isArray(s.records) || !Array.isArray(s.products)) throw new Error('bad file');
+    if (!confirm(`Replace all current data with this backup (${s.records.length} records)?`)) return;
+    state = { unit: s.unit || 'g', lines: s.lines || ['Line 1'], products: s.products, records: s.records };
+    save(); renderSettings();
+    flash($('backupMsg'), `Restored ${s.records.length} records.`);
+  }).catch(() => flash($('backupMsg'), 'That file is not a valid backup.', 'err'));
+  e.target.value = '';
+});
+$('wipeBtn').addEventListener('click', () => {
+  if (!state.records.length) return flash($('backupMsg'), 'There are no records to delete.', 'err');
+  if (!confirm(`Delete ALL ${state.records.length} records? Download a backup first if you might need them.`)) return;
+  if (prompt('Type DELETE to confirm') !== 'DELETE') return;
+  state.records = []; save();
+  flash($('backupMsg'), 'All records deleted.');
+});
+
+// ---------- init ----------
+renderRecord();
+})();
+</script>
+</body>
+</html>
