@@ -19,6 +19,12 @@
 </main>
 <script src="/static/common.js"></script>
 <script>
+/*
+  FLOOR VIEW: one card per machine, grouped by line, refreshed every few seconds.
+  Data: /api/live (live states + this shift's OEE) and /api/plant (lines, machine list).
+  To change a card, edit machineCard(). To change the KPI row, edit refresh().
+*/
+const REFRESH_SECONDS = 3;  // how often the floor view updates
 let plant;
 
 function kpi(label, value, sub) {
@@ -83,7 +89,7 @@ async function refresh() {
   $("#plant-name").textContent = plant.plant_name;
   document.title = `${plant.plant_name} · Floor`;
   await refresh();
-  setInterval(refresh, 3000);
+  setInterval(refresh, REFRESH_SECONDS * 1000);
 })();
 </script>
 </body>

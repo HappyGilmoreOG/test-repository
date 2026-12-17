@@ -3,6 +3,7 @@
   plantmon plant --config config/plant.yaml --db data/plant.db --port 8080
   plantmon corporate --db data/corporate.db --port 8090
   plantmon check-config config/plant.yaml
+  plantmon gui                      (desktop control panel; also installed as "plantmon-gui")
 """
 from __future__ import annotations
 
@@ -31,6 +32,8 @@ def main(argv=None):
     k = sub.add_parser("check-config", help="validate a plant configuration file")
     k.add_argument("config")
 
+    sub.add_parser("gui", help="open the desktop control panel (start/stop, addresses, log)")
+
     d = sub.add_parser("seed-demo", help="fill a demo database with simulated history (simulator machines only)")
     d.add_argument("--config", default="config/demo-plant.yaml")
     d.add_argument("--db", default="data/demo.db")
@@ -43,6 +46,12 @@ def main(argv=None):
         s.add_argument("--log-level", default=os.environ.get("PLANTMON_LOG_LEVEL", "INFO"))
 
     a = ap.parse_args(argv)
+
+    if a.cmd == "gui":
+        from .launcher import main as gui_main
+
+        gui_main()
+        return 0
 
     if a.cmd == "check-config":
         from .config import load_config
@@ -72,7 +81,7 @@ def main(argv=None):
     if a.cmd == "plant":
         from .plant_app import create_plant_app
 
-        app = create_plant_app(Path(a.config), Path(a.db), admin_pw, secure_cookies=a.secure_cookies)
+        app = create_plant_app(Path(a.config), Path(a.db), admin_pw, secure_cookies=a.secure_cookies, port=a.port)
     else:
         from .corporate_app import create_corporate_app
 

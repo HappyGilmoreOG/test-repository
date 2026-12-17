@@ -1,5 +1,22 @@
-"""SQLite storage (the historian). One file per app, WAL mode so dashboards read while the
-collector writes. Every table keys time as UTC epoch seconds."""
+"""DATABASE (the historian): one SQLite file per app, e.g. data/plant.db.
+
+In plain English:
+  SQLite is a database stored in a single file; nothing else needs to be installed.
+  The tables are created below (PLANT_SCHEMA / CORPORATE_SCHEMA) the first time the app starts.
+    tag_samples         process value history (time, machine, tag, value)
+    production_minutes  per machine per minute: good, rejects, seconds running/down/...
+    state_events        every state change: start, end, state, fault code, reason
+    users, sessions, audit_log    sign-in and the record of admin changes
+  All times are stored as seconds since 1970 (UTC); pages convert them to plant time.
+
+  To look at the data yourself, open the .db file with "DB Browser for SQLite" (free),
+  or connect Excel/Power BI with an SQLite ODBC driver. Read-only is safest while the app runs.
+
+Common changes:
+  - Add a column: add it to the CREATE TABLE text below AND, for an existing database, run
+    ALTER TABLE ... ADD COLUMN ... once (CREATE TABLE IF NOT EXISTS won't change a table
+    that already exists).
+"""
 from __future__ import annotations
 
 import sqlite3

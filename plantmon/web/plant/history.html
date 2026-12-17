@@ -42,6 +42,10 @@
 <script src="/static/common.js"></script>
 <script src="/static/charts.js"></script>
 <script>
+/*
+  HISTORY: trend of one process value over a time range, plus the machine's state timeline.
+  Data: /api/equipment/<id>/trend and /timeline.
+*/
 let plant, last = null;
 
 function fillTags() {

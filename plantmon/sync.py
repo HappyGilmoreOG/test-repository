@@ -1,8 +1,16 @@
-"""Pushes this plant's live status and daily rollups to the corporate server.
+"""PLANT -> CORPORATE: sends this plant's data to the corporate server every minute.
 
-The plant connects out to corporate (HTTPS), so corporate never needs a route into the
-plant network. Rollups for the last 7 days are re-sent every time, so the corporate view
-fills itself back in after a network outage.
+In plain English:
+  If the plant's configuration has a "corporate:" section, a background thread posts:
+    - the live status of every machine (state, reason, this shift's OEE)
+    - per-day totals for the last 7 days (re-sent each time, so outages fill in by themselves)
+  to <corporate url>/api/ingest, with the plant key as proof of identity.
+  The plant always connects OUT to corporate; corporate never connects into the plant.
+
+Common changes:
+  - Send more days each time: the 7 in build_payload().
+  - Send something extra: add it to the dict in build_payload(), then read it in
+    corporate_app.py (ingest stores the whole live status as JSON in plants.last_status).
 """
 from __future__ import annotations
 

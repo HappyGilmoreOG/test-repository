@@ -23,6 +23,9 @@
 <script src="/static/common.js"></script>
 <script src="/static/charts.js"></script>
 <script>
+/*
+  COMPARE PLANTS: OEE by plant, plant + line, or plant + day, with CSV export.
+*/
 const pc = (label, key) => ({ label, key, num: true, fmt: (v) => fmt.pct(v) });
 const q = (extra = {}) => new URLSearchParams({ from: $("#from").value, to: $("#to").value, group: $("#group").value, ...extra }).toString();
 async function run() {

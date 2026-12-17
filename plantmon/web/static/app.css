@@ -1,3 +1,15 @@
+/*
+  LOOK AND FEEL for every page (plant and corporate).
+
+  To change colors, edit the values below in :root (light mode) and in the
+  "prefers-color-scheme: dark" block (dark mode, used when the PC is set to dark).
+    --nav            top bar background          --accent      buttons and links
+    --series-1       main chart color (good)     --series-2    second chart color (rejects)
+    --good / --critical / --planned / --idle / --offline   machine state colors
+  Machine states always show an icon and a word as well as a color, so they stay readable
+  for color-blind users; keep that if you change them.
+  Font: change font-family at the end of :root.
+*/
 :root {
   color-scheme: light;
   --page: #f4f5f7;

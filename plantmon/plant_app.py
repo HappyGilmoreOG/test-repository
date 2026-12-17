@@ -1,4 +1,23 @@
-"""The plant web app: live dashboards, reports, history and admin configuration."""
+"""PLANT WEB APP: the web server each plant runs.
+
+In plain English:
+  This file defines every web address (URL) the plant app answers:
+    - the pages people open in a browser (/, /reports, /history, /setup, /admin...)
+      which are the HTML files in web/plant/
+    - the /api/... addresses those pages call to get their data, as JSON
+  Each "@app.get(...)" or "@app.post(...)" line below is one address. The function under it
+  runs when someone opens that address and returns the data.
+
+  "user: dict = viewer" means: anyone signed in may call it (operator, supervisor, admin).
+  "user: dict = admin"  means: only admins may call it.
+
+Common changes:
+  - Add a new page: put an .html file in web/plant/, add its name to the "for page in (...)"
+    list below, and add a link in web/static/common.js (PLANT_LINKS).
+  - Let supervisors do something only admins can do now: change "admin" to "viewer" on that
+    endpoint, and check the role inside it (if user["role"] not in ("supervisor", "admin"): ...).
+  - Change what the floor view shows: live() below, and web/plant/index.html.
+"""
 from __future__ import annotations
 
 import csv
@@ -21,7 +40,7 @@ from pydantic import BaseModel
 from . import __version__, reports
 from .auth import Auth
 from .collector import Collector, purge_old
-from .config import PlantConfig, load_config, parse_config
+from .config import PlantConfig, config_to_yaml, load_config, parse_config
 from .db import PLANT_SCHEMA, Database
 from .drivers import DriverError, make_driver
 from .shifts import current_or_last_shift, day_bounds, shift_at
@@ -62,9 +81,14 @@ class ConfigText(BaseModel):
     text: str
 
 
+class ConfigForm(BaseModel):
+    config: dict  # the whole configuration as the Setup page edits it
+
+
 class TestConn(BaseModel):
-    text: str
     connection_id: str
+    text: Optional[str] = None  # either the YAML text (Advanced tab)...
+    config: Optional[dict] = None  # ...or the form data (Setup page)
 
 
 def _range(state: AppState, start: Optional[float], end: Optional[float], frm: Optional[str], to: Optional[str],
@@ -99,7 +123,8 @@ def _csv(rows: list[dict], cols: list[str], name: str) -> Response:
 
 
 def create_plant_app(config_path: Path, db_path: Path, admin_password: Optional[str] = None,
-                     start_collector: bool = True, secure_cookies: bool = False) -> FastAPI:
+                     start_collector: bool = True, secure_cookies: bool = False,
+                     port: Optional[int] = None) -> FastAPI:
     config_path = Path(config_path)
     db = Database(db_path, PLANT_SCHEMA)
     state = AppState(config_path, db)
@@ -136,7 +161,7 @@ def create_plant_app(config_path: Path, db_path: Path, admin_password: Optional[
 
     # ------------------------------------------------------------------ pages
     app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
-    for page in ("login", "index", "equipment", "reports", "history", "admin"):
+    for page in ("login", "index", "equipment", "reports", "history", "setup", "admin"):
         app.add_api_route(f"/{page}" if page != "index" else "/", _page("plant", page), include_in_schema=False)
 
     # ------------------------------------------------------------------ live
@@ -255,34 +280,59 @@ def create_plant_app(config_path: Path, db_path: Path, admin_password: Optional[
         return {"ok": True, "equipment": len(cfg.equipment), "connections": len(cfg.connections),
                 "connection_ids": [c.id for c in cfg.connections]}
 
-    @app.put("/api/admin/config")
-    def save_config(body: ConfigText, user: dict = admin):
-        try:
-            cfg = parse_config(body.text)
-        except Exception as e:
-            raise HTTPException(400, str(e))
+    def _save(text: str, cfg: PlantConfig, user: dict, source: str) -> dict:
+        """Write the new config file (keeping a timestamped backup) and restart data collection."""
         if cfg.plant_id != state.cfg.plant_id:
             raise HTTPException(400, "plant_id cannot be changed here (history is keyed by it)")
         p = state.config_path
         backup = p.with_name(f"{p.stem}.{time.strftime('%Y%m%d-%H%M%S')}{p.suffix}.bak")
         shutil.copy2(p, backup)
         tmp = p.with_suffix(p.suffix + ".tmp")
-        tmp.write_text(body.text)
-        os.replace(tmp, p)
-        auth.audit(user, "save_config", f"backup={backup.name}")
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, p)  # atomic: the file is never half-written
+        auth.audit(user, "save_config", f"from={source} backup={backup.name}")
         if start_collector:
             state.reload(cfg)
         else:
             state.cfg = cfg
         return {"ok": True, "backup": backup.name}
 
-    @app.post("/api/admin/test-connection")
-    def test_connection(body: TestConn, user: dict = admin):
-        """Reads (never writes) every tag configured on one connection and reports each result."""
+    @app.put("/api/admin/config")
+    def save_config(body: ConfigText, user: dict = admin):
         try:
             cfg = parse_config(body.text)
         except Exception as e:
             raise HTTPException(400, str(e))
+        return _save(body.text, cfg, user, "yaml")
+
+    # The Setup page works on the configuration as plain data (JSON) instead of YAML text.
+    @app.get("/api/admin/config/form")
+    def get_config_form(user: dict = admin):
+        return state.cfg.model_dump(mode="json")
+
+    @app.post("/api/admin/config/form/validate")
+    def validate_config_form(body: ConfigForm, user: dict = admin):
+        try:
+            cfg = PlantConfig.model_validate(body.config)
+        except Exception as e:
+            return {"ok": False, "error": _friendly(e)}
+        return {"ok": True, "yaml": config_to_yaml(cfg)}
+
+    @app.put("/api/admin/config/form")
+    def save_config_form(body: ConfigForm, user: dict = admin):
+        try:
+            cfg = PlantConfig.model_validate(body.config)
+        except Exception as e:
+            raise HTTPException(400, _friendly(e))
+        return _save(config_to_yaml(cfg), cfg, user, "setup page")
+
+    @app.post("/api/admin/test-connection")
+    def test_connection(body: TestConn, user: dict = admin):
+        """Reads (never writes) every tag configured on one connection and reports each result."""
+        try:
+            cfg = PlantConfig.model_validate(body.config) if body.config is not None else parse_config(body.text or "")
+        except Exception as e:
+            raise HTTPException(400, _friendly(e))
         conn = next((c for c in cfg.connections if c.id == body.connection_id), None)
         if not conn:
             raise HTTPException(404, "No such connection")
@@ -297,7 +347,11 @@ def create_plant_app(config_path: Path, db_path: Path, admin_password: Optional[
                         tags.append((e.name, label, t))
                 tags += [(e.name, pt.name, pt.address) for pt in e.tags]
         addrs = list(dict.fromkeys(t[2] for t in tags))
-        drv = make_driver(conn, addrs)
+        profile = None
+        if conn.type == "simulator":
+            from .drivers.simulator import simulator_profile
+            profile = simulator_profile([e for e in cfg.equipment if e.connection == conn.id])
+        drv = make_driver(conn, addrs, profile)
         t0 = time.time()
         try:
             vals = drv.read(addrs)
@@ -327,9 +381,44 @@ def create_plant_app(config_path: Path, db_path: Path, admin_password: Optional[
             "corporate": {"configured": state.cfg.corporate is not None,
                           "url": state.cfg.corporate.url if state.cfg.corporate else None, **state.sync.status},
             "retention": state.cfg.retention.model_dump(),
+            "addresses": lan_addresses(port),
         }
 
     return app
+
+
+def _friendly(e: Exception) -> str:
+    """Turn a validation error into short lines a person can act on, e.g.
+    'equipment > 2 > ideal_rate: Input should be greater than 0'."""
+    errors = getattr(e, "errors", None)
+    if callable(errors):
+        try:
+            return "\n".join(f"{' > '.join(str(x) for x in err['loc']) or 'config'}: {err['msg']}" for err in errors())
+        except Exception:
+            pass
+    return str(e)
+
+
+def lan_addresses(port: Optional[int]) -> list[str]:
+    """Web addresses other PCs can use to reach this server (best effort)."""
+    import socket
+
+    ips = set()
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))  # no packet is sent; this just picks the main network card
+        ips.add(s.getsockname()[0])
+        s.close()
+    except OSError:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ips.add(info[4][0])
+    except OSError:
+        pass
+    ips.discard("127.0.0.1")
+    names = [socket.gethostname()] + sorted(ips)
+    return [f"http://{n}:{port}" for n in names] if port else names
 
 
 def _page(kind: str, name: str):

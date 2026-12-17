@@ -1,7 +1,23 @@
-"""Plant configuration: connections, lines, equipment, shifts.
+"""PLANT CONFIGURATION: what a plant's settings file may contain, and the rules it must follow.
 
-A plant is described by one YAML file. Admins edit it in the browser
-(Admin > Configuration) or on disk; it is validated before it is saved.
+In plain English:
+  Each "class ...(BaseModel)" below describes one part of the settings file (config/plant.yaml):
+    Connection  a PLC (type, IP address, slot, how often to read it)
+    Signals     the PLC tags that drive OEE for a machine (running bit, counters, fault code)
+    ProcessTag  an extra value to show and record (temperature, level...)
+    Equipment   a machine: name, line, which PLC, ideal speed, signals, fault codes, tags
+    Shift       a shift's name, start and end time, and days
+    PlantConfig the whole file
+  Each line inside a class is one setting: its name, its type, and its default value.
+  When a file is loaded or saved, every value is checked against these rules, and a clear
+  error is shown if something is wrong (missing, wrong type, unknown PLC name...).
+
+Common changes:
+  - Add a new setting: add a line to the right class, e.g. in Equipment:
+        target_oee: float = 0.85    # shown on the machine page
+    It is then accepted in the file and returned by /api/plant. Use it in the code or pages,
+    and add a field(...) for it on the Setup page (web/plant/setup.html) so admins can edit it.
+  - Change a default (e.g. read PLCs every 500 ms): change the value after "=".
 """
 from __future__ import annotations
 
@@ -179,3 +195,19 @@ def parse_config(text: str) -> PlantConfig:
 
 def load_config(path: Path) -> PlantConfig:
     return parse_config(Path(path).read_text())
+
+
+def config_to_yaml(cfg: PlantConfig) -> str:
+    """Turn a configuration back into YAML text (used when an admin saves from the Setup page).
+
+    Empty/unset options are left out so the file stays short and readable.
+    """
+    import datetime as _dt
+
+    data = cfg.model_dump(exclude_none=True)  # python mode keeps fault codes as numbers
+    header = (
+        "# Plant Monitor configuration.\n"
+        f"# Saved from the Setup page on {_dt.datetime.now():%Y-%m-%d %H:%M}.\n"
+        "# Every option is explained in config/plant.example.yaml.\n\n"
+    )
+    return header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120)

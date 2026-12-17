@@ -1,7 +1,24 @@
-"""The collector polls each PLC connection, turns raw signals into machine states,
-downtime events and per-minute production, and historizes process tags.
+"""COLLECTOR: reads the PLCs and turns raw signals into machine history.
 
-One thread per PLC connection; one MachineTracker per piece of equipment.
+In plain English:
+  Every second (or whatever poll_ms says) this reads all configured tags from each PLC,
+  then for every machine it works out:
+    - its STATE: running / down / planned stop / not scheduled / no data (see _state_from)
+    - how many parts it made since the last read (see _delta)
+    - when a stop started and ended, and why (the fault code), stored as a "state event"
+    - how many seconds it spent in each state, added up per minute (production_minutes table)
+  It also saves process values (temperatures etc.) to history when they change.
+
+How it is organised:
+  Collector       starts one background thread per PLC connection (_run)
+  MachineTracker  holds the logic for ONE machine; update() is called after every PLC read
+
+Common changes:
+  - Change what counts as "down" vs "running"        -> MachineTracker._state_from
+  - Change how counter jumps/resets are handled       -> MachineTracker._delta
+  - Change the "Minor stop" rule                      -> MachineTracker._close_event
+  - Record process values more or less often          -> HEARTBEAT_S below, or "deadband" per tag
+  - Change how long the app waits after a PLC error   -> Collector._run (backoff)
 """
 from __future__ import annotations
 
@@ -75,16 +92,24 @@ class MachineTracker:
         return list(dict.fromkeys(tags))
 
     def _state_from(self, now: float, v: Optional[dict]) -> str:
+        """Decide the machine's state from the latest PLC values. Rules are checked top to bottom;
+        the first one that matches wins. Reorder or add rules here to change how time is classified."""
+        # No answer from the PLC (or the running tag could not be read): we don't know.
         if v is None or v.get(self.eq.signals.running) is None:
             return OFFLINE
+        # Outside every shift: not counted for or against OEE.
         if shift_at(self.cfg, now) is None:
             return UNSCHEDULED
+        # Planned stop bit on (CIP, changeover, break): not downtime.
         ps = self.eq.signals.planned_stop
         if ps and v.get(ps):
             return PLANNED
+        # Otherwise the running bit decides.
         return RUNNING if v.get(self.eq.signals.running) else DOWN
 
     def _delta(self, tag: Optional[str], v: dict, now: float) -> int:
+        """How many parts a cumulative PLC counter added since the last good read.
+        PLC counters only go up, so we store the last value and subtract."""
         if not tag:
             return 0
         cur = _num(v.get(tag))
@@ -93,12 +118,14 @@ class MachineTracker:
         prev = self.counters.get(tag)
         self.counters[tag] = (cur, now)
         if prev is None:
-            return 0
+            return 0  # first read after start-up only sets the starting point
         d = cur - prev[0]
         elapsed = now - prev[1]
         if d < 0:  # counter reset or rollover in the PLC
             d = cur if cur < 1e6 else 0
         # Reject impossible jumps (bad read, counter preset) rather than corrupt the day's totals.
+        # "Impossible" = more than 5x the ideal rate over the time since the last read, plus 50.
+        # Raise the 5 if a machine legitimately runs far above its ideal_rate.
         limit = self.eq.ideal_rate / 60 * max(elapsed, 1.0) * 5 + 50
         if d > limit:
             log.warning("%s: ignoring counter jump of %s on %s", self.eq.id, d, tag)
@@ -107,6 +134,9 @@ class MachineTracker:
 
     # ------------------------------------------------------------------ update
     def update(self, now: float, values: Optional[dict], error: Optional[str] = None) -> None:
+        """Called after every PLC read with the values for this machine (None = PLC not answering).
+        Steps: 1) add the seconds since the last read to the minute buckets, 2) add parts made,
+        3) read the fault code, 4) open/close state events, 5) record process values."""
         self.error = error
         if values is not None:
             self.values = values
@@ -313,7 +343,7 @@ class Collector:
         profile = None
         if conn.type == "simulator":
             from .drivers.simulator import simulator_profile
-            profile = simulator_profile(trackers)
+            profile = simulator_profile([t.eq for t in trackers])
         driver = make_driver(conn, tags, profile)
         period = conn.poll_ms / 1000
         backoff = period

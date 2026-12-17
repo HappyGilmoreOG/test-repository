@@ -23,7 +23,23 @@ its own copy, and an optional corporate server shows every plant side by side.
 | **History** | All data is historized: per-minute production and time-in-state for every machine, every state change and downtime event, and process values (on change plus once a minute). Retention is configurable; the default keeps 5 years of production data and 90 days of raw process values. |
 | **Corporate overview** | Live status of every plant, 7-day OEE, per-plant drill-down (daily OEE, machines, top downtime reasons) and a plant-to-plant comparison report. |
 | **Users and roles** | **Operator** and **Supervisor** can only view. **Admin** can also edit the configuration, test PLC connections and manage users. Admin actions are recorded in an audit log. |
-| **Easy setup** | One YAML file per plant describes its PLCs, lines, machines, tags and shifts. Admins edit it in the browser, with validation and a "read tags now" test, and the previous version is kept as a backup. |
+| **Easy setup** | Admins set up PLCs, lines, machines, tags, fault reasons and shifts on the **Setup** page, using forms. A **Test** button reads the PLC and shows each tag's live value next to its field. Every save keeps a backup of the previous settings. Advanced users can also edit the settings as a text file. |
+| **Control panel** | A small desktop window (`plantmon-gui`) to start and stop the app, see the web addresses to use, and read the log. No command line needed. |
+
+## Opening it from other computers
+
+It's a website. Other PCs, tablets and wall screens on the plant network open
+`http://<plant-PC-name-or-IP>:8080` in a browser and sign in; nothing is installed on them. The
+control panel and **Admin › System status** show the exact addresses. From outside the plant, use
+the company VPN. [docs/remote-access.md](docs/remote-access.md) covers firewalls, VPN, HTTPS,
+wall displays and keeping it running.
+
+## Making changes
+
+Most changes are made in the browser on the **Setup** page. For changing the app itself, every code
+file starts with a plain-English explanation and a list of common changes.
+[docs/making-changes.md](docs/making-changes.md) has step-by-step recipes, for example changing
+colors, adding a report column or changing an OEE rule.
 
 ## Try it in two minutes (simulated plant, no PLC)
 
@@ -42,6 +58,10 @@ PLANTMON_ADMIN_PASSWORD=change-me plantmon plant --config config/demo-plant.yaml
 Open http://localhost:8080 and sign in as `admin` with the password you set. `seed-demo` fills a
 week of simulated history so the reports have data straight away.
 
+Prefer a window to the command line? Run `plantmon-gui`, click **New...** › **Yes** (demo plant),
+then **Start**. On Windows, `deploy/windows/create-shortcut.ps1` puts a "Plant Monitor" shortcut on
+the desktop that opens this window.
+
 To run the plant and corporate servers together in Docker:
 
 ```bash
@@ -53,18 +73,20 @@ docker compose up --build
 1. **Prepare the PLC tags.** Each machine needs one BOOL that is true while it produces, and one
    cumulative counter. A fault-code tag and a planned-stop BOOL are optional. See
    [docs/plc-setup.md](docs/plc-setup.md) for the exact signals and ladder examples.
-2. **Write the plant configuration.** Copy `config/plant.example.yaml` to `config/plant.yaml` and
-   fill in PLC IP addresses, machines, tag names, ideal rates, fault-code text and shifts. Check it:
+2. **Create the plant configuration.** Copy `config/plant.example.yaml` to `config/plant.yaml`
+   (the control panel's **New...** button does this). You can fill it in on the **Setup** page once
+   the app is running, or edit the file directly. To check the file:
    ```bash
    plantmon check-config config/plant.yaml
    ```
 3. **Install on the plant server.** This is any Windows or Linux machine that can reach the PLC
    network on TCP 44818 (EtherNet/IP).
+   - Desktop window: `plantmon-gui`. It runs while the window is open.
    - Docker: `deploy/plant/docker-compose.yml`
    - Windows service, no Docker: `deploy/windows/install-plant.ps1`
    - Plain Python: `pip install .`, then `plantmon plant --config config/plant.yaml --db data/plant.db`
-4. **Sign in as admin**, open **Admin › Configuration**, choose a connection and click **Read tags
-   now**. Every tag is listed with its live value or "Not found". Fix any names, then **Save & apply**.
+4. **Sign in as admin** and open **Setup**. Pick a machine and click **Test: read this PLC now**.
+   Every tag shows its live value or "Not found in the PLC". Fix any names, then **Save & apply**.
 5. **Add users** under **Admin › Users**: operators, supervisors and admins.
 
 The first start creates the user `admin` with the password from `PLANTMON_ADMIN_PASSWORD`. If that
@@ -72,8 +94,8 @@ variable isn't set, a random password is written to the log.
 
 ### Adding equipment later
 
-Add a block under `equipment:` (in the browser or the file), click **Read tags now**, then **Save &
-apply**. The new machine shows up on the floor view, in reports and in history at once. Its history
+On **Setup**, click **+ Add a machine** (or **Duplicate** a similar one), fill in its tags, click
+**Test**, then **Save & apply**. The new machine shows up on the floor view, in reports and in history at once. Its history
 starts from that moment.
 
 ## Corporate overview
@@ -154,9 +176,11 @@ plantmon/
   plant_app.py      plant web app and API
   corporate_app.py  corporate web app and API
   sync.py           plant → corporate push
+  launcher.py       desktop control panel (start/stop, addresses, log)
   auth.py           users, roles, sessions, audit log
   web/              dashboards (plain HTML/JS, no internet access needed)
 config/             example and demo plant configurations
+docs/               PLC setup, remote access, making changes
 deploy/             Docker compose files and a Windows service installer
 tests/              pytest suite
 ```

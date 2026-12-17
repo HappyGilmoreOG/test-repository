@@ -1,4 +1,14 @@
-"""The corporate overview: receives pushes from every plant and shows them side by side."""
+"""CORPORATE WEB APP: the overview server that shows every plant.
+
+In plain English:
+  Plants send ("push") their data here every minute to /api/ingest, using a plant key.
+  This server stores each plant's latest live status and its daily totals, and shows them
+  on the pages in web/corporate/. It never connects to a plant or a PLC itself.
+
+Common changes:
+  - A plant shows "Not reporting" too soon or too late: STALE_S below (seconds).
+  - Add a figure to the all-plants page: overview() below, and web/corporate/index.html.
+"""
 from __future__ import annotations
 
 import csv

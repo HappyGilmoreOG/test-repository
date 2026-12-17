@@ -134,3 +134,30 @@ def test_corporate_rejects_malformed_push(tmp_path):
     key = corp.post("/api/admin/plants", json={"plant_id": "p", "plant_name": "P"}).json()["plant_key"]
     r = corp.post("/api/ingest", json={"plant_id": "p", "rollups": [{"day": "x"}]}, headers={"X-Plant-Key": key})
     assert r.status_code == 400
+
+
+def test_setup_form_round_trip(plant):
+    app, c, path = plant
+    login(c)
+    form = c.get("/api/admin/config/form").json()
+    assert form["equipment"][0]["fault_codes"] == {"1": "Jam", "2": "Starved"}
+    # add a machine the way the Setup page does (JSON keys are strings)
+    form["equipment"].append({"id": "new-1", "name": "New One", "line": "Line A", "connection": "sim",
+                              "ideal_rate": 10, "signals": {"running": "N1.Running", "good_count": "N1.GoodCount"},
+                              "fault_codes": {"7": "Low air"}, "tags": []})
+    assert c.post("/api/admin/config/form/validate", json={"config": form}).json()["ok"]
+    r = c.put("/api/admin/config/form", json={"config": form})
+    assert r.status_code == 200, r.text
+    assert app.state.plant.cfg.equipment_by_id("new-1").fault_codes == {7: "Low air"}
+    assert "New One" in path.read_text() and "Saved from the Setup page" in path.read_text()
+    # what was written reads back identically
+    from plantmon.config import load_config
+    assert load_config(path) == app.state.plant.cfg
+    # friendly errors
+    form["equipment"][-1]["ideal_rate"] = 0
+    err = c.post("/api/admin/config/form/validate", json={"config": form}).json()["error"]
+    assert "equipment > 2 > ideal_rate" in err
+    # test-connection accepts form data
+    r = c.post("/api/admin/test-connection", json={"connection_id": "sim", "config": c.get("/api/admin/config/form").json()}).json()
+    assert r["ok"]
+    assert c.get("/api/admin/status").json()["addresses"] is not None

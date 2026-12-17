@@ -1,4 +1,11 @@
-"""Shift calendar: which shift is running at a moment, and shift windows for reports."""
+"""SHIFT CALENDAR: which shift is running at a given moment, and shift/day start and end times.
+
+In plain English:
+  Shifts come from the configuration (start, end, days). A shift that ends after midnight
+  belongs to the day it STARTS, so Monday's night shift (22:00-06:00) is reported on Monday.
+  A "production day" runs from the first shift's start to the last shift's end.
+  With no shifts configured, every day is one 24-hour "All day" shift from midnight.
+"""
 from __future__ import annotations
 
 import datetime as dt

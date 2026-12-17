@@ -61,6 +61,12 @@
 <script src="/static/common.js"></script>
 <script src="/static/charts.js"></script>
 <script>
+/*
+  MACHINE PAGE: one machine's KPIs, state timeline, hourly production, downtime and process values.
+  Live parts (state badge, process values) refresh every LIVE_SECONDS; the charts every CHART_SECONDS.
+*/
+const LIVE_SECONDS = 3;
+const CHART_SECONDS = 30;
 const id = new URLSearchParams(location.search).get("id");
 let eq, plant, trendTag = null, periodQ = "";
 
@@ -152,8 +158,8 @@ async function loadPeriod() {
   $("#day").addEventListener("change", loadPeriod);
   await loadLive();
   await loadPeriod();
-  setInterval(loadLive, 3000);
-  setInterval(() => { if ($("#period").value !== "day") loadPeriod(); }, 30000);
+  setInterval(loadLive, LIVE_SECONDS * 1000);
+  setInterval(() => { if ($("#period").value !== "day") loadPeriod(); }, CHART_SECONDS * 1000);
 })();
 </script>
 </body>

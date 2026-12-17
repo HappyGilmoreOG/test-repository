@@ -55,6 +55,9 @@
 </main>
 <script src="/static/common.js"></script>
 <script>
+/*
+  CORPORATE ADMIN: register plants (issues their keys), users and audit log.
+*/
 async function loadPlants() {
   const ps = await api("/api/admin/plants");
   clear($("#plants")).append(ps.length ? table([

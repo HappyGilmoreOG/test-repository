@@ -1,4 +1,15 @@
-// Shared helpers for every page. Data from the server is inserted with textContent only.
+/*
+  SHARED HELPERS used by every page.
+
+    api(path)        fetch data from the server; sends you to the sign-in page if needed
+    el(tag, ...)     build a piece of the page, e.g. el("div", {class: "card"}, "Hello")
+    fmt.*            number/percent/duration/time formatting used everywhere
+    shell(...)       draws the top menu bar; the menu links are PLANT_LINKS / CORP_LINKS below
+    table(cols, rows) builds a table; each col is {label, key, num, fmt}
+
+  Text from the server is always inserted as plain text (never as HTML), so a machine name
+  like "<b>Filler</b>" shows literally instead of changing the page.
+*/
 "use strict";
 
 const PM = {
@@ -101,10 +112,12 @@ async function shell(brand, links, active) {
   document.body.prepend(bar);
   return me;
 }
+// Top menu of the plant app. "admin: true" hides a link from operators and supervisors.
 const PLANT_LINKS = [
   { href: "/", label: "Floor" },
   { href: "/reports", label: "Reports" },
   { href: "/history", label: "History" },
+  { href: "/setup", label: "Setup", admin: true },
   { href: "/admin", label: "Admin", admin: true },
 ];
 const CORP_LINKS = [

@@ -9,7 +9,7 @@
 <main>
   <h1>Admin</h1>
   <div class="tabs section">
-    <button data-tab="config" class="active">Configuration</button>
+    <button data-tab="config" class="active">Configuration file (advanced)</button>
     <button data-tab="users">Users</button>
     <button data-tab="status">System status</button>
     <button data-tab="audit">Audit log</button>
@@ -17,7 +17,8 @@
 
   <section id="tab-config">
     <div class="card">
-      <p class="muted" style="margin-top:0">PLC connections, lines, equipment, tags, shifts and the corporate link for this plant. Changes are validated before they are saved; the previous file is kept as a backup. Saving restarts data collection (a few seconds). All PLC access is read-only.</p>
+      <p class="msg ok" style="margin-top:0">Most changes are easier on the <a href="/setup">Setup</a> page, which uses forms. This tab edits the same settings as a text file, for bulk changes or copying a setup between plants.</p>
+      <p class="muted">PLC connections, lines, equipment, tags, shifts and the corporate link for this plant. Changes are validated before they are saved; the previous file is kept as a backup. Saving restarts data collection (a few seconds). All PLC access is read-only.</p>
       <div class="row" style="margin-bottom:10px">
         <button class="secondary" id="validate">Validate</button>
         <label style="flex-direction:row;align-items:center;gap:8px">Test connection <select id="conn"></select></label>
@@ -67,6 +68,10 @@
 </main>
 <script src="/static/common.js"></script>
 <script>
+/*
+  ADMIN: configuration file (advanced), users, system status and audit log. Admins only.
+  Most settings are easier to change on the Setup page (setup.html).
+*/
 const TABS = ["config", "users", "status", "audit"];
 
 async function fillConns() {
@@ -109,6 +114,7 @@ async function loadStatus() {
   ], conns) : el("div", { class: "muted" }, "No connections polling yet."));
   const c = s.corporate;
   clear($("#sys")).append(table([{ label: "Item", key: "k" }, { label: "Value", key: "v" }], [
+    { k: "Web addresses (other PCs)", v: (s.addresses || []).join("   ") || "–" },
     { k: "Version", v: s.version },
     { k: "Database", v: s.db_path },
     { k: "Database size", v: fmt.bytes(s.db_bytes) },

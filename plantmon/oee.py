@@ -1,11 +1,19 @@
-"""OEE math. Everything is computed from sums, so it aggregates cleanly across
-minutes, shifts, days, machines, lines and plants.
+"""OEE MATH: the formulas behind every Availability, Performance, Quality and OEE number.
+
+Everything is computed from sums (seconds and counts), so it adds up correctly across
+minutes, shifts, days, machines, lines and plants:
 
   Planned production time = run + down          (planned stops and unscheduled time excluded)
   Availability            = run / (run + down)
   Performance             = ideal_seconds / run  (ideal_seconds = parts made x ideal cycle time)
   Quality                 = good / (good + reject)
   OEE                     = A x P x Q
+
+Common changes:
+  - Count planned stops AGAINST availability: in metrics(), use
+        planned = run + down + planned_stop_seconds
+  - Stop capping Performance at 100%: delete the "min(p, 1.0)" line.
+  - Show more decimals: change _r() at the bottom (4 = 0.1234 = 12.34%).
 """
 from __future__ import annotations
 

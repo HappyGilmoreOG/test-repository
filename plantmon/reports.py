@@ -1,4 +1,22 @@
-"""Queries behind dashboards and reports: OEE by shift/day/hour, downtime, trends."""
+"""REPORT QUERIES: the numbers behind the dashboards and the Reports page.
+
+In plain English:
+  The collector stores one row per machine per minute (production_minutes) plus a list of
+  state changes (state_events). Everything here reads those tables and adds them up:
+    summary()          OEE for a time range, per machine, per line and in total
+    production()       the same, split by shift, day or hour (Reports > Production)
+    downtime_events()  the list of stops in a time range (Reports > Downtime)
+    pareto()           downtime grouped by reason, biggest first
+    timeline()         coloured state bar on the machine page
+    trend()            history of one process value, averaged when the range is long
+    daily_rollups()    per-day totals sent to the corporate server
+
+Common changes:
+  - Add a column to a report: add the value in production() (the dict built at the end),
+    then show it in web/plant/reports.html (the table(...) call in runProduction) and,
+    for CSV export, in plant_app.py (the column list in rep_production).
+  - Make long trends smoother or more detailed: max_points in trend().
+"""
 from __future__ import annotations
 
 import bisect

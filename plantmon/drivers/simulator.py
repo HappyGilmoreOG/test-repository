@@ -117,7 +117,7 @@ def seed_history(cfg, db, days: int = 7, step_s: float = 5.0, end: float | None 
         if conn.type != "simulator":
             continue
         tracker = MachineTracker(eq, cfg, db, step_s)
-        sim = Simulator(conn, [], simulator_profile([tracker]))
+        sim = Simulator(conn, [], simulator_profile([eq]))
         tags = tracker.tag_list()
         for t in tags:  # create machines, then rewind their clocks
             sim._machine(t)
@@ -137,13 +137,13 @@ def seed_history(cfg, db, days: int = 7, step_s: float = 5.0, end: float | None 
     return n
 
 
-def simulator_profile(trackers) -> dict:
+def simulator_profile(equipment) -> dict:
     """Make simulated machines match the config: speed from ideal_rate (keyed by the tag prefix,
     e.g. 'F1' in 'F1.Running'), analog values within each tag's low/high limits."""
     rates, ranges = {}, {}
-    for t in trackers:
-        run = t.eq.signals.running
-        rates[run.rsplit(".", 1)[0] if "." in run else run] = t.eq.ideal_rate
-        for pt in t.eq.tags:
+    for eq in equipment:
+        run = eq.signals.running
+        rates[run.rsplit(".", 1)[0] if "." in run else run] = eq.ideal_rate
+        for pt in eq.tags:
             ranges[pt.address] = (pt.low, pt.high)
     return {"rates": rates, "ranges": ranges}

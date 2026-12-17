@@ -22,6 +22,9 @@
 <script src="/static/common.js"></script>
 <script src="/static/charts.js"></script>
 <script>
+/*
+  ALL PLANTS: one card per plant plus 7-day OEE. Data: /api/overview (corporate_app.py).
+*/
 function kpi(label, value, sub) {
   return el("div", { class: "kpi" }, el("div", { class: "label" }, label), el("div", { class: "value" }, value), sub ? el("div", { class: "sub" }, sub) : null);
 }
@@ -62,7 +65,7 @@ async function refresh() {
     $("#updated").textContent = "Updated " + new Date().toLocaleTimeString();
   } catch (e) { $("#updated").textContent = "Connection lost: " + e.message; }
 }
-(async () => { await shell("Plant Monitor · Corporate", CORP_LINKS, "/"); await refresh(); setInterval(refresh, 30000); })();
+(async () => { await shell("Plant Monitor · Corporate", CORP_LINKS, "/"); await refresh(); setInterval(refresh, 30000 /* refresh every 30 s */); })();
 </script>
 </body>
 </html>

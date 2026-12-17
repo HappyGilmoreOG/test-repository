@@ -70,6 +70,11 @@
 <script src="/static/common.js"></script>
 <script src="/static/charts.js"></script>
 <script>
+/*
+  REPORTS: production/OEE and downtime for a date range, with CSV export.
+  Data: /api/reports/summary, /api/reports/production, /api/reports/downtime (see reports.py).
+  To add a column, add it to the table([...]) list in runProduction() or runDowntime().
+*/
 let plant, tab = "production";
 
 function setPreset() {

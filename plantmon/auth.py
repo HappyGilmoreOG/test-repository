@@ -1,9 +1,18 @@
-"""Users, roles and sessions, shared by the plant and corporate apps.
+"""USERS AND SIGN-IN, shared by the plant and corporate apps.
 
 Roles:
   operator   - view dashboards and reports
   supervisor - view dashboards and reports
   admin      - everything above, plus configuration and user management
+
+In plain English:
+  Passwords are never stored, only a salted hash of them (hash_password / verify_password).
+  Signing in creates a random session token kept in a browser cookie for SESSION_HOURS.
+  current_user() and admin_user() are the checks every web address uses (see plant_app.py).
+
+Common changes:
+  - Stay signed in longer/shorter: SESSION_HOURS below.
+  - Give supervisors extra rights: see the note in plant_app.py.
 """
 from __future__ import annotations
 

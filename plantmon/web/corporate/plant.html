@@ -29,6 +29,9 @@
 <script src="/static/common.js"></script>
 <script src="/static/charts.js"></script>
 <script>
+/*
+  ONE PLANT (corporate view): its live machines, daily OEE, machines and downtime reasons.
+*/
 const id = new URLSearchParams(location.search).get("id");
 const pc = (label, key) => ({ label, key, num: true, fmt: (v) => fmt.pct(v) });
 function kpi(label, value, sub) {
