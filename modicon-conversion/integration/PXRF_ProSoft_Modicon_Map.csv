@@ -1,0 +1,201 @@
+Direction / ProSoft command,ProSoft element,Modicon address,Modicon descriptor (PET11210 printout),PXRF logic or tag,Where in PXRF
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].0,008000,,alias tag AV132,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].1,008001,,alias tag AV133,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].2,008002,,alias tag AV144,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].3,008003,,alias tag AV149,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].4,008004,,alias tag AV150,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].5,008005,,alias tag AV151,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].6,008006,,alias tag AV152,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].7,008007,,alias tag AV153,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].8,008008,,alias tag WV101,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].9,008009,,alias tag AV2051,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].10,008010,,alias tag AV2052,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].11,008011,,alias tag AV2053,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].12,008012,,alias tag AV2054,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].13,008013,,alias tag AV2055,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].14,008014,,alias tag PP109,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[0].15,008015,,alias tag PP117,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[1].0,008016,,alias tag PP107,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[1].1,008017,,alias tag AV2002,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[1].2,008018,,alias tag AV2005,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[1].3,008019,,alias tag AV2023,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[1].4,008020,,alias tag AV2024,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[1].5,008021,,alias tag AV2037,controller alias
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[1].7,008023,,XIC(HTST_Out[22].8)OTE(MNET.DATA.WriteData[1].7);,MODICON_COMMS rung 23
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[1].8,008024,,XIC(HTST_Out[22].9)OTE(MNET.DATA.WriteData[1].8);,MODICON_COMMS rung 24
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[2].0,008032,,XIC(CC101.DSGSTARTRELAY)XIC(CC101.ST107DSGSEL)OTE(MNET.DATA.WriteData[2].0);,MODICON_COMMS rung 25
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[2].1,008033,,XIC(CC101.DSGSTARTRELAY)XIC(CC101.ST108DSGSEL)OTE(MNET.DATA.WriteData[2].1);,MODICON_COMMS rung 26
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[3].12,008060,,XIC(HTST.VG2DSGVALVE)XIC(HTST_Out[23].9)XIC(HTST.STLRLEGFWD)OTE(MNET.DATA.WriteData[3].12);,MODICON_COMMS rung 32
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[6].4,008100,,"[XIC(HTST_Out[23].0) ,XIC(HTST2_Out[23].0) ]OTE(MNET.DATA.WriteData[6].4);",MODICON_COMMS rung 27
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[6].5,008101,,"[XIC(HTST_Out[23].1) ,XIC(HTST2_Out[23].1) ]OTE(MNET.DATA.WriteData[6].5);",MODICON_COMMS rung 28
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[6].6,008102,,"[XIC(HTST_Out[23].2) ,XIC(HTST2_Out[23].2) ]OTE(MNET.DATA.WriteData[6].6);",MODICON_COMMS rung 29
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[6].7,008103,,"[XIC(HTST_Out[23].3) ,XIC(HTST2_Out[23].3) ]OTE(MNET.DATA.WriteData[6].7);",MODICON_COMMS rung 30
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[6].8,008104,,XIC(HTST2_Out[22].4)OTE(MNET.DATA.WriteData[6].8);,MODICON_COMMS rung 39
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[6].9,008105,,XIC(HTST2_Out[22].5)OTE(MNET.DATA.WriteData[6].9);,MODICON_COMMS rung 40
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[6].10,008106,,XIC(HTST2_Out[22].6)OTE(MNET.DATA.WriteData[6].10);,MODICON_COMMS rung 41
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[6].11,008107,,"[XIC(HTST_Out[23].7) ,XIC(HTST2_Out[23].7) ]OTE(MNET.DATA.WriteData[6].11);",MODICON_COMMS rung 31
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[6].12,008108,,XIC(HTST2_Out[22].8)OTE(MNET.DATA.WriteData[6].12);,MODICON_COMMS rung 42
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[6].13,008109,,XIC(HTST2_Out[22].9)OTE(MNET.DATA.WriteData[6].13);,MODICON_COMMS rung 43
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[6].14,008110,,XIC(HTST2_Out[22].10)OTE(MNET.DATA.WriteData[6].14);,MODICON_COMMS rung 44
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[6].15,008111,,XIC(HTST2_Out[22].11)OTE(MNET.DATA.WriteData[6].15);,MODICON_COMMS rung 45
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[7].0,008112,,XIC(HTST2_Out[22].12)OTE(MNET.DATA.WriteData[7].0);,MODICON_COMMS rung 46
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[7].1,008113,,XIC(HTST2_Out[22].13)OTE(MNET.DATA.WriteData[7].1);,MODICON_COMMS rung 47
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[7].2,008114,,XIC(HTST2_Out[22].14)OTE(MNET.DATA.WriteData[7].2);,MODICON_COMMS rung 48
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[7].3,008115,,XIC(HTST2_Out[22].15)OTE(MNET.DATA.WriteData[7].3);,MODICON_COMMS rung 49
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[7].4,008116,,XIC(HTST2_Out[24].1)OTE(MNET.DATA.WriteData[7].4);,MODICON_COMMS rung 51
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[7].5,008117,,XIC(HTST2_Out[24].0)OTE(MNET.DATA.WriteData[7].5);,MODICON_COMMS rung 50
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[7].9,008121,,XIC(HTST2_Out[0].3)OTE(MNET.DATA.WriteData[7].9);,MODICON_COMMS rung 52
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[7].10,008122,,XIC(HTST2_Out[0].4)OTE(MNET.DATA.WriteData[7].10);,MODICON_COMMS rung 53
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[7].11,008123,,XIC(HTST2_Out[0].5)OTE(MNET.DATA.WriteData[7].11);,MODICON_COMMS rung 54
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[8].1,008129,,AFI()XIC(HTST2_Out[10].0)OTE(MNET.DATA.WriteData[8].1);,MODICON_COMMS rung 33
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[8].2,008130,,AFI()XIC(HTST2_Out[10].1)OTE(MNET.DATA.WriteData[8].2);,MODICON_COMMS rung 34
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[8].4,008132,,AFI()XIC(HTST2_Out[10].3)OTE(MNET.DATA.WriteData[8].4);,MODICON_COMMS rung 35
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[8].5,008133,,XIC(HTST2_Out[10].4)OTE(MNET.DATA.WriteData[8].5);,MODICON_COMMS rung 36
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[8].9,008137,,XIC(HTST2_Out[10].8)OTE(MNET.DATA.WriteData[8].9);,MODICON_COMMS rung 37
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[8].10,008138,,XIC(HTST2_Out[10].9)OTE(MNET.DATA.WriteData[8].10);,MODICON_COMMS rung 38
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].0,008256,,XIC(ST211_Modicon_Outputs.0)OTE(MNET.DATA.WriteData[16].0);,MODICON_COMMS rung 141
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].1,008257,,XIC(ST212_Modicon_Outputs.0)OTE(MNET.DATA.WriteData[16].1);,MODICON_COMMS rung 143
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].2,008258,,XIC(ST213_Modicon_Outputs.0)OTE(MNET.DATA.WriteData[16].2);,MODICON_COMMS rung 145
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].3,008259,,XIC(ST214_Modicon_Outputs.0)OTE(MNET.DATA.WriteData[16].3);,MODICON_COMMS rung 147
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].4,008260,,XIC(ST215_Modicon_Outputs.0)OTE(MNET.DATA.WriteData[16].4);,MODICON_COMMS rung 149
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].5,008261,,XIC(ST216_Modicon_Outputs.0)OTE(MNET.DATA.WriteData[16].5);,MODICON_COMMS rung 151
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].6,008262,,XIC(ST211_Modicon_Outputs.1)OTE(MNET.DATA.WriteData[16].6);,MODICON_COMMS rung 153
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].7,008263,,XIC(ST212_Modicon_Outputs.1)OTE(MNET.DATA.WriteData[16].7);,MODICON_COMMS rung 155
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].8,008264,,XIC(ST213_Modicon_Outputs.1)OTE(MNET.DATA.WriteData[16].8);,MODICON_COMMS rung 157
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].9,008265,,XIC(ST214_Modicon_Outputs.1)OTE(MNET.DATA.WriteData[16].9);,MODICON_COMMS rung 159
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].10,008266,,XIC(ST215_Modicon_Outputs.1)OTE(MNET.DATA.WriteData[16].10);,MODICON_COMMS rung 161
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].11,008267,,XIC(ST216_Modicon_Outputs.1)OTE(MNET.DATA.WriteData[16].11);,MODICON_COMMS rung 163
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].12,008268,,XIC(Filler_Modicon_Outputs.0)OTE(MNET.DATA.WriteData[16].12);,MODICON_COMMS rung 165
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].13,008269,,XIC(Filler_Modicon_Outputs.1)OTE(MNET.DATA.WriteData[16].13);,MODICON_COMMS rung 166
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].14,008270,,XIC(Filler_Modicon_Outputs.2)OTE(MNET.DATA.WriteData[16].14);,MODICON_COMMS rung 167
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[16].15,008271,,XIC(Filler_Modicon_Outputs.3)OTE(MNET.DATA.WriteData[16].15);,MODICON_COMMS rung 168
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].0,008272,,XIC(Filler_Modicon_Outputs.4)OTE(MNET.DATA.WriteData[17].0);,MODICON_COMMS rung 169
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].1,008273,,XIC(Filler_Modicon_Outputs.5)OTE(MNET.DATA.WriteData[17].1);,MODICON_COMMS rung 170
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].2,008274,,XIC(Filler_Modicon_Outputs.6)OTE(MNET.DATA.WriteData[17].2);,MODICON_COMMS rung 171
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].3,008275,,XIC(Filler_Modicon_Outputs.7)OTE(MNET.DATA.WriteData[17].3);,MODICON_COMMS rung 172
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].4,008276,,XIC(Filler_Modicon_Outputs.8)OTE(MNET.DATA.WriteData[17].4);,MODICON_COMMS rung 173
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].5,008277,,XIC(Filler_Modicon_Outputs.9)OTE(MNET.DATA.WriteData[17].5);,MODICON_COMMS rung 174
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].6,008278,,XIC(Filler_Modicon_Outputs.10)OTE(MNET.DATA.WriteData[17].6);,MODICON_COMMS rung 175
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].7,008279,,XIC(Modicon_Tank_Fill_Outputs.0)OTE(MNET.DATA.WriteData[17].7);,MODICON_COMMS rung 176
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].8,008280,,XIC(Modicon_Tank_Fill_Outputs.1)OTE(MNET.DATA.WriteData[17].8);,MODICON_COMMS rung 177
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].9,008281,,XIC(Modicon_Tank_Fill_Outputs.2)OTE(MNET.DATA.WriteData[17].9);,MODICON_COMMS rung 178
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].10,008282,,XIC(Modicon_Tank_Fill_Outputs.3)OTE(MNET.DATA.WriteData[17].10);,MODICON_COMMS rung 179
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].11,008283,,XIC(Modicon_Tank_Fill_Outputs.4)OTE(MNET.DATA.WriteData[17].11);,MODICON_COMMS rung 180
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].12,008284,,XIC(Modicon_Tank_Fill_Outputs.5)OTE(MNET.DATA.WriteData[17].12);,MODICON_COMMS rung 181
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].13,008285,,XIC(Modicon_Tank_Fill_Outputs.6)OTE(MNET.DATA.WriteData[17].13);,MODICON_COMMS rung 182
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].14,008286,,XIC(Modicon_Tank_Fill_Outputs.7)OTE(MNET.DATA.WriteData[17].14);,MODICON_COMMS rung 183
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[17].15,008287,,XIC(Modicon_Tank_Fill_Outputs.8)OTE(MNET.DATA.WriteData[17].15);,MODICON_COMMS rung 184
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[18].0,008288,,XIC(Modicon_Tank_Fill_Outputs.9)OTE(MNET.DATA.WriteData[18].0);,MODICON_COMMS rung 185
+"CLX -> Modicon (cmd 1, FC15 write coils 008000-008319)",MNET.DATA.WriteData[18].1,008289,,XIC(Filler_Modicon_Outputs.11)OTE(MNET.DATA.WriteData[18].1);,MODICON_COMMS rung 186
+"CLX -> Modicon (cmd 3, FC16 write 409300-409399)",MNET.DATA.WriteData[101],409301,,"CPT(MNET.DATA.WriteData[101],HTST2_OJ_WATER_ADDITION_VALVE*320);",MODICON_COMMS rung 56
+"CLX -> Modicon (cmd 3, FC16 write 409300-409399)",MNET.DATA.WriteData[102],409302,,"CPT(MNET.DATA.WriteData[102],HTST2_OJ_CONCENTRATE_PUMP_SPEED*320);",MODICON_COMMS rung 55
+"CLX -> Modicon (cmd 3, FC16 write 409300-409399)",MNET.DATA.WriteData[111],409311,,"MOV(ST211_Agitator_Speed,MNET.DATA.WriteData[111]);",MODICON_COMMS rung 154
+"CLX -> Modicon (cmd 3, FC16 write 409300-409399)",MNET.DATA.WriteData[112],409312,,"MOV(ST212_Agitator_Speed,MNET.DATA.WriteData[112]);",MODICON_COMMS rung 156
+"CLX -> Modicon (cmd 3, FC16 write 409300-409399)",MNET.DATA.WriteData[113],409313,,"MOV(ST213_Agitator_Speed,MNET.DATA.WriteData[113]);",MODICON_COMMS rung 158
+"CLX -> Modicon (cmd 3, FC16 write 409300-409399)",MNET.DATA.WriteData[114],409314,,"MOV(ST214_Agitator_Speed,MNET.DATA.WriteData[114]);",MODICON_COMMS rung 160
+"CLX -> Modicon (cmd 3, FC16 write 409300-409399)",MNET.DATA.WriteData[115],409315,,"MOV(ST215_Agitator_Speed,MNET.DATA.WriteData[115]);",MODICON_COMMS rung 162
+"CLX -> Modicon (cmd 3, FC16 write 409300-409399)",MNET.DATA.WriteData[116],409316,,"MOV(ST216_Agitator_Speed,MNET.DATA.WriteData[116]);",MODICON_COMMS rung 164
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[0].0,005000,,XIC(MNET.DATA.ReadData[0].0)OTE(CC101.CIPAACTIVE);,MODICON_COMMS rung 102
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[0].1,005001,,alias tag MB5001,controller alias
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[0].3,005003,,XIC(MNET.DATA.ReadData[0].3)OTE(HTST1_PASTLINECLEANING[0].0);,MODICON_COMMS rung 136
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[0].4,005004,,XIC(MNET.DATA.ReadData[0].4)OTE(HTST2_PASTLINECLEANING[0].2);,MODICON_COMMS rung 137
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[0].8,005008,,XIC(MNET.DATA.ReadData[0].8)OTE(HTST2_PASTLINECLEANING[0].0);,MODICON_COMMS rung 135
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[0].11,005011,,XIC(MNET.DATA.ReadData[0].11)OTE(HTST2_VG2_Optical_Drain);,MODICON_COMMS rung 103
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[0].12,005012,,XIC(MNET.DATA.ReadData[0].12)OTE(CHS_HW_SANITIZE);,MODICON_COMMS rung 138
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[0].13,005013,,XIC(MNET.DATA.ReadData[0].13)OTE(ST209_TOV);,MODICON_COMMS rung 139
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[0].14,005014,,XIC(MNET.DATA.ReadData[0].14)OTE(ST210_TOV);,MODICON_COMMS rung 140
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[6].5,005101,,XIC(MNET.DATA.ReadData[6].5)OTE(HTST1_RAWTANKCLEANING[0].0);,MODICON_COMMS rung 104
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[6].6,005102,,XIC(MNET.DATA.ReadData[6].6)OTE(HTST1_RAWTANKCLEANING[0].1);,MODICON_COMMS rung 105
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[6].7,005103,,XIC(MNET.DATA.ReadData[6].7)OTE(HTST1_RAWTANKCLEANING[0].2);,MODICON_COMMS rung 106
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[6].8,005104,,XIC(MNET.DATA.ReadData[6].8)OTE(HTST1_RAWTANKCLEANING[0].3);,MODICON_COMMS rung 107
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[6].9,005105,,"XIC(MNET.DATA.ReadData[6].9)[OTE(HTST1_RAWTANKCLEANING[0].4) ,OTE(HTST2_RAWTANKCLEANING[0].4) ];",MODICON_COMMS rung 108
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[6].10,005106,,XIC(MNET.DATA.ReadData[6].10)OTE(HTST1_RAWTANKCLEANING[0].5);,MODICON_COMMS rung 109
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[6].11,005107,,XIC(MNET.DATA.ReadData[6].11)OTE(HTST1_RAWTANKCLEANING[0].6);,MODICON_COMMS rung 110
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[6].12,005108,,XIC(MNET.DATA.ReadData[6].12)OTE(HTST1_RAWTANKCLEANING[0].7);,MODICON_COMMS rung 111
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[6].13,005109,,"XIC(MNET.DATA.ReadData[6].13)[OTE(HTST1_RAWTANKCLEANING[0].8) ,OTE(HTST2_RAWTANKCLEANING[0].8) ];",MODICON_COMMS rung 112
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[6].14,005110,,"XIC(MNET.DATA.ReadData[6].14)[OTE(HTST1_RAWTANKCLEANING[0].9) ,OTE(HTST2_RAWTANKCLEANING[0].9) ];",MODICON_COMMS rung 113
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[7].0,005112,,"[[XIC(MNET.DATA.ReadData[7].0) ,XIC(HTST_Out[23].0) ,XIC(HTST2_Out[23].0) ] [OTE(Remote_HTST_Valves[0].10) ,XIC(Remote_HTST_Valves[0].10) OTE(HTST_Solenoid_Remo",MODICON_COMMS rung 188
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[7].1,005113,,"[XIC(MNET.DATA.ReadData[7].1) ,XIC(HTST_Out[23].1) ,XIC(HTST2_Out[23].1) ][AFI() OTE(HTST_Solenoid_Remote_Bank_1:O.OutputArea[1].6) ,OTE(HTST_Solenoid_Remote_Ba",MODICON_COMMS rung 189
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[7].2,005114,,"XIC(MNET.DATA.ReadData[7].2)[AFI() OTE(HTST_Solenoid_Remote_Bank_1:O.OutputArea[1].7) ,OTE(HTST_Solenoid_Remote_Bank_2:O.OutputArea[0].4) ];",MODICON_COMMS rung 190
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[7].3,005115,,"[XIC(MNET.DATA.ReadData[7].3) ,XIC(CC101.DSGSTARTRELAY) XIC(CC101.ST107DSGSEL) ]OTE(HTST_Solenoid_Remote_Bank_1:O.OutputArea[1].8);",MODICON_COMMS rung 191
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[7].4,005116,,XIC(MNET.DATA.ReadData[7].4)OTE(HTST_Solenoid_Remote_Bank_1:O.OutputArea[1].9);,MODICON_COMMS rung 192
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[7].5,005117,,XIC(MNET.DATA.ReadData[7].5)OTE(HTST_Solenoid_Remote_Bank_1:O.OutputArea[1].12);,MODICON_COMMS rung 195
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[7].6,005118,,XIC(MNET.DATA.ReadData[7].6)OTE(HTST_Solenoid_Remote_Bank_1:O.OutputArea[1].11);,MODICON_COMMS rung 194
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[7].7,005119,,"[XIC(MNET.DATA.ReadData[7].7) ,XIC(HTST2_Out[22].4) ]OTE(HTST_Solenoid_Remote_Bank_1:O.OutputArea[1].10);",MODICON_COMMS rung 193
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[7].8,005120,,"[XIC(MNET.DATA.ReadData[7].8) ,XIC(HTST_Out[23].2) ,XIC(HTST2_Out[23].2) ]OTE(HTST_Solenoid_Remote_Bank_2:O.OutputArea[0].0);",MODICON_COMMS rung 197
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[7].9,005121,,XIC(MNET.DATA.ReadData[7].9)OTE(HTST_Solenoid_Remote_Bank_2:O.OutputArea[0].2);,MODICON_COMMS rung 199
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[7].10,005122,,"[XIC(MNET.DATA.ReadData[7].10) ,XIC(HTST_Out[23].3) ,XIC(HTST2_Out[23].3) ]OTE(HTST_Solenoid_Remote_Bank_2:O.OutputArea[0].1);",MODICON_COMMS rung 198
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[7].11,005123,,XIC(MNET.DATA.ReadData[7].11)OTE(HTST_Solenoid_Remote_Bank_1:O.OutputArea[1].13);,MODICON_COMMS rung 196
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[12].9,005201,,XIC(MNET.DATA.ReadData[12].9)OTE(HTST1_PASTTANKCLEANING[0].0);,MODICON_COMMS rung 114
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[12].10,005202,,XIC(MNET.DATA.ReadData[12].10)OTE(HTST1_PASTTANKCLEANING[0].1);,MODICON_COMMS rung 115
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[12].11,005203,,XIC(MNET.DATA.ReadData[12].11)OTE(HTST1_PASTTANKCLEANING[0].2);,MODICON_COMMS rung 116
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[12].12,005204,,XIC(MNET.DATA.ReadData[12].12)OTE(HTST1_PASTTANKCLEANING[0].3);,MODICON_COMMS rung 117
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[12].13,005205,,"XIC(MNET.DATA.ReadData[12].13)[OTE(HTST1_PASTTANKCLEANING[0].4) ,OTE(HTST2_PASTTANKCLEANING[0].4) ];",MODICON_COMMS rung 118
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[12].14,005206,,"XIC(MNET.DATA.ReadData[12].14)[OTE(HTST1_PASTTANKCLEANING[0].5) ,OTE(HTST2_PASTTANKCLEANING[0].5) ];",MODICON_COMMS rung 119
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[12].15,005207,,"XIC(MNET.DATA.ReadData[12].15)[OTE(HTST1_PASTTANKCLEANING[0].6) ,OTE(HTST2_PASTTANKCLEANING[0].6) ];",MODICON_COMMS rung 120
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].0,005208,,XIC(MNET.DATA.ReadData[13].0)OTE(HTST1_PASTTANKCLEANING[0].7);,MODICON_COMMS rung 121
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].1,005209,,XIC(MNET.DATA.ReadData[13].1)OTE(HTST2_PASTTANKCLEANING[0].8);,MODICON_COMMS rung 122
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].2,005210,,XIC(MNET.DATA.ReadData[13].2)OTE(HTST2_PASTTANKCLEANING[0].9);,MODICON_COMMS rung 123
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].3,005211,,XIC(MNET.DATA.ReadData[13].3)OTE(HTST2_PASTTANKCLEANING[0].10);,MODICON_COMMS rung 124
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].4,005212,,XIC(MNET.DATA.ReadData[13].4)OTE(HTST2_PASTTANKCLEANING[0].11);,MODICON_COMMS rung 125
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].5,005213,,XIC(MNET.DATA.ReadData[13].5)OTE(HTST2_PASTTANKCLEANING[0].12);,MODICON_COMMS rung 126
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].6,005214,,XIC(MNET.DATA.ReadData[13].6)OTE(HTST2_PASTTANKCLEANING[0].13);,MODICON_COMMS rung 127
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].7,005215,,XIC(MNET.DATA.ReadData[13].7)OTE(HTST2_PASTTANKCLEANING[0].14);,MODICON_COMMS rung 128
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].8,005216,,XIC(MNET.DATA.ReadData[13].8)OTE(HTST2_PASTTANKCLEANING[0].15);,MODICON_COMMS rung 129
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].9,005217,,XIC(MNET.DATA.ReadData[13].9)OTE(HTST1_PASTTANKCLEANING[1].0);,MODICON_COMMS rung 130
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].10,005218,,XIC(MNET.DATA.ReadData[13].10)OTE(HTST1_PASTTANKCLEANING[1].1);,MODICON_COMMS rung 131
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].11,005219,,XIC(MNET.DATA.ReadData[13].11)OTE(HTST1_PASTTANKCLEANING[1].2);,MODICON_COMMS rung 132
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].12,005220,,XIC(MNET.DATA.ReadData[13].12)OTE(HTST1_PASTTANKCLEANING[1].3);,MODICON_COMMS rung 133
+"Modicon -> CLX (cmd 0, FC1 read coils 005000-005319)",MNET.DATA.ReadData[13].13,005221,,XIC(MNET.DATA.ReadData[13].13)OTE(HTST1_PASTTANKCLEANING[1].4);,MODICON_COMMS rung 134
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[100],409200,,"AFI()COP(MNET.DATA.ReadData[100],SUPPLYTKSETUPFILE[3,1],10);",MODICON_COMMS rung 57
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[100],409200,,"MOV(MNET.DATA.ReadData[100],SUPPLYTKSETUPFILE[3,1]);",MODICON_COMMS rung 58
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[101],409201,,"AFI()MOV(MNET.DATA.ReadData[101],SUPPLYTKSETUPFILE[3,2]);",MODICON_COMMS rung 59
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[102],409202,,"MOV(MNET.DATA.ReadData[102],SUPPLYTKSETUPFILE[3,3]);",MODICON_COMMS rung 60
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[103],409203,,"MOV(MNET.DATA.ReadData[103],SUPPLYTKSETUPFILE[3,4]);",MODICON_COMMS rung 61
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[104],409204,,"MOV(MNET.DATA.ReadData[104],SUPPLYTKSETUPFILE[3,5]);",MODICON_COMMS rung 62
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[106],409206,,"XIO(ST107_New_CLX_Level_Input_Enable)MOV(MNET.DATA.ReadData[106],SUPPLYTKSETUPFILE[3,7]);",MODICON_COMMS rung 63
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[107],409207,,"XIO(ST108_New_CLX_Level_Input_Enable)MOV(MNET.DATA.ReadData[107],SUPPLYTKSETUPFILE[3,8]);",MODICON_COMMS rung 64
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[108],409208,,"CPT(SUPPLYTKSETUPFILE[3,9],MNET.DATA.ReadData[108]/10);",MODICON_COMMS rung 65
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[109],409209,,"CPT(SUPPLYTKSETUPFILE[3,10],MNET.DATA.ReadData[109]/10);",MODICON_COMMS rung 66
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[130],409230,,"XIO(ST101_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[130],ST101.Tank_Temperature);",MODICON_COMMS rung 67
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[131],409231,,"AFI()MOV(MNET.DATA.ReadData[131],ST102.Tank_Temperature);",MODICON_COMMS rung 68
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[132],409232,,"XIO(ST103_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[132],ST103.Tank_Temperature);",MODICON_COMMS rung 69
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[133],409233,,"XIO(ST104_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[133],ST104.Tank_Temperature);",MODICON_COMMS rung 70
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[134],409234,,"XIO(ST105_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[134],ST105.Tank_Temperature);",MODICON_COMMS rung 71
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[135],409235,,"XIO(ST106_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[135],ST106.Tank_Temperature);",MODICON_COMMS rung 72
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[136],409236,,"XIO(ST107_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[136],ST107.Tank_Temperature);",MODICON_COMMS rung 73
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[137],409237,,"XIO(ST108_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[137],ST108.Tank_Temperature);",MODICON_COMMS rung 74
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[138],409238,,"XIO(ST109_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[138],ST109.Tank_Temperature);",MODICON_COMMS rung 75
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[139],409239,,"XIO(ST110_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[139],ST110.Tank_Temperature);",MODICON_COMMS rung 76
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[150],409250,,"MOV(MNET.DATA.ReadData[150],DISGTANKSETUPFILE[4,1]);",MODICON_COMMS rung 77
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[151],409251,,"MOV(MNET.DATA.ReadData[151],DISGTANKSETUPFILE[4,2]);",MODICON_COMMS rung 78
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[152],409252,,"MOV(MNET.DATA.ReadData[152],DISGTANKSETUPFILE[4,3]);",MODICON_COMMS rung 79
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[153],409253,,"MOV(MNET.DATA.ReadData[153],DISGTANKSETUPFILE[4,4]);",MODICON_COMMS rung 80
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[154],409254,,"XIO(ST205_New_CLX_Level_Input_Enable)MOV(MNET.DATA.ReadData[154],DISGTANKSETUPFILE[4,5]);",MODICON_COMMS rung 81
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[155],409255,,"MOV(MNET.DATA.ReadData[155],DISGTANKSETUPFILE[4,6]);",MODICON_COMMS rung 82
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[156],409256,,"MOV(MNET.DATA.ReadData[156],DISGTANKSETUPFILE[4,7]);",MODICON_COMMS rung 83
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[157],409257,,"MOV(MNET.DATA.ReadData[157],DISGTANKSETUPFILE[4,8]);",MODICON_COMMS rung 84
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[158],409258,,"MOV(MNET.DATA.ReadData[158],DISGTANKSETUPFILE[4,9]);",MODICON_COMMS rung 85
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[159],409259,,"MOV(MNET.DATA.ReadData[159],DISGTANKSETUPFILE[4,10]);",MODICON_COMMS rung 86
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[160],409260,,"MOV(MNET.DATA.ReadData[160],Culture_Tk_Modicon_Values[0]);",MODICON_COMMS rung 142
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[161],409261,,"MOV(MNET.DATA.ReadData[161],Culture_Tk_Modicon_Values[1]);",MODICON_COMMS rung 144
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[162],409262,,"MOV(MNET.DATA.ReadData[162],Culture_Tk_Modicon_Values[2]);",MODICON_COMMS rung 146
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[163],409263,,"MOV(MNET.DATA.ReadData[163],Culture_Tk_Modicon_Values[3]);",MODICON_COMMS rung 148
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[164],409264,,"MOV(MNET.DATA.ReadData[164],Culture_Tk_Modicon_Values[4]);",MODICON_COMMS rung 150
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[165],409265,,"MOV(MNET.DATA.ReadData[165],Culture_Tk_Modicon_Values[5]);",MODICON_COMMS rung 152
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[166],409266,,"MOV(MNET.DATA.ReadData[166],Culture_Tk_Modicon_Values[6]);",MODICON_COMMS rung 187
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[180],409280,,"XIO(ST201_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[180],ST201.Tank_Temperature);",MODICON_COMMS rung 87
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[181],409281,,"XIO(ST202_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[181],ST202.Tank_Temperature);",MODICON_COMMS rung 88
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[182],409282,,"XIO(ST203_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[182],ST203.Tank_Temperature);",MODICON_COMMS rung 89
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[183],409283,,"XIO(ST204_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[183],ST204.Tank_Temperature);",MODICON_COMMS rung 90
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[184],409284,,"XIO(ST205_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[184],ST205.Tank_Temperature);",MODICON_COMMS rung 91
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[185],409285,,"XIO(ST206_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[185],ST206.Tank_Temperature);",MODICON_COMMS rung 92
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[186],409286,,"XIO(ST207_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[186],ST207.Tank_Temperature);",MODICON_COMMS rung 93
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[187],409287,,"XIO(ST208_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[187],ST208.Tank_Temperature);",MODICON_COMMS rung 94
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[188],409288,,"XIO(ST209_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[188],ST209.Tank_Temperature);",MODICON_COMMS rung 95
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[189],409289,,"XIO(ST210_New_CLX_Temp_Input_Enable)MOV(MNET.DATA.ReadData[189],ST210.Tank_Temperature);",MODICON_COMMS rung 96
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[191],409291,,"CPT(HTST2_In.OJ_WATER_ADDITION_FLOW_RATE,MNET.DATA.ReadData[191]/546);",MODICON_COMMS rung 97
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[192],409292,,"CPT(HTST2_In.OJ_CONCENTRATE_FLOW_RATE,MNET.DATA.ReadData[192]/1425);",MODICON_COMMS rung 98
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[193],409293,,"MOV(MNET.DATA.ReadData[193],HTST2_VG2_OPTICAL);",MODICON_COMMS rung 101
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[194],409294,,"AFI()MOV(MNET.DATA.ReadData[194],htst2_oj_water_count);",MODICON_COMMS rung 99
+"Modicon -> CLX (cmd 2, FC3 read 409200-409299)",MNET.DATA.ReadData[195],409295,,"AFI()MOV(MNET.DATA.ReadData[195],htst2_oj_concentrate_count);",MODICON_COMMS rung 100
