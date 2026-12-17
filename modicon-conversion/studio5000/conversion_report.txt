@@ -28,6 +28,7 @@ block UCTR: 255
 block XOR: 65
 coils: 2757
 contacts (incl. internal): 25300
+descriptions shortened to 120 characters: 3
 intermediate power bits: 7
 networks: 1619
 rungs: 13060

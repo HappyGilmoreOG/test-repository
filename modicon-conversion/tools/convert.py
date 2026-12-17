@@ -328,22 +328,20 @@ w('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
 w('<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="%d.00" TargetName="%s" TargetType="Controller" '
   'ContainsContext="false" ExportDate="%s" ExportOptions="NoRawData L5KData DecoratedData ForceProtectedEncoding AllProjDocTrans">'
   % (REV, NAME, now.strftime('%a %b %d %H:%M:%S %Y')))
-w('<Controller Use="Target" Name="%s" ProcessorType="%s" MajorRev="%d" MinorRev="11" TimeSlice="20" ShareUnusedTimeSlice="1" '
+w('<Controller Use="Target" Name="%s" ProcessorType="%s" MajorRev="%d" MinorRev="11" '
   'ProjectCreationDate="%s" LastModifiedDate="%s" SFCExecutionControl="CurrentActive" SFCRestartPosition="MostRecent" '
   'SFCLastScan="DontScan" ProjectSN="16#0000_0000" MatchProjectToController="false" CanUseRPIFromProducer="false" '
   'InhibitAutomaticFirmwareUpdate="0" PassThroughConfiguration="EnabledWithAppend" '
   'DownloadProjectDocumentationAndExtendedProperties="true" DownloadProjectCustomProperties="true" ReportMinorOverflow="false">'
   % (NAME, CPU, REV, now.strftime('%a %b %d %H:%M:%S %Y'), now.strftime('%a %b %d %H:%M:%S %Y')))
-w('<Description>%s</Description>' % cdata('Converted from Modicon 984 program %s (ProWORX printout). '
-                                           'Placeholder controller type - change it under Controller Properties.' % NAME))
+w('<Description>%s</Description>' % cdata('Converted from Modicon 984 program %s (ProWORX printout)' % NAME))
 w('<RedundancyInfo Enabled="false" KeepTestEditsOnSwitchOver="false" IOMemoryPadPercentage="90" DataTablePadPercentage="50"/>')
 w('<Security Code="0" ChangesToDetect="16#ffff_ffff_ffff_ffff"/>')
 w('<SafetyInfo/>')
 # data type
 w('<DataTypes>')
 w('<DataType Name="Modicon_Memory" Family="NoFamily" Class="User">')
-w('<Description>%s</Description>' % cdata('Modicon 984 data memory. Index = Modicon address number: '
-                                           'Coil[n] = 0n (0x), DI[n] = 1n (1x), IR[n] = 3n (3x), HR[n] = 4n (4x). Index 0 unused.'))
+w('<Description>%s</Description>' % cdata('984 memory by address number: Coil=0x DI=1x IR=3x HR=4x'))
 w('<Members>')
 for k, dt in ((1, 'BOOL'), (2, 'BOOL'), (3, 'DINT'), (4, 'DINT')):
     w('<Member Name="%s" DataType="%s" Dimension="%d" Radix="%s" Hidden="false" ExternalAccess="Read/Write"/>'
@@ -369,8 +367,9 @@ for a in used_aoi:
     w('<AddOnInstructionDefinition Name="%s" Revision="1.0" ExecutePrescan="false" ExecutePostscan="false" '
       'ExecuteEnableInFalse="false" CreatedDate="2026-12-16T12:00:00.000Z" CreatedBy="Modicon conversion" '
       'EditedDate="2026-12-16T12:00:00.000Z" EditedBy="Modicon conversion" SoftwareRevision="v%d.00">' % (a, REV))
-    w('<Description>%s</Description>' % cdata(d))
+    w('<Description>%s</Description>' % cdata(d.split(':')[0][:100]))
     w('<Parameters>')
+    code = ''.join('// %s\n' % d[k:k + 100] for k in range(0, len(d), 100)) + code
     for nm, dt, use, req, vis, ds in STD:
         w('<Parameter Name="%s" TagType="Base" DataType="%s" Usage="%s" Radix="Decimal" Required="%s" Visible="%s" '
           'ExternalAccess="Read Only"><Description>%s</Description></Parameter>' % (nm, dt, use, req, vis, cdata(ds)))
@@ -487,6 +486,20 @@ w('</Task>')
 w('</Tasks>')
 w('</Controller>')
 w('</RSLogix5000Content>')
+LIMIT = 120
+truncated = [0]
+
+
+def clip(m):
+    t = m.group(2)
+    if len(t) > LIMIT:
+        truncated[0] += 1
+        t = t[:LIMIT - 3].rstrip() + '...'
+    return m.group(1) + t + m.group(3)
+
+
+X = [re.sub(r'(<(?:Description|Comment Operand="[^"]*")><!\[CDATA\[)(.*?)(\]\]></(?:Description|Comment)>)', clip, x) for x in X]
+stats['descriptions shortened to %d characters' % LIMIT] = truncated[0]
 open(os.path.join(out_dir, NAME + '.L5X'), 'w', encoding='utf-8').write('\n'.join(X) + '\n')
 
 with open(os.path.join(out_dir, NAME + '_Review_List.csv'), 'w', newline='') as f:
