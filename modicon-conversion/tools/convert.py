@@ -17,6 +17,9 @@ import aoi as AOI
 
 NAME = 'PET11210'
 ocr_dir, out_dir = sys.argv[1], sys.argv[2]
+# optional: controller catalog number and firmware major revision, e.g. 1756-L84E 33
+CPU = sys.argv[3] if len(sys.argv) > 3 else '1756-L83E'
+REV = int(sys.argv[4]) if len(sys.argv) > 4 else 32
 os.makedirs(out_dir, exist_ok=True)
 
 # ---------------------------------------------------------------- load networks
@@ -322,15 +325,15 @@ def best_desc(addr):
 
 
 w('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
-w('<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="32.00" TargetName="%s" TargetType="Controller" '
+w('<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="%d.00" TargetName="%s" TargetType="Controller" '
   'ContainsContext="false" ExportDate="%s" ExportOptions="NoRawData L5KData DecoratedData ForceProtectedEncoding AllProjDocTrans">'
-  % (NAME, now.strftime('%a %b %d %H:%M:%S %Y')))
-w('<Controller Use="Target" Name="%s" ProcessorType="1756-L83E" MajorRev="32" MinorRev="11" TimeSlice="20" ShareUnusedTimeSlice="1" '
+  % (REV, NAME, now.strftime('%a %b %d %H:%M:%S %Y')))
+w('<Controller Use="Target" Name="%s" ProcessorType="%s" MajorRev="%d" MinorRev="11" TimeSlice="20" ShareUnusedTimeSlice="1" '
   'ProjectCreationDate="%s" LastModifiedDate="%s" SFCExecutionControl="CurrentActive" SFCRestartPosition="MostRecent" '
   'SFCLastScan="DontScan" ProjectSN="16#0000_0000" MatchProjectToController="false" CanUseRPIFromProducer="false" '
   'InhibitAutomaticFirmwareUpdate="0" PassThroughConfiguration="EnabledWithAppend" '
   'DownloadProjectDocumentationAndExtendedProperties="true" DownloadProjectCustomProperties="true" ReportMinorOverflow="false">'
-  % (NAME, now.strftime('%a %b %d %H:%M:%S %Y'), now.strftime('%a %b %d %H:%M:%S %Y')))
+  % (NAME, CPU, REV, now.strftime('%a %b %d %H:%M:%S %Y'), now.strftime('%a %b %d %H:%M:%S %Y')))
 w('<Description>%s</Description>' % cdata('Converted from Modicon 984 program %s (ProWORX printout). '
                                            'Placeholder controller type - change it under Controller Properties.' % NAME))
 w('<RedundancyInfo Enabled="false" KeepTestEditsOnSwitchOver="false" IOMemoryPadPercentage="90" DataTablePadPercentage="50"/>')
@@ -349,8 +352,8 @@ w('</Members>')
 w('</DataType>')
 w('</DataTypes>')
 w('<Modules>')
-w('<Module Name="Local" CatalogNumber="1756-L83E" Vendor="1" ProductType="14" ProductCode="166" Major="32" Minor="11" '
-  'ParentModule="Local" ParentModPortId="1" Inhibited="false" MajorFault="true">')
+w('<Module Name="Local" CatalogNumber="%s" Vendor="1" ProductType="14" ProductCode="166" Major="%d" Minor="11" '
+  'ParentModule="Local" ParentModPortId="1" Inhibited="false" MajorFault="true">' % (CPU, REV))
 w('<EKey State="ExactMatch"/>')
 w('<Ports><Port Id="1" Address="0" Type="ICP" Upstream="false"><Bus Size="10"/></Port>'
   '<Port Id="2" Type="Ethernet" Upstream="false"><Bus/></Port></Ports>')
@@ -365,7 +368,7 @@ for a in used_aoi:
     d, code, extra, flag = AOIS[a]
     w('<AddOnInstructionDefinition Name="%s" Revision="1.0" ExecutePrescan="false" ExecutePostscan="false" '
       'ExecuteEnableInFalse="false" CreatedDate="2026-12-16T12:00:00.000Z" CreatedBy="Modicon conversion" '
-      'EditedDate="2026-12-16T12:00:00.000Z" EditedBy="Modicon conversion" SoftwareRevision="v32.00">' % a)
+      'EditedDate="2026-12-16T12:00:00.000Z" EditedBy="Modicon conversion" SoftwareRevision="v%d.00">' % (a, REV))
     w('<Description>%s</Description>' % cdata(d))
     w('<Parameters>')
     for nm, dt, use, req, vis, ds in STD:

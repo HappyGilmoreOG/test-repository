@@ -28,7 +28,7 @@ v32 schema, but the first import may raise errors that need a small fix to the g
 | `printout_text/page_NNNN.txt` | The OCR text of every printout page. Search it to trace any rung back to the original. |
 | `tools/` | OCR (`gridocr.py`, `run_ocr.py`, `glyphs.pkl`), network parser (`ladder.py`), block emulation (`aoi.py`), generator (`convert.py`), and the old documentation-file decoder (`proworx_docs.py`). |
 
-Re-generate: `python3 tools/convert.py printout_text studio5000`
+Re-generate: `python3 tools/convert.py printout_text studio5000 [controller] [firmware major]`, e.g. `... studio5000 1756-L84E 33`
 
 ## How the project is laid out
 
