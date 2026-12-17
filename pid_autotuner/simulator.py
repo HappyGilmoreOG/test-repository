@@ -1,0 +1,261 @@
+"""A simulated Logix controller with a few PID loops.
+
+Implements the same ``TagIO`` interface as :class:`LogixConnection` so the
+whole application can be exercised without hardware. Each loop is an FOPDT
+process controlled by an emulation of the PIDE or ladder PID instruction
+(mode handling, gain forms, output limits). Simulated time can run faster than
+real time (``speed``) for quick demos and tests.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+import threading
+import time
+from collections import deque
+from dataclasses import dataclass, field
+from typing import Any
+
+from .tuning import INSTR_PID, INSTR_PIDE, from_logix
+
+CONTROL_DT = 0.1  # simulated controller task period, s
+
+
+@dataclass
+class SimProcess:
+    K: float  # %PV / %CV
+    tau: float
+    theta: float
+    noise: float = 0.05  # % of span, std dev
+    x: float = 0.0  # deviation state, %
+    pv_bias: float = 50.0  # % PV at u_bias
+    u_bias: float = 50.0
+    disturbance: float = 0.0  # % added to process input
+    history: deque = field(default_factory=deque)
+
+    def __post_init__(self):
+        n = max(int(round(self.theta / CONTROL_DT)), 0)
+        self.history = deque([self.u_bias] * (n + 1), maxlen=n + 1)
+
+    def step(self, u: float, dt: float) -> float:
+        self.history.append(u + self.disturbance)
+        ud = self.history[0]
+        a = math.exp(-dt / self.tau)
+        self.x = a * self.x + (1 - a) * self.K * (ud - self.u_bias)
+        return self.pv_bias + self.x
+
+    def pv(self) -> float:
+        return self.pv_bias + self.x + random.gauss(0.0, self.noise)
+
+
+class _SimLoop:
+    def __init__(self, name: str, instruction: str, proc: SimProcess, members: dict[str, Any]):
+        self.name = name
+        self.instruction = instruction
+        self.proc = proc
+        self.m = members
+        self.e1 = 0.0
+        self.pv1 = None
+        self.pv2 = None
+
+
+class SimulatedController:
+    def __init__(self, speed: float = 1.0, seed: int | None = None):
+        if seed is not None:
+            random.seed(seed)
+        self.speed = speed
+        self._lock = threading.RLock()
+        self._t = 0.0
+        self.loops: dict[str, _SimLoop] = {}
+        self._build()
+        # settle the loops before anyone looks at them
+        for _ in range(int(60 / CONTROL_DT)):
+            self._tick()
+        self._t = 0.0
+        self._stop = threading.Event()
+        self._last_wall = time.monotonic()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    # ------------------------------------------------------------------ setup
+    def _build(self):
+        self._add_pide(
+            "TIC_101_Reactor_Temp",
+            SimProcess(K=0.8, tau=40.0, theta=8.0, pv_bias=60.0, u_bias=45.0),
+            pv_range=(0.0, 200.0),
+            gains={"PGain": 5.5, "IGain": 13.2, "DGain": 0.0},  # too aggressive -> rings
+            dependent=False,
+        )
+        self._add_pide(
+            "FIC_205_Feed_Flow",
+            SimProcess(K=1.2, tau=3.0, theta=1.0, noise=0.3, pv_bias=40.0, u_bias=35.0),
+            pv_range=(0.0, 500.0),
+            gains={"PGain": 0.15, "IGain": 1.0, "DGain": 0.0},  # sluggish
+            dependent=False,
+        )
+        self._add_pid(
+            "PIC_300_Header_Press",
+            SimProcess(K=-0.6, tau=15.0, theta=3.0, pv_bias=55.0, u_bias=50.0),
+            pv_range=(0.0, 150.0),
+            gains={"KP": 0.8, "KI": 2.0, "KD": 0.0},  # dependent: KI = Ti in min
+            dependent=True,
+            direct=True,
+        )
+
+    def _add_pide(self, name, proc, pv_range, gains, dependent):
+        lo, hi = pv_range
+        sp = lo + proc.pv_bias / 100 * (hi - lo)
+        m = {
+            "PV": sp, "SP": sp, "CV": proc.u_bias, "CVProg": proc.u_bias, "CVOper": proc.u_bias,
+            "PVEUMax": hi, "PVEUMin": lo, "CVHLimit": 100.0, "CVLLimit": 0.0,
+            "DependIndepend": int(dependent), "ControlAction": 0,
+            "Manual": 0, "Auto": 1, "Cascade": 0, "Override": 0, "Hand": 0, "ProgOper": 0,
+            "ProgValueReset": 0, "ProgProgReq": 0, "ProgOperReq": 0, "ProgAutoReq": 0,
+            "ProgManualReq": 0, "ProgCasRatReq": 0,
+            **gains,
+        }
+        self.loops[name] = _SimLoop(name, INSTR_PIDE, proc, m)
+
+    def _add_pid(self, name, proc, pv_range, gains, dependent, direct=False):
+        lo, hi = pv_range
+        sp = lo + proc.pv_bias / 100 * (hi - lo)
+        m = {
+            "PV": sp, "SP": sp, "OUT": proc.u_bias, "SO": proc.u_bias, "SWM": 0, "MO": 0,
+            "PE": int(not dependent), "CA": int(direct),
+            "MAXS": hi, "MINS": lo, "MAXO": 100.0, "MINO": 0.0,
+            **gains,
+        }
+        self.loops[name] = _SimLoop(name, INSTR_PID, proc, m)
+
+    # -------------------------------------------------------------- execution
+    def _run(self):
+        while not self._stop.is_set():
+            time.sleep(0.005)
+            now = time.monotonic()
+            sim_dt = (now - self._last_wall) * self.speed
+            self._last_wall = now
+            with self._lock:
+                target = self._t + sim_dt
+                while self._t + CONTROL_DT <= target + 1e-9:
+                    self._tick()
+                    self._t += CONTROL_DT
+
+    def _tick(self):
+        for lp in self.loops.values():
+            if lp.instruction == INSTR_PIDE:
+                self._exec_pide(lp)
+            else:
+                self._exec_pid(lp)
+
+    @staticmethod
+    def _pid_increment(lp: _SimLoop, gains, pv_pct, sp_pct, reverse: bool) -> float:
+        s = 1.0 if reverse else -1.0
+        e = s * (sp_pct - pv_pct)
+        pv1 = lp.pv1 if lp.pv1 is not None else pv_pct
+        pv2 = lp.pv2 if lp.pv2 is not None else pv1
+        i = 0.0 if math.isinf(gains.Ti) else CONTROL_DT / gains.Ti * e
+        d = -s * gains.Td / CONTROL_DT * (pv_pct - 2 * pv1 + pv2)
+        inc = gains.Kc * ((e - lp.e1) + i + d)
+        lp.e1 = e
+        return inc
+
+    def _exec_pide(self, lp: _SimLoop):
+        m = lp.m
+        if m["ProgValueReset"]:
+            for k in ("ProgProgReq", "ProgOperReq", "ProgAutoReq", "ProgManualReq", "ProgCasRatReq"):
+                m[k] = 0
+        # control (program/operator) transitions
+        if m["ProgOperReq"]:
+            m["ProgOper"] = 0
+        elif m["ProgProgReq"]:
+            m["ProgOper"] = 1
+        # mode transitions (program requests only honoured in program control)
+        if m["ProgOper"]:
+            if m["ProgManualReq"]:
+                m["Manual"], m["Auto"], m["Cascade"] = 1, 0, 0
+            elif m["ProgAutoReq"]:
+                m["Manual"], m["Auto"], m["Cascade"] = 0, 1, 0
+            elif m["ProgCasRatReq"]:
+                m["Manual"], m["Auto"], m["Cascade"] = 0, 0, 1
+
+        span = (m["PVEUMax"] - m["PVEUMin"]) or 100.0
+        pv_pct = lp.proc.pv()
+        m["PV"] = m["PVEUMin"] + pv_pct / 100 * span
+        sp_pct = (m["SP"] - m["PVEUMin"]) / span * 100
+
+        if m["Manual"]:
+            cv = m["CVProg"] if m["ProgOper"] else m["CVOper"]
+            lp.e1 = (1 if not m["ControlAction"] else -1) * (sp_pct - pv_pct)
+        else:
+            gains = from_logix(
+                {k: m[k] for k in ("PGain", "IGain", "DGain")}, INSTR_PIDE, bool(m["DependIndepend"])
+            )
+            cv = m["CV"] + self._pid_increment(lp, gains, pv_pct, sp_pct, not m["ControlAction"])
+            m["CVProg"] = m["CVOper"] = cv
+        cv = min(max(cv, m["CVLLimit"]), m["CVHLimit"])
+        m["CV"] = cv
+        lp.pv2, lp.pv1 = lp.pv1, pv_pct
+        lp.proc.step(cv, CONTROL_DT)
+
+    def _exec_pid(self, lp: _SimLoop):
+        m = lp.m
+        span = (m["MAXS"] - m["MINS"]) or 100.0
+        pv_pct = lp.proc.pv()
+        m["PV"] = m["MINS"] + pv_pct / 100 * span
+        sp_pct = (m["SP"] - m["MINS"]) / span * 100
+        if m["SWM"] or m["MO"]:
+            out = m["SO"]
+            lp.e1 = (1 if not m["CA"] else -1) * (sp_pct - pv_pct)
+        else:
+            gains = from_logix({k: m[k] for k in ("KP", "KI", "KD")}, INSTR_PID, not m["PE"])
+            out = m["OUT"] + self._pid_increment(lp, gains, pv_pct, sp_pct, not m["CA"])
+        out = min(max(out, m["MINO"]), m["MAXO"])
+        m["OUT"] = out
+        lp.pv2, lp.pv1 = lp.pv1, pv_pct
+        lp.proc.step(out, CONTROL_DT)
+
+    # --------------------------------------------------------------- TagIO API
+    @property
+    def description(self) -> str:
+        return f"Simulated controller ({self.speed:g}× speed)"
+
+    def _split(self, tag: str) -> tuple[_SimLoop, str]:
+        base, _, member = tag.partition(".")
+        if base not in self.loops:
+            raise KeyError(f"Unknown tag {base}")
+        lp = self.loops[base]
+        if member not in lp.m:
+            raise KeyError(f"Unknown member {tag}")
+        return lp, member
+
+    def read(self, tags: list[str]) -> dict[str, Any]:
+        with self._lock:
+            out = {}
+            for tag in tags:
+                lp, member = self._split(tag)
+                out[tag] = lp.m[member]
+            return out
+
+    def write(self, values: dict[str, Any]) -> None:
+        with self._lock:
+            for tag, v in values.items():
+                lp, member = self._split(tag)
+                lp.m[member] = v
+
+    def list_loops(self) -> list[tuple[str, str]]:
+        return sorted((n, lp.instruction) for n, lp in self.loops.items())
+
+    def tag_type(self, tag: str) -> str | None:
+        lp = self.loops.get(tag)
+        return lp.instruction if lp else None
+
+    def now(self) -> float:
+        with self._lock:
+            return self._t
+
+    def sleep(self, seconds: float) -> None:
+        time.sleep(max(seconds, 0.0) / self.speed)
+
+    def close(self) -> None:
+        self._stop.set()
