@@ -110,6 +110,7 @@ def analyze_relay(
     hysteresis: float,
     skip_cycles: int = 1,
     baseline: tuple[float, float] | None = None,
+    cycle_start: float | None = None,
 ) -> RelayResult:
     """Analyse a relay-feedback experiment.
 
@@ -118,6 +119,9 @@ def analyze_relay(
     ``baseline`` = (pv0, cv0), the steady state before the test. When given,
     the FOPDT model is refined with an output-error fit of the whole record,
     which (with an asymmetric relay) identifies gain and lag independently.
+    ``cycle_start``: only relay switches after this time are used for the
+    oscillation analysis (e.g. after the relay levels were changed); the model
+    fit always uses the whole record.
     Returns ultimate gain/period and, when possible, an FOPDT estimate.
     """
     t = np.asarray(t, float)
@@ -128,6 +132,8 @@ def analyze_relay(
     # Relay switching instants (both directions)
     dcv = np.diff(cv)
     switch_idx = np.nonzero(np.abs(dcv) > relay_amplitude * 0.5)[0] + 1
+    if cycle_start is not None:
+        switch_idx = switch_idx[t[switch_idx] > cycle_start + 1e-9]
     if len(switch_idx) < 4:
         raise ValueError("Not enough relay switches recorded to analyse the test.")
     switch_t = t[switch_idx]
@@ -194,9 +200,23 @@ def analyze_relay(
             refined = fit_fopdt_output_error(
                 t, pv, cv, baseline[0], baseline[1], model, theta, fit_bias=True
             )
-            if refined is not None and (refined.fit_quality or 0) > 0.8:
+            q = refined.fit_quality if refined is not None else None
+            plausible = (
+                refined is not None
+                and q is not None
+                and refined.K > 0  # PV mirrored for direct-acting loops, so K must be > 0
+                and refined.tau < 20 * Pu
+                and refined.theta < Pu
+            )
+            if plausible and q > 0.5:
                 refined.source = "relay test"
                 model = refined
+                if q < 0.85:
+                    warnings.append(
+                        f"The model only fits the test data moderately (R² = {q:.2f}), so "
+                        "treat the proposed gains as a starting point. Repeat the test with "
+                        "the loop steady for a better result."
+                    )
         if model is None:
             warnings.append(
                 "Process does not look first-order-plus-dead-time; only ultimate "
@@ -224,7 +244,9 @@ def simulate_fopdt(
     from scipy.signal import lfilter
 
     t = np.asarray(t, float)
-    dt = float(np.median(np.diff(t))) if len(t) > 1 else 1.0
+    steps = np.diff(t)
+    steps = steps[steps > 0]
+    dt = float(np.median(steps)) if len(steps) else 1.0
     grid = np.arange(t[0], t[-1] + dt / 2, dt)
     # input on the uniform grid (zero-order hold), then a fractional delay of
     # theta so the fit is smooth in theta
@@ -275,29 +297,49 @@ def fit_fopdt_output_error(
     if guess is not None:
         taus = np.append(taus, guess.tau)
         thetas = np.append(thetas, guess.theta)
+    excursion = max(float(np.max(np.abs(cv - cv0))), 1e-6)
+    yr = max(float(np.ptp(y)), 1e-6)
+    ones = np.full_like(cv, cv0 + 1.0)
     grid = []
     for th in thetas:
         for ta in taus:
             g = simulate_fopdt(t, cv, 1.0, ta, th, cv0)
-            gg = float(g @ g)
-            if gg < 1e-12:
+            if float(g @ g) < 1e-12:
                 continue
-            K = float(g @ y) / gg
-            err = float(np.sum((K * g - y) ** 2))
-            grid.append((err, K, ta, th))
+            if fit_bias:
+                # y = K*g - (K*b)*s + x0*e is linear in (K, K*b, x0): solve exactly
+                s_ = simulate_fopdt(t, ones, 1.0, ta, th, cv0)
+                e_ = np.exp(-(t - t[0]) / ta)
+                A = np.column_stack([g, s_, e_])
+                c, *_ = np.linalg.lstsq(A, y, rcond=None)
+                K = float(c[0])
+                b = float(-c[1] / K) if abs(K) > 1e-9 else 0.0
+                b = min(max(b, -0.25 * excursion), 0.25 * excursion)
+                x0 = min(max(float(c[2]), -yr), yr)
+                err = float(np.sum((A @ c - y) ** 2))
+                grid.append((err, [K, ta, th, b, x0]))
+            else:
+                K = float(g @ y) / float(g @ g)
+                err = float(np.sum((K * g - y) ** 2))
+                grid.append((err, [K, ta, th]))
     grid.sort(key=lambda r: r[0])
-    starts = [[K, ta, th] for _, K, ta, th in grid[:4]]
+    starts = [x for _, x in grid[:4]]
     lo = [-np.inf, 1e-3, 0.0]
     hi = [np.inf, 20 * span, span / 2]
     if fit_bias:
-        excursion = max(float(np.max(np.abs(cv - cv0))), 1e-6)
-        starts = [x + [0.0] for x in starts]
-        lo.append(-0.25 * excursion)
-        hi.append(0.25 * excursion)
+        # extra parameters: steady-state output offset, and an initial PV
+        # deviation that decays with the process lag (loop not fully settled)
+        lo += [-0.25 * excursion, -yr]
+        hi += [0.25 * excursion, yr]
+        # keep start points strictly inside the bounds
+        starts = [x[:3] + [min(max(x[3], lo[3] * 0.999), hi[3] * 0.999),
+                           min(max(x[4], lo[4] * 0.999), hi[4] * 0.999)] for x in starts]
 
     def resid(p):
-        b = p[3] if fit_bias else 0.0
-        return simulate_fopdt(t, cv, p[0], p[1], p[2], cv0 + b) - y
+        if not fit_bias:
+            return simulate_fopdt(t, cv, p[0], p[1], p[2], cv0) - y
+        decay = p[4] * np.exp(-(t - t[0]) / max(p[1], 1e-9))
+        return simulate_fopdt(t, cv, p[0], p[1], p[2], cv0 + p[3]) + decay - y
 
     best = None
     for x0 in starts:

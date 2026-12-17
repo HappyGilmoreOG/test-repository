@@ -134,3 +134,13 @@ def test_lambda_is_non_oscillatory():
     lam = [p for p in all_rules(m, None) if p.method.startswith("Lambda")][0]
     sim = simulate_closed_loop(m, lam.gains)
     assert sim.overshoot_pct < 5
+
+
+def test_simulate_fopdt_tolerates_duplicate_timestamps():
+    from pid_autotuner.tuning import simulate_fopdt
+
+    t = np.repeat(np.arange(0, 50, 0.5), 2)  # every sample twice (coarse OS timer)
+    cv = np.where(t > 5, 55.0, 50.0)
+    y = simulate_fopdt(t, cv, 1.0, 10.0, 2.0, 50.0)
+    assert np.isfinite(y).all()
+    assert y[-1] == pytest.approx(5.0 * (1 - np.exp(-(49.5 - 7) / 10)), rel=0.05)

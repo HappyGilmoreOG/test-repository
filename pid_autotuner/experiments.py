@@ -52,6 +52,9 @@ class RelayParams:
     hysteresis_pct: float | None = None  # None = automatic from measured noise
     cycles: int = 4
     baseline_s: float = 10.0
+    # Extra time allowed for the loop to become steady before the test starts.
+    # None = 10 % of the maximum test duration.
+    settle_timeout_s: float | None = None
     poll_s: float = 0.1
 
 
@@ -142,9 +145,18 @@ class _Runner:
             )
         if require_manual and not st.in_manual:
             raise TestAborted(f"Loop was taken out of manual externally (mode: {st.mode}).")
-        self.data.add(t, st.pv_pct, st.sp_pct, st.cv_pct)
-        self.on_sample(t, st.pv_pct, st.sp_pct, st.cv_pct)
+        # Skip samples with no new timestamp (controller/clock not updated yet)
+        if not self.data.t or t > self.data.t[-1]:
+            self.data.add(t, st.pv_pct, st.sp_pct, st.cv_pct)
+            self.on_sample(t, st.pv_pct, st.sp_pct, st.cv_pct)
         return t, st
+
+    def next_tick(self, t_next: float, period: float) -> float:
+        """Wait for the next sampling instant. If we've fallen behind (slow
+        comms, coarse OS timer), resynchronise instead of bursting samples."""
+        t_next = max(t_next + period, self.io.now())
+        self.wait_until(t_next)
+        return t_next
 
     def wait_until(self, t_next: float):
         dt = t_next - self.io.now()
@@ -177,18 +189,33 @@ def run_relay_test(
     io = loop.io
     sign = 1.0 if loop.config.reverse_acting else -1.0
 
-    # 1. Baseline in the current mode to measure noise and output bias
+    # 1. Baseline in the current mode: wait until the loop is steady, then
+    #    measure noise and the output bias over the last `baseline_s` seconds.
     r.on_status("Measuring baseline noise…")
     r.t0 = io.now()
-    pvs, cvs = [], []
+    settle_timeout = (
+        params.settle_timeout_s
+        if params.settle_timeout_s is not None
+        else 0.1 * limits.max_duration_s
+    )
     t_next = io.now()
-    while io.now() - r.t0 < params.baseline_s:
-        _, st = r.sample(require_manual=False)
-        pvs.append(st.pv_pct)
-        cvs.append(st.cv_pct)
-        t_next += params.poll_s
-        r.wait_until(t_next)
-    sp = float(np.median(r.data.sp))
+    steady = False
+    told = False
+    while True:
+        t, _ = r.sample(require_manual=False)
+        if t >= params.baseline_s:
+            steady = _is_steady(r.data, params.baseline_s, at_setpoint=True)
+            if steady or t >= params.baseline_s + settle_timeout:
+                break
+            if not told:
+                r.on_status("Waiting for the loop to settle before starting…")
+                told = True
+        t_next = r.next_tick(t_next, params.poll_s)
+    baseline_end = r.data.t[-1]
+    tt, pva, _, cva = r.data.arrays()
+    win = tt >= baseline_end - params.baseline_s
+    pvs, cvs = pva[win], cva[win]
+    sp = float(np.median(np.asarray(r.data.sp)[win]))
     bias = float(np.mean(cvs))
     noise = float(np.std(np.diff(pvs))) if len(pvs) > 2 else 0.0
     hyst = params.hysteresis_pct if params.hysteresis_pct is not None else max(3 * noise, 0.1)
@@ -199,11 +226,18 @@ def run_relay_test(
     if min(d_up, d_dn) < 0.5:
         raise TestAborted("Output is too close to its limits for a relay test.")
     pv_base = float(np.mean(pvs))
+    warnings: list[str] = []
+    if not steady:
+        warnings.append(
+            "The loop was still moving when the test started, so results are less "
+            "accurate. For best results, start the test with the loop steady at setpoint."
+        )
     r.on_status(f"Bias {bias:.1f} %, relay +{d_up:.1f}/−{d_dn:.1f} %, hysteresis {hyst:.2f} %PV")
 
     # 2. Relay experiment
     loop.take_manual(bias)
-    outcome = TestOutcome("relay", r.data, baseline_end=params.baseline_s)
+    outcome = TestOutcome("relay", r.data, baseline_end=baseline_end)
+    cycle_start = baseline_end  # switches before this are not used for Ku/Pu
     try:
         # Kick the relay immediately so it starts even if PV is inside the hysteresis band
         cv = bias + d_up if sign * (sp - r.data.pv[-1]) >= 0 else bias - d_dn
@@ -211,6 +245,12 @@ def run_relay_test(
         t_next = io.now()
         switches = 0
         needed = 2 * (params.cycles + 1)
+        last_switch_t = io.now() - r.t0
+        longest_half = 0.0
+        first_wait = max(60.0, 0.1 * limits.max_duration_s)
+        widenings = 0
+        bias_fixes = 0
+        cycle_t0 = None  # time of the last upward switch (start of a cycle)
         while switches < needed:
             t, st = r.sample()
             e = sign * (sp - st.pv_pct)
@@ -221,24 +261,84 @@ def run_relay_test(
                 new = bias - d_dn
             if new != cv:
                 switches += 1
+                longest_half = max(longest_half, t - last_switch_t) if switches > 1 else 0.0
+                last_switch_t = t
+                if new > cv:  # upward switch = end of one full cycle
+                    if cycle_t0 is not None and bias_fixes < 5:
+                        # The PV oscillates around SP, so the average output over a
+                        # full cycle estimates the true steady-state output. If the
+                        # bias was off (loop not steady at the start), re-centre.
+                        u_avg = _time_average(r.data, cycle_t0, t)
+                        if abs(u_avg - bias) > 0.25 * min(d_up, d_dn):
+                            bias_fixes += 1
+                            bias = u_avg
+                            d_up = r.clamp(bias + params.amplitude_pct) - bias
+                            d_dn = bias - r.clamp(bias - params.amplitude_pct * asym)
+                            if min(d_up, d_dn) < 0.5:
+                                raise TestAborted("Output is too close to its limits for a relay test.")
+                            new = bias + d_up
+                            switches = 1
+                            cycle_start = t
+                            longest_half = 0.0
+                            r.on_status(f"Re-centred relay on the measured steady output {bias:.1f} %")
+                            if not any("re-centred" in w for w in warnings):
+                                warnings.append(
+                                    "The relay was re-centred during the test because the loop "
+                                    "wasn't at steady state when it started. The test took "
+                                    "longer but the result is still valid."
+                                )
+                    cycle_t0 = t
                 cv = new
                 loop.set_cv(cv)
                 r.on_status(f"Relay switch {switches}/{needed} at t = {t:.1f} s")
-            t_next += params.poll_s
-            r.wait_until(t_next)
+            else:
+                # Stalled: the PV isn't crossing the setpoint, so the output on
+                # this side isn't enough to reverse it (bias was off). Widen it.
+                stall = 3 * longest_half if longest_half > 0 else first_wait
+                if t - last_switch_t > stall:
+                    widenings += 1
+                    if widenings > 4:
+                        raise TestAborted(
+                            "The PV stopped crossing the setpoint even after the output swing "
+                            "was widened. Check that the loop can reach its setpoint."
+                        )
+                    if cv > bias:
+                        d_up = r.clamp(bias + d_up * 1.5) - bias
+                        cv = bias + d_up
+                    else:
+                        d_dn = bias - r.clamp(bias - d_dn * 1.5)
+                        cv = bias - d_dn
+                    loop.set_cv(cv)
+                    switches = 0  # count full cycles at the new levels
+                    cycle_start = t
+                    cycle_t0 = None
+                    last_switch_t = t
+                    longest_half = 0.0
+                    r.on_status(
+                        f"PV not crossing setpoint – widening output swing to "
+                        f"+{d_up:.1f}/−{d_dn:.1f} % and continuing."
+                    )
+                    if not any("widened" in w for w in warnings):
+                        warnings.append(
+                            "The relay swing was widened during the test because the PV "
+                            "stopped crossing the setpoint (the loop probably wasn't at "
+                            "steady state)."
+                        )
+            t_next = r.next_tick(t_next, params.poll_s)
         loop.set_cv(bias)
     finally:
         r.restore()
 
     t, pv, _, cvarr = r.data.arrays()
-    mask = t >= params.baseline_s
+    mask = t >= baseline_end
     # Analysis assumes a positive process gain; mirror PV for direct-acting loops.
     outcome.relay = analyze_relay(
         t[mask], sign * pv[mask], cvarr[mask], sign * sp, (d_up + d_dn) / 2, hyst,
         baseline=(sign * pv_base, bias),
+        cycle_start=cycle_start,
     )
     outcome.model = outcome.relay.model
-    outcome.warnings = list(outcome.relay.warnings)
+    outcome.warnings = warnings + list(outcome.relay.warnings)
     if outcome.model is not None:
         outcome.model.K *= sign
         if outcome.model.controllability < 0.3:
@@ -274,8 +374,8 @@ def run_step_test(
         t_next = r.t0
         while io.now() - r.t0 < params.baseline_s:
             r.sample()
-            t_next += params.poll_s
-            r.wait_until(t_next)
+            t_next = r.next_tick(t_next, params.poll_s)
+        hold_steady = _is_steady(r.data, params.baseline_s, check_cv=False)
 
         loop.set_cv(cv1)
         t_next = io.now()
@@ -291,14 +391,18 @@ def run_step_test(
             if params.stop_when_settled and _settled(r.data, step_time):
                 r.on_status(f"PV settled after {elapsed:.0f} s.")
                 break
-            t_next += params.poll_s
-            r.wait_until(t_next)
+            t_next = r.next_tick(t_next, params.poll_s)
         loop.set_cv(cv0)
     finally:
         r.restore()
 
     t, pv, _, cv = r.data.arrays()
     outcome.model = analyze_step(t, pv, cv, step_time)
+    if not hold_steady:
+        outcome.warnings.append(
+            "The PV was still moving before the step, so the model may be off. Run the "
+            "test again with the process steady, or use a longer hold before the step."
+        )
     if outcome.model.fit_quality is not None and outcome.model.fit_quality < 0.9:
         outcome.warnings.append(
             f"Model fit is poor (R² = {outcome.model.fit_quality:.2f}). The process may be "
@@ -309,6 +413,52 @@ def run_step_test(
     if abs(outcome.model.K * (cv1 - cv0)) < 5 * noise:
         outcome.warnings.append("PV change was small compared to noise; use a bigger step.")
     return outcome
+
+
+def _is_steady(
+    data: TestData, window_s: float, check_cv: bool = True, at_setpoint: bool = False
+) -> bool:
+    """True if PV (and CV) show no significant drift over the last window.
+
+    Compares the means of the two halves of the window against the sample
+    noise, with small absolute floors (in % of span). With ``at_setpoint``
+    the PV must also be at the setpoint (a loop in auto that is still away
+    from SP is not steady, however flat it looks over a short window).
+    """
+    t = np.asarray(data.t)
+    if len(t) < 6 or t[-1] - t[0] < window_s * 0.9:
+        return False
+    win = t >= t[-1] - window_s
+    ok = True
+    if at_setpoint:
+        pv = np.asarray(data.pv)[win]
+        sp = np.asarray(data.sp)[win]
+        noise = float(np.std(np.diff(pv))) / math.sqrt(2)
+        ok &= abs(float(np.mean(pv - sp))) < max(3 * noise, 0.15)
+    checks = [(data.pv, 0.3)] + ([(data.cv, 0.5)] if check_cv else [])
+    for series, floor in checks:
+        w = np.asarray(series)[win]
+        if len(w) < 6:
+            return False
+        h = len(w) // 2
+        drift = abs(w[h:].mean() - w[:h].mean())
+        # sample-to-sample noise (std of differences / sqrt 2); unaffected by
+        # slow drift and free of filter edge effects
+        noise = float(np.std(np.diff(w))) / math.sqrt(2)
+        ok &= drift < max(3 * noise, floor)
+    return bool(ok)
+
+
+def _time_average(data: TestData, t0: float, t1: float) -> float:
+    """Time-weighted average CV over [t0, t1) (CV is piecewise constant)."""
+    t = np.asarray(data.t)
+    cv = np.asarray(data.cv)
+    m = (t >= t0) & (t < t1)
+    tt, cc = t[m], cv[m]
+    if len(tt) < 2:
+        return float(np.mean(cc)) if len(cc) else 0.0
+    dt = np.diff(np.append(tt, t1))
+    return float(np.sum(cc * dt) / np.sum(dt))
 
 
 def _settled(data: TestData, step_time: float) -> bool:

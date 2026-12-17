@@ -105,3 +105,40 @@ def test_write_gains(sim):
     native = loop.write_gains(PIDGains(Kc=1.5, Ti=30.0, Td=0.0))
     assert native == pytest.approx({"KP": 1.5, "KI": 0.5, "KD": 0.0})
     assert loop.config.gains.Ti == pytest.approx(30.0)
+
+
+def test_retest_right_after_writing_gains(sim):
+    """Second test started while the loop is still recovering from the first
+    test and a gain change (previously gave 'no process model' or hung)."""
+    from pid_autotuner.tuning import all_rules
+
+    loop = make_loop(sim, "PIC_300_Header_Press")
+    first = run_relay_test(loop, RelayParams(cycles=3), suggest_limits(loop, 30))
+    loop.write_gains(all_rules(first.model, None)[0].gains)
+    second = run_relay_test(loop, RelayParams(cycles=3), suggest_limits(loop, 30))
+    m = second.model
+    assert m is not None
+    assert m.K == pytest.approx(-0.6, rel=0.3)
+    assert m.tau == pytest.approx(15.0, rel=0.3)
+    assert m.theta == pytest.approx(3.0, abs=0.6)
+    assert loop.read_status().mode == "Auto"
+
+
+def test_is_steady_detects_drift_and_offset():
+    import numpy as np
+
+    from pid_autotuner.experiments import TestData, _is_steady
+
+    rng = np.random.default_rng(0)
+    t = np.arange(101) * 0.1
+
+    def data(pv, cv, sp=55.0):
+        d = TestData()
+        for ti, p, c in zip(t, pv, cv):
+            d.add(ti, p, sp, c)
+        return d
+
+    noise = rng.normal(0, 0.05, len(t))
+    assert _is_steady(data(55 + noise, 50 + rng.normal(0, 0.3, len(t))), 10, at_setpoint=True)
+    assert not _is_steady(data(55 + noise, 54 - 0.24 * t), 10)  # output ramping
+    assert not _is_steady(data(55.6 + noise, 50 + 0 * t), 10, at_setpoint=True)  # off setpoint

@@ -897,7 +897,14 @@ class MainWindow(QMainWindow):
         if rel:
             lines.append(f"<span style='color:#59636e'>Relay: Ku ≈ {rel.Ku:.3g}, "
                          f"oscillation period {rel.Pu:.3g} s, amplitude ±{rel.amplitude:.2g} %</span>")
-        self.model_label.setText("<br>".join(lines) or "No model could be identified.")
+        if m is None:
+            lines.insert(0,
+                "<b style='color:#9a6700'>No reliable process model could be fitted to this "
+                "test.</b> The ultimate-gain rules below still work, but there is no "
+                "response preview.<br>Usually this means the loop wasn't steady at setpoint "
+                "when the test started, or the PV is noisy compared with the swing. Let the "
+                "loop settle and test again, increase the output swing, or try a step test.")
+        self.model_label.setText("<br>".join(lines))
         warns = list(dict.fromkeys(self.outcome.warnings))
         self.warn_label.setVisible(bool(warns))
         self.warn_label.setText("⚠  " + "\n⚠  ".join(warns))
@@ -1008,7 +1015,9 @@ class MainWindow(QMainWindow):
         self.preview_plot.reset()
         m = self.model
         if m is None:
-            self.metrics_label.setText("No process model – preview unavailable.")
+            self.metrics_label.setText(
+                "No process model, so the response can't be predicted. See the note on the "
+                "left for what to try.")
             return
         st = getattr(self, "_last_status", None)
         cv0 = st.cv_pct if st else 50.0
