@@ -100,6 +100,10 @@ def rule(p):
     arr, w, b = m.group(1), int(m.group(2)), m.group(3)
     word = b is None
     clx = p['PXRF logic or tag']
+    if len(set(re.findall(r'MNET\.DATA\.\w+\[\d+\](?:\.\d+)?', clx))) > 1:     # several points in one rung: use this leg
+        leg = re.search(r'((?:XI[CO]\([^()]*\)\s*)+)(?:OTE|OTL)\(%s\)' % re.escape(el), clx)
+        mv = re.search(r'([^\[,]*?MOV\(\w[^,()]*,%s\))' % re.escape(el), clx)
+        clx = leg.group(0) if leg else mv.group(0) if mv else clx
     alias = re.match(r'alias tag (\S+)', clx)
     names = [alias.group(1)] if alias else [o for o in OPER.findall(clx) if not o.startswith('MNET') and
                                              o not in ('XIC', 'XIO', 'OTE', 'MOV', 'CPT', 'COP', 'AFI')]
@@ -157,7 +161,18 @@ def rule(p):
         else:
             n = names[0] if names else ''
             mm = re.match(r'(ST2\d\d)_Modicon_Outputs\.(\d+)', n)
-            if mm:
+            lv = re.search(r'Tank_(\d{3})\.Bit\[2\]\.([124])\)', clx)
+            co = re.search(r'Tank_(\d{3})\.Ammonia_Cooling_Solnoid', clx)
+            if lv:
+                kw = {'1': ['LOW', 'LEVEL'], '2': ['HIGH', 'LEVEL'], '4': ['AGIT', 'LEVEL']}[lv.group(2)]
+                ids, kws, cap = ['ST' + lv.group(1)], kw, 'MEDIUM'
+                what = 'ST%s %s from the PXRF level transmitter (PXRF bit = %s; check polarity)' % (
+                    lv.group(1), {'1': 'low level', '2': 'high level', '4': 'agitator-on level'}[lv.group(2)],
+                    {'1': 'level below LoLevel', '2': 'level at/above HiLevel', '4': 'level above agitator-on level'}[lv.group(2)])
+            elif co:
+                ids, kws, cap = ['ST' + co.group(1)], ['COOLING'], 'MEDIUM'
+                what = 'ST%s ammonia cooling solenoid request from PXRF' % co.group(1)
+            elif mm:
                 ids, kws, what, cap = [mm.group(1)], ['AGIT'] if mm.group(2) == '1' else [], 'culture tank %s output bit %s' % mm.groups(), 'LOW'
             else:
                 ids, what, cap = [], 'from %s (no device name in PXRF)' % n, 'NONE'
