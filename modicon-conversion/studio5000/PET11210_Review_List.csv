@@ -1,552 +1,458 @@
-Printout page,Segment,Network,Block,Logix tag,Why review
-7,1,7,MSTR,MSTR_P0007_C04R3,not emulated - manual rebuild
-8,1,8,MSTR,MSTR_P0008_C04R3,not emulated - manual rebuild
-10,1,10,MSTR,MSTR_P0010_C04R3,not emulated - manual rebuild
-11,1,11,DIV,DIV_P0011_C04R1,remainder mode of middle input
-12,1,12,DIV,DIV_P0012_C01R4,remainder mode of middle input
-12,1,12,PID2,PID2_P0012_C06R2,not emulated - manual rebuild
-12,1,12,DIV,DIV_P0012_C08R4,remainder mode of middle input
-13,1,13,DIV,DIV_P0013_C09R5,remainder mode of middle input
-16,1,16,DIV,DIV_P0016_C01R4,remainder mode of middle input
-16,1,16,PID2,PID2_P0016_C07R2,not emulated - manual rebuild
-16,1,16,DIV,DIV_P0016_C09R4,remainder mode of middle input
-45,1,45,DIV,DIV_P0045_C04R1,remainder mode of middle input
-45,1,45,PID2,PID2_P0045_C05R5,not emulated - manual rebuild
-45,1,45,DIV,DIV_P0045_C08R5,remainder mode of middle input
-48,1,48,DIV,DIV_P0048_C10R5,remainder mode of middle input
-52,1,52,DIV,DIV_P0052_C02R2,remainder mode of middle input
-53,1,53,DIV,DIV_P0053_C02R1,remainder mode of middle input
-57,1,57,DIV,DIV_P0057_C02R5,remainder mode of middle input
-57,1,57,DIV,DIV_P0057_C04R1,remainder mode of middle input
-57,1,57,DIV,DIV_P0057_C07R1,remainder mode of middle input
-60,1,61,DIV,DIV_P0060_C02R5,remainder mode of middle input
-60,1,61,DIV,DIV_P0060_C04R1,remainder mode of middle input
-60,1,61,DIV,DIV_P0060_C07R1,remainder mode of middle input
-63,1,64,DIV,DIV_P0063_C04R1,remainder mode of middle input
-63,1,64,DIV,DIV_P0063_C08R1,remainder mode of middle input
-75,1,76,PID2,PID2_P0075_C02R5,not emulated - manual rebuild
-75,1,76,DIV,DIV_P0075_C04R1,remainder mode of middle input
-75,1,76,EMTH,EMTH_P0075_C07R5,not emulated - manual rebuild
-75,1,76,FTOI,FTOI_P0075_C08R5,not emulated - manual rebuild
-76,1,77,DIV,DIV_P0076_C02R2,remainder mode of middle input
-79,1,80,DIV,DIV_P0079_C05R2,remainder mode of middle input
-79,1,80,DIV,DIV_P0079_C05R5,remainder mode of middle input
-80,1,81,DIV,DIV_P0080_C05R2,remainder mode of middle input
-80,1,81,DIV,DIV_P0080_C05R5,remainder mode of middle input
-81,1,82,DIV,DIV_P0081_C04R1,remainder mode of middle input
-81,1,82,PID2,PID2_P0081_C05R5,not emulated - manual rebuild
-81,1,82,DIV,DIV_P0081_C08R5,remainder mode of middle input
-83,1,84,DIV,DIV_P0083_C05R5,remainder mode of middle input
-85,1,86,PID2,PID2_P0085_C04R4,not emulated - manual rebuild
-86,1,87,MSTR,MSTR_P0086_C04R3,not emulated - manual rebuild
-87,1,88,MSTR,MSTR_P0087_C04R3,not emulated - manual rebuild
-88,1,89,MSTR,MSTR_P0088_C04R3,not emulated - manual rebuild
-89,1,90,MSTR,MSTR_P0089_C04R5,not emulated - manual rebuild
-91,1,92,DIV,DIV_P0091_C03R2,remainder mode of middle input
-91,1,92,DIV,DIV_P0091_C05R5,remainder mode of middle input
-91,1,92,DIV,DIV_P0091_C08R2,remainder mode of middle input
-91,1,92,DIV,DIV_P0091_C10R5,remainder mode of middle input
-92,1,93,DIV,DIV_P0092_C03R2,remainder mode of middle input
-92,1,93,DIV,DIV_P0092_C05R5,remainder mode of middle input
-92,1,93,DIV,DIV_P0092_C08R2,remainder mode of middle input
-92,1,93,DIV,DIV_P0092_C10R5,remainder mode of middle input
-93,1,94,DIV,DIV_P0093_C03R2,remainder mode of middle input
-93,1,94,DIV,DIV_P0093_C05R5,remainder mode of middle input
-93,1,94,DIV,DIV_P0093_C08R2,remainder mode of middle input
-93,1,94,DIV,DIV_P0093_C10R5,remainder mode of middle input
-94,1,95,DIV,DIV_P0094_C03R2,remainder mode of middle input
-94,1,95,DIV,DIV_P0094_C05R5,remainder mode of middle input
-94,1,95,DIV,DIV_P0094_C08R2,remainder mode of middle input
-94,1,95,DIV,DIV_P0094_C10R5,remainder mode of middle input
-95,1,96,DIV,DIV_P0095_C03R2,remainder mode of middle input
-95,1,96,DIV,DIV_P0095_C05R5,remainder mode of middle input
-95,1,96,DIV,DIV_P0095_C08R2,remainder mode of middle input
-95,1,96,DIV,DIV_P0095_C10R5,remainder mode of middle input
-96,1,97,DIV,DIV_P0096_C03R2,remainder mode of middle input
-96,1,97,DIV,DIV_P0096_C05R5,remainder mode of middle input
-96,1,97,DIV,DIV_P0096_C08R2,remainder mode of middle input
-96,1,97,DIV,DIV_P0096_C10R5,remainder mode of middle input
-97,1,98,DIV,DIV_P0097_C03R2,remainder mode of middle input
-97,1,98,DIV,DIV_P0097_C05R5,remainder mode of middle input
-97,1,98,DIV,DIV_P0097_C08R2,remainder mode of middle input
-97,1,98,DIV,DIV_P0097_C10R5,remainder mode of middle input
-98,1,99,DIV,DIV_P0098_C03R2,remainder mode of middle input
-98,1,99,DIV,DIV_P0098_C05R5,remainder mode of middle input
-98,1,99,DIV,DIV_P0098_C08R2,remainder mode of middle input
-98,1,99,DIV,DIV_P0098_C10R5,remainder mode of middle input
-99,1,100,DIV,DIV_P0099_C03R2,remainder mode of middle input
-99,1,100,DIV,DIV_P0099_C05R5,remainder mode of middle input
-99,1,100,DIV,DIV_P0099_C08R2,remainder mode of middle input
-99,1,100,DIV,DIV_P0099_C10R5,remainder mode of middle input
-100,1,101,DIV,DIV_P0100_C03R2,remainder mode of middle input
-100,1,101,DIV,DIV_P0100_C05R5,remainder mode of middle input
-100,1,101,DIV,DIV_P0100_C08R2,remainder mode of middle input
-100,1,101,DIV,DIV_P0100_C10R5,remainder mode of middle input
-101,1,102,DIV,DIV_P0101_C03R2,remainder mode of middle input
-101,1,102,DIV,DIV_P0101_C05R5,remainder mode of middle input
-101,1,102,DIV,DIV_P0101_C08R2,remainder mode of middle input
-101,1,102,DIV,DIV_P0101_C10R5,remainder mode of middle input
-102,1,103,DIV,DIV_P0102_C03R2,remainder mode of middle input
-102,1,103,DIV,DIV_P0102_C05R5,remainder mode of middle input
-102,1,103,DIV,DIV_P0102_C08R2,remainder mode of middle input
-102,1,103,DIV,DIV_P0102_C10R5,remainder mode of middle input
-103,1,104,DIV,DIV_P0103_C03R2,remainder mode of middle input
-103,1,104,DIV,DIV_P0103_C05R5,remainder mode of middle input
-103,1,104,DIV,DIV_P0103_C08R2,remainder mode of middle input
-103,1,104,DIV,DIV_P0103_C10R5,remainder mode of middle input
-104,1,105,DIV,DIV_P0104_C03R2,remainder mode of middle input
-104,1,105,DIV,DIV_P0104_C05R5,remainder mode of middle input
-104,1,105,DIV,DIV_P0104_C08R2,remainder mode of middle input
-104,1,105,DIV,DIV_P0104_C10R5,remainder mode of middle input
-105,1,106,DIV,DIV_P0105_C03R2,remainder mode of middle input
-105,1,106,DIV,DIV_P0105_C05R5,remainder mode of middle input
-105,1,106,DIV,DIV_P0105_C08R2,remainder mode of middle input
-105,1,106,DIV,DIV_P0105_C10R5,remainder mode of middle input
-106,1,107,DIV,DIV_P0106_C03R2,remainder mode of middle input
-106,1,107,DIV,DIV_P0106_C05R5,remainder mode of middle input
-106,1,107,DIV,DIV_P0106_C08R2,remainder mode of middle input
-106,1,107,DIV,DIV_P0106_C10R5,remainder mode of middle input
-107,1,108,DIV,DIV_P0107_C03R2,remainder mode of middle input
-107,1,108,DIV,DIV_P0107_C05R5,remainder mode of middle input
-107,1,108,DIV,DIV_P0107_C08R2,remainder mode of middle input
-107,1,108,DIV,DIV_P0107_C10R5,remainder mode of middle input
-108,1,109,DIV,DIV_P0108_C03R2,remainder mode of middle input
-108,1,109,DIV,DIV_P0108_C05R5,remainder mode of middle input
-108,1,109,DIV,DIV_P0108_C08R2,remainder mode of middle input
-108,1,109,DIV,DIV_P0108_C10R5,remainder mode of middle input
-109,1,110,DIV,DIV_P0109_C03R2,remainder mode of middle input
-109,1,110,DIV,DIV_P0109_C05R5,remainder mode of middle input
-109,1,110,DIV,DIV_P0109_C08R2,remainder mode of middle input
-109,1,110,DIV,DIV_P0109_C10R5,remainder mode of middle input
-110,1,111,DIV,DIV_P0110_C03R2,remainder mode of middle input
-110,1,111,DIV,DIV_P0110_C05R5,remainder mode of middle input
-110,1,111,DIV,DIV_P0110_C08R2,remainder mode of middle input
-110,1,111,DIV,DIV_P0110_C10R5,remainder mode of middle input
-111,1,112,DIV,DIV_P0111_C03R2,remainder mode of middle input
-111,1,112,DIV,DIV_P0111_C05R5,remainder mode of middle input
-111,1,112,DIV,DIV_P0111_C08R2,remainder mode of middle input
-111,1,112,DIV,DIV_P0111_C10R5,remainder mode of middle input
-112,1,113,SU16,SU16_P0112_C02R2,outputs/sign handling
-112,1,113,DV16,DV16_P0112_C03R2,"word order of the 32-bit dividend, remainder mode"
-112,1,113,DV16,DV16_P0112_C04R5,"word order of the 32-bit dividend, remainder mode"
-112,1,113,SU16,SU16_P0112_C07R2,outputs/sign handling
-112,1,113,DV16,DV16_P0112_C08R2,"word order of the 32-bit dividend, remainder mode"
-112,1,113,DV16,DV16_P0112_C09R5,"word order of the 32-bit dividend, remainder mode"
-113,1,114,SU16,SU16_P0113_C02R2,outputs/sign handling
-113,1,114,DV16,DV16_P0113_C03R2,"word order of the 32-bit dividend, remainder mode"
-113,1,114,DV16,DV16_P0113_C04R5,"word order of the 32-bit dividend, remainder mode"
-113,1,114,SU16,SU16_P0113_C07R2,outputs/sign handling
-113,1,114,DV16,DV16_P0113_C08R2,"word order of the 32-bit dividend, remainder mode"
-113,1,114,DV16,DV16_P0113_C09R5,"word order of the 32-bit dividend, remainder mode"
-114,1,115,SU16,SU16_P0114_C02R2,outputs/sign handling
-114,1,115,DV16,DV16_P0114_C03R2,"word order of the 32-bit dividend, remainder mode"
-114,1,115,DV16,DV16_P0114_C04R5,"word order of the 32-bit dividend, remainder mode"
-114,1,115,SU16,SU16_P0114_C07R2,outputs/sign handling
-114,1,115,DV16,DV16_P0114_C08R2,"word order of the 32-bit dividend, remainder mode"
-114,1,115,DV16,DV16_P0114_C09R5,"word order of the 32-bit dividend, remainder mode"
-115,1,116,SU16,SU16_P0115_C02R2,outputs/sign handling
-115,1,116,DV16,DV16_P0115_C03R2,"word order of the 32-bit dividend, remainder mode"
-115,1,116,DV16,DV16_P0115_C04R5,"word order of the 32-bit dividend, remainder mode"
-115,1,116,SU16,SU16_P0115_C07R2,outputs/sign handling
-115,1,116,DV16,DV16_P0115_C08R2,"word order of the 32-bit dividend, remainder mode"
-115,1,116,DV16,DV16_P0115_C09R5,"word order of the 32-bit dividend, remainder mode"
-116,1,117,DIV,DIV_P0116_C03R2,remainder mode of middle input
-116,1,117,DIV,DIV_P0116_C05R5,remainder mode of middle input
-116,1,117,DIV,DIV_P0116_C08R2,remainder mode of middle input
-116,1,117,DIV,DIV_P0116_C10R5,remainder mode of middle input
-132,2,133,DIV,DIV_P0132_C01R5,remainder mode of middle input
-132,2,133,DIV,DIV_P0132_C04R5,remainder mode of middle input
-132,2,133,DIV,DIV_P0132_C07R5,remainder mode of middle input
-133,2,134,DIV,DIV_P0133_C01R5,remainder mode of middle input
-133,2,134,DIV,DIV_P0133_C04R5,remainder mode of middle input
-133,2,134,DIV,DIV_P0133_C07R5,remainder mode of middle input
-134,2,135,DIV,DIV_P0134_C01R5,remainder mode of middle input
-134,2,135,DIV,DIV_P0134_C04R5,remainder mode of middle input
-134,2,135,DIV,DIV_P0134_C07R5,remainder mode of middle input
-135,2,136,DIV,DIV_P0135_C01R5,remainder mode of middle input
-135,2,136,DIV,DIV_P0135_C04R5,remainder mode of middle input
-135,2,136,DIV,DIV_P0135_C07R5,remainder mode of middle input
-136,2,137,DIV,DIV_P0136_C01R5,remainder mode of middle input
-136,2,137,DIV,DIV_P0136_C04R5,remainder mode of middle input
-136,2,137,DIV,DIV_P0136_C07R5,remainder mode of middle input
-137,2,138,DIV,DIV_P0137_C01R5,remainder mode of middle input
-137,2,138,DIV,DIV_P0137_C04R5,remainder mode of middle input
-137,2,138,DIV,DIV_P0137_C07R5,remainder mode of middle input
-138,2,139,DIV,DIV_P0138_C01R5,remainder mode of middle input
-138,2,139,DIV,DIV_P0138_C04R5,remainder mode of middle input
-138,2,139,DIV,DIV_P0138_C07R5,remainder mode of middle input
-139,2,140,DIV,DIV_P0139_C01R5,remainder mode of middle input
-141,2,142,DIV,DIV_P0141_C01R5,remainder mode of middle input
-141,2,142,DIV,DIV_P0141_C04R5,remainder mode of middle input
-141,2,142,DIV,DIV_P0141_C07R5,remainder mode of middle input
-142,2,143,DIV,DIV_P0142_C01R5,remainder mode of middle input
-142,2,143,DIV,DIV_P0142_C04R5,remainder mode of middle input
-142,2,143,DIV,DIV_P0142_C07R5,remainder mode of middle input
-143,2,144,DIV,DIV_P0143_C01R5,remainder mode of middle input
-143,2,144,DIV,DIV_P0143_C04R5,remainder mode of middle input
-143,2,144,DIV,DIV_P0143_C07R5,remainder mode of middle input
-144,2,145,DIV,DIV_P0144_C01R5,remainder mode of middle input
-144,2,145,DIV,DIV_P0144_C04R5,remainder mode of middle input
-144,2,145,DIV,DIV_P0144_C07R5,remainder mode of middle input
-145,2,146,DIV,DIV_P0145_C01R5,remainder mode of middle input
-145,2,146,DIV,DIV_P0145_C04R5,remainder mode of middle input
-145,2,146,DIV,DIV_P0145_C07R5,remainder mode of middle input
-146,2,147,DIV,DIV_P0146_C01R5,remainder mode of middle input
-146,2,147,DIV,DIV_P0146_C04R5,remainder mode of middle input
-146,2,147,DIV,DIV_P0146_C07R5,remainder mode of middle input
-147,2,148,DIV,DIV_P0147_C01R5,remainder mode of middle input
-147,2,148,DIV,DIV_P0147_C04R5,remainder mode of middle input
-147,2,148,DIV,DIV_P0147_C07R5,remainder mode of middle input
-148,2,149,DIV,DIV_P0148_C01R5,remainder mode of middle input
-148,2,149,DIV,DIV_P0148_C04R5,remainder mode of middle input
-148,2,149,DIV,DIV_P0148_C07R5,remainder mode of middle input
-149,2,150,DIV,DIV_P0149_C01R5,remainder mode of middle input
-149,2,150,DIV,DIV_P0149_C04R5,remainder mode of middle input
-149,2,150,DIV,DIV_P0149_C07R5,remainder mode of middle input
-150,2,151,DIV,DIV_P0150_C01R5,remainder mode of middle input
-151,2,152,DIV,DIV_P0151_C01R5,remainder mode of middle input
-151,2,152,DIV,DIV_P0151_C04R5,remainder mode of middle input
-154,2,155,MSTR,MSTR_P0154_C04R3,not emulated - manual rebuild
-198,2,213,MSTR,MSTR_P0198_C04R3,not emulated - manual rebuild
-199,2,214,MSTR,MSTR_P0199_C04R3,not emulated - manual rebuild
-201,2,216,DIV,DIV_P0201_C03R1,remainder mode of middle input
-201,2,216,PID2,PID2_P0201_C04R5,not emulated - manual rebuild
-201,2,216,EMTH,EMTH_P0201_C08R1,not emulated - manual rebuild
-201,2,216,FTOI,FTOI_P0201_C09R1,not emulated - manual rebuild
-202,2,217,SU16,SU16_P0202_C02R1,outputs/sign handling
-202,2,217,EMTH,EMTH_P0202_C03R4,not emulated - manual rebuild
-202,2,217,SU16,SU16_P0202_C04R1,outputs/sign handling
-202,2,217,FTOI,FTOI_P0202_C04R4,not emulated - manual rebuild
-202,2,217,SU16,SU16_P0202_C06R1,outputs/sign handling
-207,2,222,SU16,SU16_P0207_C06R3,outputs/sign handling
-207,2,222,SU16,SU16_P0207_C08R2,outputs/sign handling
-207,2,222,SU16,SU16_P0207_C10R1,outputs/sign handling
-208,2,223,SU16,SU16_P0208_C04R4,outputs/sign handling
-208,2,223,SU16,SU16_P0208_C06R3,outputs/sign handling
-208,2,223,SU16,SU16_P0208_C08R2,outputs/sign handling
-208,2,223,SU16,SU16_P0208_C10R1,outputs/sign handling
-209,2,224,SU16,SU16_P0209_C04R4,outputs/sign handling
-209,2,224,SU16,SU16_P0209_C08R2,outputs/sign handling
-209,2,224,SU16,SU16_P0209_C10R1,outputs/sign handling
-210,2,225,SU16,SU16_P0210_C04R4,outputs/sign handling
-210,2,225,SU16,SU16_P0210_C06R3,outputs/sign handling
-210,2,225,SU16,SU16_P0210_C08R2,outputs/sign handling
-210,2,225,SU16,SU16_P0210_C10R1,outputs/sign handling
-211,2,226,SU16,SU16_P0211_C04R4,outputs/sign handling
-211,2,226,SU16,SU16_P0211_C06R3,outputs/sign handling
-211,2,226,SU16,SU16_P0211_C08R2,outputs/sign handling
-211,2,226,SU16,SU16_P0211_C10R1,outputs/sign handling
-212,2,227,SU16,SU16_P0212_C04R4,outputs/sign handling
-212,2,227,SU16,SU16_P0212_C06R3,outputs/sign handling
-212,2,227,SU16,SU16_P0212_C08R2,outputs/sign handling
-212,2,227,SU16,SU16_P0212_C10R1,outputs/sign handling
-213,2,228,SU16,SU16_P0213_C04R4,outputs/sign handling
-213,2,228,SU16,SU16_P0213_C06R3,outputs/sign handling
-213,2,228,SU16,SU16_P0213_C08R2,outputs/sign handling
-213,2,228,SU16,SU16_P0213_C10R1,outputs/sign handling
-214,2,229,SU16,SU16_P0214_C04R4,outputs/sign handling
-214,2,229,SU16,SU16_P0214_C06R3,outputs/sign handling
-214,2,229,SU16,SU16_P0214_C08R2,outputs/sign handling
-214,2,229,SU16,SU16_P0214_C10R1,outputs/sign handling
-215,2,230,SU16,SU16_P0215_C04R4,outputs/sign handling
-215,2,230,SU16,SU16_P0215_C06R3,outputs/sign handling
-215,2,230,SU16,SU16_P0215_C08R2,outputs/sign handling
-215,2,230,SU16,SU16_P0215_C10R1,outputs/sign handling
-216,2,231,SU16,SU16_P0216_C06R3,outputs/sign handling
-216,2,231,SU16,SU16_P0216_C08R2,outputs/sign handling
-216,2,231,SU16,SU16_P0216_C10R1,outputs/sign handling
-218,2,233,SU16,SU16_P0218_C02R5,outputs/sign handling
-218,2,233,SU16,SU16_P0218_C04R4,outputs/sign handling
-218,2,233,SU16,SU16_P0218_C06R3,outputs/sign handling
-218,2,233,SU16,SU16_P0218_C08R2,outputs/sign handling
-218,2,233,SU16,SU16_P0218_C10R1,outputs/sign handling
-220,2,235,SU16,SU16_P0220_C02R5,outputs/sign handling
-220,2,235,SU16,SU16_P0220_C04R4,outputs/sign handling
-220,2,235,SU16,SU16_P0220_C06R3,outputs/sign handling
-220,2,235,SU16,SU16_P0220_C08R2,outputs/sign handling
-220,2,235,SU16,SU16_P0220_C10R1,outputs/sign handling
-221,2,236,SU16,SU16_P0221_C02R4,outputs/sign handling
-222,2,237,SU16,SU16_P0222_C06R4,outputs/sign handling
-225,2,240,SU16,SU16_P0225_C01R1,outputs/sign handling
-227,2,242,SU16,SU16_P0227_C01R1,outputs/sign handling
-229,2,244,SU16,SU16_P0229_C01R1,outputs/sign handling
-231,2,246,SU16,SU16_P0231_C01R1,outputs/sign handling
-233,2,248,SU16,SU16_P0233_C02R4,outputs/sign handling
-268,3,286,MSTR,MSTR_P0268_C04R3,not emulated - manual rebuild
-270,3,288,MSTR,MSTR_P0270_C02R5,not emulated - manual rebuild
-270,3,288,MSTR,MSTR_P0270_C04R5,not emulated - manual rebuild
-270,3,288,MSTR,MSTR_P0270_C06R5,not emulated - manual rebuild
-270,3,288,MSTR,MSTR_P0270_C08R5,not emulated - manual rebuild
-272,3,290,DIV,DIV_P0272_C07R5,remainder mode of middle input
-273,3,291,DIV,DIV_P0273_C05R4,remainder mode of middle input
-274,3,292,DIV,DIV_P0274_C01R5,remainder mode of middle input
-274,3,292,DIV,DIV_P0274_C04R5,remainder mode of middle input
-276,3,294,DIV,DIV_P0276_C01R5,remainder mode of middle input
-276,3,294,DIV,DIV_P0276_C04R5,remainder mode of middle input
-276,3,294,DIV,DIV_P0276_C07R5,remainder mode of middle input
-277,3,295,DIV,DIV_P0277_C01R5,remainder mode of middle input
-277,3,295,DIV,DIV_P0277_C04R5,remainder mode of middle input
-278,3,296,DIV,DIV_P0278_C01R5,remainder mode of middle input
-278,3,296,DIV,DIV_P0278_C04R5,remainder mode of middle input
-279,3,297,PID2,PID2_P0279_C04R5,not emulated - manual rebuild
-279,3,297,DIV,DIV_P0279_C07R5,remainder mode of middle input
-280,3,298,PID2,PID2_P0280_C04R5,not emulated - manual rebuild
-280,3,298,DIV,DIV_P0280_C07R5,remainder mode of middle input
-297,3,315,DIV,DIV_P0297_C03R5,remainder mode of middle input
-297,3,315,DIV,DIV_P0297_C06R5,remainder mode of middle input
-297,3,315,DIV,DIV_P0297_C09R5,remainder mode of middle input
-298,3,316,DIV,DIV_P0298_C04R5,remainder mode of middle input
-299,3,317,DIV,DIV_P0299_C03R5,remainder mode of middle input
-299,3,317,DIV,DIV_P0299_C06R5,remainder mode of middle input
-300,3,318,DIV,DIV_P0300_C02R5,remainder mode of middle input
-300,3,318,DIV,DIV_P0300_C06R5,remainder mode of middle input
-301,3,319,DIV,DIV_P0301_C02R5,remainder mode of middle input
-301,3,319,DIV,DIV_P0301_C05R5,remainder mode of middle input
-301,3,319,DIV,DIV_P0301_C08R5,remainder mode of middle input
-302,3,320,DIV,DIV_P0302_C02R2,remainder mode of middle input
-302,3,320,DIV,DIV_P0302_C05R2,remainder mode of middle input
-302,3,320,DIV,DIV_P0302_C08R2,remainder mode of middle input
-303,3,321,DIV,DIV_P0303_C02R5,remainder mode of middle input
-303,3,321,DIV,DIV_P0303_C08R5,remainder mode of middle input
-406,3,428,PID2,PID2_P0406_C05R1,not emulated - manual rebuild
-408,3,430,DIV,DIV_P0408_C03R1,remainder mode of middle input
-416,3,438,SU16,SU16_P0416_C02R4,outputs/sign handling
-416,3,438,DV16,DV16_P0416_C03R4,"word order of the 32-bit dividend, remainder mode"
-417,3,439,PID2,PID2_P0417_C05R1,not emulated - manual rebuild
-472,4,500,DIV,DIV_P0472_C02R1,remainder mode of middle input
-472,4,500,DIV,DIV_P0472_C05R4,remainder mode of middle input
-474,4,502,PID2,PID2_P0474_C07R1,not emulated - manual rebuild
-476,4,504,DIV,DIV_P0476_C03R1,remainder mode of middle input
-488,4,516,SU16,SU16_P0488_C02R4,outputs/sign handling
-488,4,516,DV16,DV16_P0488_C03R4,"word order of the 32-bit dividend, remainder mode"
-489,4,518,PID2,PID2_P0489_C06R1,not emulated - manual rebuild
-489,4,518,MU16,MU16_P0489_C08R4,word order of the 32-bit result
-489,4,518,DV16,DV16_P0489_C09R4,"word order of the 32-bit dividend, remainder mode"
-542,5,571,DIV,DIV_P0542_C04R4,remainder mode of middle input
-544,5,573,DIV,DIV_P0544_C01R4,remainder mode of middle input
-544,5,573,PID2,PID2_P0544_C05R1,not emulated - manual rebuild
-546,5,575,DIV,DIV_P0546_C03R1,remainder mode of middle input
-557,5,586,SU16,SU16_P0557_C02R4,outputs/sign handling
-557,5,586,DV16,DV16_P0557_C03R4,"word order of the 32-bit dividend, remainder mode"
-558,5,587,PID2,PID2_P0558_C04R2,not emulated - manual rebuild
-558,5,587,MU16,MU16_P0558_C04R5,word order of the 32-bit result
-558,5,587,DV16,DV16_P0558_C05R5,"word order of the 32-bit dividend, remainder mode"
-616,5,646,DIV,DIV_P0616_C01R5,remainder mode of middle input
-616,5,646,DIV,DIV_P0616_C03R5,remainder mode of middle input
-616,5,646,DIV,DIV_P0616_C05R5,remainder mode of middle input
-618,5,648,DIV,DIV_P0618_C02R1,remainder mode of middle input
-618,5,648,PID2,PID2_P0618_C06R1,not emulated - manual rebuild
-619,5,649,DIV,DIV_P0619_C05R4,remainder mode of middle input
-632,5,662,SU16,SU16_P0632_C02R5,outputs/sign handling
-632,5,662,DV16,DV16_P0632_C03R5,"word order of the 32-bit dividend, remainder mode"
-633,5,663,DIV,DIV_P0633_C01R5,remainder mode of middle input
-633,5,663,PID2,PID2_P0633_C05R2,not emulated - manual rebuild
-633,5,663,DIV,DIV_P0633_C09R5,remainder mode of middle input
-634,5,664,DIV,DIV_P0634_C01R1,remainder mode of middle input
-692,5,723,DIV,DIV_P0692_C04R4,remainder mode of middle input
-694,5,725,SU16,SU16_P0694_C01R4,outputs/sign handling
-694,5,725,DV16,DV16_P0694_C02R1,"word order of the 32-bit dividend, remainder mode"
-694,5,725,PID2,PID2_P0694_C05R1,not emulated - manual rebuild
-696,5,727,DIV,DIV_P0696_C03R1,remainder mode of middle input
-707,5,738,SU16,SU16_P0707_C02R4,outputs/sign handling
-707,5,738,DV16,DV16_P0707_C03R4,"word order of the 32-bit dividend, remainder mode"
-708,6,739,PID2,PID2_P0708_C04R2,not emulated - manual rebuild
-708,6,739,MU16,MU16_P0708_C04R5,word order of the 32-bit result
-708,6,739,DV16,DV16_P0708_C05R5,"word order of the 32-bit dividend, remainder mode"
-805,6,832,DIV,DIV_P0805_C04R4,remainder mode of middle input
-809,6,836,DIV,DIV_P0809_C04R2,remainder mode of middle input
-811,6,838,DIV,DIV_P0811_C02R1,remainder mode of middle input
-811,6,838,PID2,PID2_P0811_C05R1,not emulated - manual rebuild
-816,6,843,PID2,PID2_P0816_C03R1,not emulated - manual rebuild
-816,6,843,MU16,MU16_P0816_C05R4,word order of the 32-bit result
-848,6,877,TBLK,TBLK_P0848_C03R1,pointer handling
-850,6,879,BLKT,BLKT_P0850_C06R1,pointer handling
-850,6,879,TBLK,TBLK_P0850_C06R4,pointer handling
-850,6,879,BLKT,BLKT_P0850_C07R1,pointer handling
-850,6,879,TBLK,TBLK_P0850_C07R4,pointer handling
-854,6,883,DV16,DV16_P0854_C03R1,"word order of the 32-bit dividend, remainder mode"
-854,6,883,MU16,MU16_P0854_C04R1,word order of the 32-bit result
-870,6,899,EMTH,EMTH_P0870_C02R1,not emulated - manual rebuild
-870,6,899,FTOI,FTOI_P0870_C02R4,not emulated - manual rebuild
-873,6,902,EMTH,EMTH_P0873_C02R1,not emulated - manual rebuild
-873,6,902,FTOI,FTOI_P0873_C02R4,not emulated - manual rebuild
-874,6,903,DIV,DIV_P0874_C02R5,remainder mode of middle input
-874,6,903,DIV,DIV_P0874_C04R1,remainder mode of middle input
-874,6,903,DIV,DIV_P0874_C07R1,remainder mode of middle input
-886,6,915,SU16,SU16_P0886_C01R1,outputs/sign handling
-886,6,915,SU16,SU16_P0886_C01R4,outputs/sign handling
-888,6,917,SU16,SU16_P0888_C01R1,outputs/sign handling
-888,6,917,SU16,SU16_P0888_C01R4,outputs/sign handling
-892,6,921,DV16,DV16_P0892_C03R1,"word order of the 32-bit dividend, remainder mode"
-892,6,921,MU16,MU16_P0892_C04R1,word order of the 32-bit result
-908,6,937,EMTH,EMTH_P0908_C02R1,not emulated - manual rebuild
-908,6,937,FTOI,FTOI_P0908_C02R4,not emulated - manual rebuild
-911,6,940,EMTH,EMTH_P0911_C02R1,not emulated - manual rebuild
-911,6,940,FTOI,FTOI_P0911_C02R4,not emulated - manual rebuild
-920,6,949,SU16,SU16_P0920_C01R1,outputs/sign handling
-920,6,949,SU16,SU16_P0920_C01R4,outputs/sign handling
-922,6,951,SU16,SU16_P0922_C01R1,outputs/sign handling
-922,6,951,SU16,SU16_P0922_C01R4,outputs/sign handling
-950,6,982,DV16,DV16_P0950_C02R4,"word order of the 32-bit dividend, remainder mode"
-950,6,982,PID2,PID2_P0950_C05R2,not emulated - manual rebuild
-950,6,982,MU16,MU16_P0950_C09R1,word order of the 32-bit result
-976,6,1009,PID2,PID2_P0976_C04R1,not emulated - manual rebuild
-977,6,1010,PID2,PID2_P0977_C03R1,not emulated - manual rebuild
-980,6,1013,PID2,PID2_P0980_C02R2,not emulated - manual rebuild
-982,6,1015,PID2,PID2_P0982_C03R2,not emulated - manual rebuild
-1152,7,1185,SU16,SU16_P1152_C06R1,outputs/sign handling
-1152,7,1185,DV16,DV16_P1152_C06R4,"word order of the 32-bit dividend, remainder mode"
-1152,7,1185,PID2,PID2_P1152_C10R1,not emulated - manual rebuild
-1157,7,1190,SU16,SU16_P1157_C05R1,outputs/sign handling
-1157,7,1190,DV16,DV16_P1157_C05R4,"word order of the 32-bit dividend, remainder mode"
-1157,7,1190,PID2,PID2_P1157_C09R1,not emulated - manual rebuild
-1163,7,1196,SU16,SU16_P1163_C05R1,outputs/sign handling
-1163,7,1196,DV16,DV16_P1163_C05R4,"word order of the 32-bit dividend, remainder mode"
-1163,7,1196,PID2,PID2_P1163_C09R1,not emulated - manual rebuild
-1167,7,1200,SU16,SU16_P1167_C05R1,outputs/sign handling
-1167,7,1200,DV16,DV16_P1167_C05R4,"word order of the 32-bit dividend, remainder mode"
-1167,7,1200,PID2,PID2_P1167_C09R1,not emulated - manual rebuild
-1171,7,1204,SU16,SU16_P1171_C05R1,outputs/sign handling
-1171,7,1204,DV16,DV16_P1171_C05R4,"word order of the 32-bit dividend, remainder mode"
-1171,7,1204,PID2,PID2_P1171_C08R1,not emulated - manual rebuild
-1175,7,1208,SU16,SU16_P1175_C05R1,outputs/sign handling
-1175,7,1208,DV16,DV16_P1175_C05R4,"word order of the 32-bit dividend, remainder mode"
-1175,7,1208,PID2,PID2_P1175_C08R1,not emulated - manual rebuild
-1179,7,1212,SU16,SU16_P1179_C05R1,outputs/sign handling
-1179,7,1212,DV16,DV16_P1179_C05R4,"word order of the 32-bit dividend, remainder mode"
-1179,7,1212,PID2,PID2_P1179_C08R1,not emulated - manual rebuild
-1189,7,1223,SU16,SU16_P1189_C05R1,outputs/sign handling
-1189,7,1223,DV16,DV16_P1189_C05R4,"word order of the 32-bit dividend, remainder mode"
-1189,7,1223,PID2,PID2_P1189_C08R1,not emulated - manual rebuild
-1191,7,1225,DV16,DV16_P1191_C05R4,"word order of the 32-bit dividend, remainder mode"
-1191,7,1225,PID2,PID2_P1191_C08R1,not emulated - manual rebuild
-1284,8,1318,SU16,SU16_P1284_C02R2,outputs/sign handling
-1284,8,1318,SU16,SU16_P1284_C03R2,outputs/sign handling
-1284,8,1318,SU16,SU16_P1284_C04R2,outputs/sign handling
-1332,8,1366,SU16,SU16_P1332_C02R2,outputs/sign handling
-1333,8,1367,SU16,SU16_P1333_C02R2,outputs/sign handling
-1334,8,1368,SU16,SU16_P1334_C02R2,outputs/sign handling
-1335,8,1369,SU16,SU16_P1335_C02R2,outputs/sign handling
-1336,8,1370,SU16,SU16_P1336_C02R2,outputs/sign handling
-1337,8,1371,SU16,SU16_P1337_C02R2,outputs/sign handling
-1338,8,1372,SU16,SU16_P1338_C02R2,outputs/sign handling
-1339,8,1373,SU16,SU16_P1339_C02R2,outputs/sign handling
-1340,8,1374,SU16,SU16_P1340_C02R2,outputs/sign handling
-1341,8,1375,SU16,SU16_P1341_C02R2,outputs/sign handling
-1342,8,1376,SU16,SU16_P1342_C02R2,outputs/sign handling
-1343,8,1377,SU16,SU16_P1343_C02R2,outputs/sign handling
-1344,8,1378,SU16,SU16_P1344_C02R2,outputs/sign handling
-1345,8,1379,SU16,SU16_P1345_C02R2,outputs/sign handling
-1346,8,1380,SU16,SU16_P1346_C02R2,outputs/sign handling
-1347,8,1381,SU16,SU16_P1347_C02R2,outputs/sign handling
-1348,8,1382,SU16,SU16_P1348_C02R2,outputs/sign handling
-1349,8,1383,SU16,SU16_P1349_C02R2,outputs/sign handling
-1350,8,1384,SU16,SU16_P1350_C02R2,outputs/sign handling
-1351,8,1385,SU16,SU16_P1351_C02R2,outputs/sign handling
-1352,8,1386,SU16,SU16_P1352_C02R2,outputs/sign handling
-1353,8,1387,SU16,SU16_P1353_C02R2,outputs/sign handling
-1354,8,1388,SU16,SU16_P1354_C02R2,outputs/sign handling
-1355,8,1389,SU16,SU16_P1355_C02R2,outputs/sign handling
-1356,9,1390,SU16,SU16_P1356_C02R2,outputs/sign handling
-1357,9,1391,SU16,SU16_P1357_C02R2,outputs/sign handling
-1358,9,1392,SU16,SU16_P1358_C02R2,outputs/sign handling
-1359,9,1393,SU16,SU16_P1359_C02R2,outputs/sign handling
-1360,9,1394,SU16,SU16_P1360_C02R2,outputs/sign handling
-1361,9,1395,SU16,SU16_P1361_C02R2,outputs/sign handling
-1362,9,1396,SU16,SU16_P1362_C02R2,outputs/sign handling
-1363,9,1397,SU16,SU16_P1363_C02R2,outputs/sign handling
-1364,9,1398,SU16,SU16_P1364_C02R2,outputs/sign handling
-1365,9,1399,SU16,SU16_P1365_C02R2,outputs/sign handling
-1366,9,1400,SU16,SU16_P1366_C02R2,outputs/sign handling
-1367,9,1401,SU16,SU16_P1367_C02R2,outputs/sign handling
-1368,9,1402,SU16,SU16_P1368_C02R2,outputs/sign handling
-1369,9,1403,SU16,SU16_P1369_C02R2,outputs/sign handling
-1370,9,1404,SU16,SU16_P1370_C02R2,outputs/sign handling
-1371,9,1405,SU16,SU16_P1371_C02R2,outputs/sign handling
-1372,9,1408,TBLK,TBLK_P1372_C06R5,pointer handling
-1374,9,1410,MSTR,MSTR_P1374_C05R3,not emulated - manual rebuild
-1375,9,1411,MSTR,MSTR_P1375_C07R5,not emulated - manual rebuild
-1377,9,1413,BLKT,BLKT_P1377_C08R1,pointer handling
-1379,9,1418,TBLK,TBLK_P1379_C06R5,pointer handling
-1381,9,1420,MSTR,MSTR_P1381_C05R3,not emulated - manual rebuild
-1382,9,1421,MSTR,MSTR_P1382_C07R5,not emulated - manual rebuild
-1384,9,1423,BLKT,BLKT_P1384_C08R1,pointer handling
-1386,9,1428,TBLK,TBLK_P1386_C06R5,pointer handling
-1388,9,1430,MSTR,MSTR_P1388_C05R3,not emulated - manual rebuild
-1389,9,1431,MSTR,MSTR_P1389_C07R5,not emulated - manual rebuild
-1391,9,1433,BLKT,BLKT_P1391_C08R1,pointer handling
-1393,9,1437,MSTR,MSTR_P1393_C04R1,not emulated - manual rebuild
-1393,9,1437,MSTR,MSTR_P1393_C04R4,not emulated - manual rebuild
-1394,9,1438,TBLK,TBLK_P1394_C06R5,pointer handling
-1396,9,1440,MSTR,MSTR_P1396_C05R3,not emulated - manual rebuild
-1397,9,1441,MSTR,MSTR_P1397_C07R5,not emulated - manual rebuild
-1399,9,1443,BLKT,BLKT_P1399_C08R1,pointer handling
-1401,9,1447,MSTR,MSTR_P1401_C04R1,not emulated - manual rebuild
-1402,9,1448,TBLK,TBLK_P1402_C06R5,pointer handling
-1404,9,1450,MSTR,MSTR_P1404_C05R3,not emulated - manual rebuild
-1405,9,1451,MSTR,MSTR_P1405_C07R5,not emulated - manual rebuild
-1407,9,1453,BLKT,BLKT_P1407_C08R1,pointer handling
-1409,9,1458,TBLK,TBLK_P1409_C06R5,pointer handling
-1411,9,1460,MSTR,MSTR_P1411_C05R3,not emulated - manual rebuild
-1412,9,1461,MSTR,MSTR_P1412_C07R5,not emulated - manual rebuild
-1414,9,1463,BLKT,BLKT_P1414_C08R1,pointer handling
-1417,9,1466,DIV,DIV_P1417_C02R1,remainder mode of middle input
-1417,9,1466,DV16,DV16_P1417_C04R1,"word order of the 32-bit dividend, remainder mode"
-1420,9,1473,DCTR,DCTR_P1420_C01R4,reset/preset behaviour
-1420,9,1473,DCTR,DCTR_P1420_C02R4,reset/preset behaviour
-1485,9,1533,DIV,DIV_P1485_C01R5,remainder mode of middle input
-1485,9,1533,DIV,DIV_P1485_C04R5,remainder mode of middle input
-1485,9,1533,DIV,DIV_P1485_C09R5,remainder mode of middle input
-1486,9,1534,DIV,DIV_P1486_C01R5,remainder mode of middle input
-1487,9,1535,DIV,DIV_P1487_C01R5,remainder mode of middle input
-1487,9,1535,DIV,DIV_P1487_C04R5,remainder mode of middle input
-1487,9,1535,DIV,DIV_P1487_C09R5,remainder mode of middle input
-1488,9,1536,DIV,DIV_P1488_C01R5,remainder mode of middle input
-1489,9,1537,DIV,DIV_P1489_C01R5,remainder mode of middle input
-1489,9,1537,DIV,DIV_P1489_C04R5,remainder mode of middle input
-1489,9,1537,DIV,DIV_P1489_C09R5,remainder mode of middle input
-1490,9,1538,DIV,DIV_P1490_C01R5,remainder mode of middle input
-1491,9,1539,DIV,DIV_P1491_C01R5,remainder mode of middle input
-1491,9,1539,DIV,DIV_P1491_C04R5,remainder mode of middle input
-1491,9,1539,DIV,DIV_P1491_C09R5,remainder mode of middle input
-1492,9,1540,DIV,DIV_P1492_C01R5,remainder mode of middle input
-1493,9,1541,DIV,DIV_P1493_C01R5,remainder mode of middle input
-1493,9,1541,DIV,DIV_P1493_C04R5,remainder mode of middle input
-1493,9,1541,DIV,DIV_P1493_C09R5,remainder mode of middle input
-1494,9,1542,DIV,DIV_P1494_C01R5,remainder mode of middle input
-1496,9,1544,PID2,PID2_P1496_C03R3,not emulated - manual rebuild
-1496,9,1544,DIV,DIV_P1496_C06R2,remainder mode of middle input
-1501,9,1549,PID2,PID2_P1501_C03R3,not emulated - manual rebuild
-1501,9,1549,DIV,DIV_P1501_C06R2,remainder mode of middle input
-1506,9,1554,PID2,PID2_P1506_C03R3,not emulated - manual rebuild
-1506,9,1554,DIV,DIV_P1506_C06R2,remainder mode of middle input
-1511,9,1559,PID2,PID2_P1511_C03R3,not emulated - manual rebuild
-1511,9,1559,DIV,DIV_P1511_C06R2,remainder mode of middle input
-1516,9,1564,PID2,PID2_P1516_C03R3,not emulated - manual rebuild
-1516,9,1564,DIV,DIV_P1516_C06R2,remainder mode of middle input
-1529,9,1578,PID2,PID2_P1529_C03R5,not emulated - manual rebuild
-1529,9,1578,DIV,DIV_P1529_C05R1,remainder mode of middle input
-1529,9,1578,EMTH,EMTH_P1529_C08R5,not emulated - manual rebuild
-1529,9,1578,FTOI,FTOI_P1529_C09R5,not emulated - manual rebuild
-1583,9,1634,DIV,DIV_P1583_C01R5,remainder mode of middle input
-1598,9,1649,MU16,MU16_P1598_C01R1,word order of the 32-bit result
-1600,9,1651,MU16,MU16_P1600_C01R2,word order of the 32-bit result
-1600,9,1651,DV16,DV16_P1600_C02R2,"word order of the 32-bit dividend, remainder mode"
-1600,9,1651,MU16,MU16_P1600_C04R2,word order of the 32-bit result
-1600,9,1651,DV16,DV16_P1600_C05R2,"word order of the 32-bit dividend, remainder mode"
-1600,9,1651,MU16,MU16_P1600_C07R2,word order of the 32-bit result
-1600,9,1651,DV16,DV16_P1600_C08R2,"word order of the 32-bit dividend, remainder mode"
-1627,9,1678,MU16,MU16_P1627_C03R5,word order of the 32-bit result
-1628,9,1679,DIV,DIV_P1628_C02R3,remainder mode of middle input
-1628,9,1679,PID2,PID2_P1628_C04R2,not emulated - manual rebuild
-1628,9,1679,MU16,MU16_P1628_C07R1,word order of the 32-bit result
-1630,9,1681,SU16,SU16_P1630_C02R2,outputs/sign handling
-1630,9,1681,SU16,SU16_P1630_C03R2,outputs/sign handling
-1630,9,1681,SU16,SU16_P1630_C04R2,outputs/sign handling
-1630,9,1681,SU16,SU16_P1630_C05R2,outputs/sign handling
-1630,9,1681,SU16,SU16_P1630_C07R2,outputs/sign handling
-1630,9,1681,SU16,SU16_P1630_C08R2,outputs/sign handling
-1630,9,1681,SU16,SU16_P1630_C09R2,outputs/sign handling
-1630,9,1681,SU16,SU16_P1630_C10R2,outputs/sign handling
-1631,9,1682,MSTR,MSTR_P1631_C04R2,not emulated - manual rebuild
-1632,9,1683,CMPR,CMPR_P1632_C02R2,not emulated - manual rebuild
+Printout page,Segment,Network,Block,Why review
+7,1,7,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+8,1,8,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+10,1,10,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+11,1,11,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+12,1,12,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+12,1,12,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+12,1,12,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+13,1,13,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+16,1,16,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+16,1,16,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+16,1,16,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+45,1,45,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+45,1,45,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+45,1,45,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+48,1,48,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+52,1,52,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+53,1,53,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+57,1,57,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+57,1,57,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+57,1,57,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+60,1,61,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+60,1,61,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+60,1,61,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+63,1,64,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+63,1,64,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+75,1,76,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+75,1,76,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+75,1,76,EMTH,NOT CONVERTED - rebuild as CPT / native math
+75,1,76,FTOI,NOT CONVERTED - rebuild as REAL to DINT conversion (MOV / TRN)
+76,1,77,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+79,1,80,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+79,1,80,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+80,1,81,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+80,1,81,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+81,1,82,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+81,1,82,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+81,1,82,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+83,1,84,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+85,1,86,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+86,1,87,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+87,1,88,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+88,1,89,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+89,1,90,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+91,1,92,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+91,1,92,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+91,1,92,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+91,1,92,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+92,1,93,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+92,1,93,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+92,1,93,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+92,1,93,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+93,1,94,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+93,1,94,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+93,1,94,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+93,1,94,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+94,1,95,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+94,1,95,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+94,1,95,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+94,1,95,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+95,1,96,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+95,1,96,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+95,1,96,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+95,1,96,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+96,1,97,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+96,1,97,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+96,1,97,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+96,1,97,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+97,1,98,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+97,1,98,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+97,1,98,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+97,1,98,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+98,1,99,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+98,1,99,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+98,1,99,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+98,1,99,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+99,1,100,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+99,1,100,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+99,1,100,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+99,1,100,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+100,1,101,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+100,1,101,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+100,1,101,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+100,1,101,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+101,1,102,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+101,1,102,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+101,1,102,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+101,1,102,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+102,1,103,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+102,1,103,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+102,1,103,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+102,1,103,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+103,1,104,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+103,1,104,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+103,1,104,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+103,1,104,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+104,1,105,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+104,1,105,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+104,1,105,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+104,1,105,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+105,1,106,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+105,1,106,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+105,1,106,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+105,1,106,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+106,1,107,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+106,1,107,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+106,1,107,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+106,1,107,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+107,1,108,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+107,1,108,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+107,1,108,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+107,1,108,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+108,1,109,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+108,1,109,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+108,1,109,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+108,1,109,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+109,1,110,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+109,1,110,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+109,1,110,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+109,1,110,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+110,1,111,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+110,1,111,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+110,1,111,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+110,1,111,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+111,1,112,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+111,1,112,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+111,1,112,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+111,1,112,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+112,1,113,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+112,1,113,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+112,1,113,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+112,1,113,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+113,1,114,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+113,1,114,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+113,1,114,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+113,1,114,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+114,1,115,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+114,1,115,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+114,1,115,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+114,1,115,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+115,1,116,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+115,1,116,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+115,1,116,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+115,1,116,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+116,1,117,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+116,1,117,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+116,1,117,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+116,1,117,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+132,2,133,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+132,2,133,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+132,2,133,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+133,2,134,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+133,2,134,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+133,2,134,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+134,2,135,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+134,2,135,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+134,2,135,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+135,2,136,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+135,2,136,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+135,2,136,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+136,2,137,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+136,2,137,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+136,2,137,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+137,2,138,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+137,2,138,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+137,2,138,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+138,2,139,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+138,2,139,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+138,2,139,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+139,2,140,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+141,2,142,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+141,2,142,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+141,2,142,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+142,2,143,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+142,2,143,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+142,2,143,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+143,2,144,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+143,2,144,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+143,2,144,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+144,2,145,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+144,2,145,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+144,2,145,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+145,2,146,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+145,2,146,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+145,2,146,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+146,2,147,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+146,2,147,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+146,2,147,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+147,2,148,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+147,2,148,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+147,2,148,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+148,2,149,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+148,2,149,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+148,2,149,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+149,2,150,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+149,2,150,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+149,2,150,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+150,2,151,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+151,2,152,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+151,2,152,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+154,2,155,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+198,2,213,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+199,2,214,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+201,2,216,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+201,2,216,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+201,2,216,EMTH,NOT CONVERTED - rebuild as CPT / native math
+201,2,216,FTOI,NOT CONVERTED - rebuild as REAL to DINT conversion (MOV / TRN)
+202,2,217,EMTH,NOT CONVERTED - rebuild as CPT / native math
+202,2,217,FTOI,NOT CONVERTED - rebuild as REAL to DINT conversion (MOV / TRN)
+268,3,286,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+270,3,288,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+270,3,288,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+270,3,288,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+270,3,288,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+272,3,290,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+273,3,291,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+274,3,292,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+274,3,292,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+276,3,294,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+276,3,294,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+276,3,294,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+277,3,295,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+277,3,295,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+278,3,296,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+278,3,296,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+279,3,297,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+279,3,297,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+280,3,298,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+280,3,298,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+283,3,301,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+284,3,302,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+297,3,315,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+297,3,315,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+297,3,315,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+298,3,316,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+299,3,317,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+299,3,317,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+300,3,318,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+300,3,318,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+301,3,319,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+301,3,319,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+301,3,319,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+302,3,320,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+302,3,320,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+302,3,320,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+303,3,321,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+303,3,321,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+406,3,428,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+408,3,430,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+416,3,438,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+417,3,439,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+472,4,500,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+472,4,500,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+474,4,502,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+476,4,504,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+488,4,516,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+489,4,518,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+489,4,518,MU16,result word order (low word first) - confirm
+489,4,518,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+542,5,571,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+544,5,573,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+544,5,573,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+546,5,575,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+557,5,586,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+558,5,587,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+558,5,587,MU16,result word order (low word first) - confirm
+558,5,587,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+616,5,646,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+616,5,646,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+616,5,646,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+618,5,648,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+618,5,648,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+619,5,649,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+632,5,662,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+633,5,663,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+633,5,663,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+633,5,663,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+634,5,664,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+692,5,723,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+694,5,725,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+694,5,725,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+696,5,727,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+707,5,738,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+708,6,739,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+708,6,739,MU16,result word order (low word first) - confirm
+708,6,739,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+805,6,832,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+809,6,836,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+811,6,838,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+811,6,838,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+816,6,843,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+816,6,843,MU16,result word order (low word first) - confirm
+848,6,877,TBLK,pointer is not advanced; confirm table layout
+850,6,879,BLKT,pointer is not advanced; confirm table layout
+850,6,879,TBLK,pointer is not advanced; confirm table layout
+850,6,879,BLKT,pointer is not advanced; confirm table layout
+850,6,879,TBLK,pointer is not advanced; confirm table layout
+854,6,883,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+854,6,883,MU16,result word order (low word first) - confirm
+867,6,896,SRCH,"""continue from last match"" input not converted"
+870,6,899,EMTH,NOT CONVERTED - rebuild as CPT / native math
+870,6,899,FTOI,NOT CONVERTED - rebuild as REAL to DINT conversion (MOV / TRN)
+873,6,902,EMTH,NOT CONVERTED - rebuild as CPT / native math
+873,6,902,FTOI,NOT CONVERTED - rebuild as REAL to DINT conversion (MOV / TRN)
+874,6,903,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+874,6,903,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+874,6,903,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+892,6,921,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+892,6,921,MU16,result word order (low word first) - confirm
+905,6,934,SRCH,"""continue from last match"" input not converted"
+908,6,937,EMTH,NOT CONVERTED - rebuild as CPT / native math
+908,6,937,FTOI,NOT CONVERTED - rebuild as REAL to DINT conversion (MOV / TRN)
+911,6,940,EMTH,NOT CONVERTED - rebuild as CPT / native math
+911,6,940,FTOI,NOT CONVERTED - rebuild as REAL to DINT conversion (MOV / TRN)
+950,6,982,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+950,6,982,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+950,6,982,MU16,result word order (low word first) - confirm
+976,6,1009,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+977,6,1010,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+980,6,1013,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+982,6,1015,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1152,7,1185,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1152,7,1185,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1157,7,1190,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1157,7,1190,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1163,7,1196,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1163,7,1196,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1167,7,1200,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1167,7,1200,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1171,7,1204,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1171,7,1204,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1175,7,1208,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1175,7,1208,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1179,7,1212,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1179,7,1212,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1189,7,1223,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1189,7,1223,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1191,7,1225,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1191,7,1225,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1332,8,1366,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1333,8,1367,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1334,8,1368,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1335,8,1369,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1336,8,1370,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1337,8,1371,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1338,8,1372,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1339,8,1373,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1340,8,1374,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1341,8,1375,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1342,8,1376,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1343,8,1377,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1344,8,1378,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1345,8,1379,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1346,8,1380,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1347,8,1381,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1348,8,1382,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1349,8,1383,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1350,8,1384,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1351,8,1385,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1352,8,1386,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1353,8,1387,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1354,8,1388,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1355,8,1389,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1356,9,1390,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1357,9,1391,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1358,9,1392,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1359,9,1393,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1360,9,1394,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1361,9,1395,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1362,9,1396,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1363,9,1397,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1364,9,1398,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1365,9,1399,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1366,9,1400,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1367,9,1401,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1368,9,1402,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1369,9,1403,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1370,9,1404,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1371,9,1405,SENS,pointer increment/reset inputs are wired but the pointer is a constant
+1372,9,1408,TBLK,pointer is not advanced; confirm table layout
+1374,9,1410,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1375,9,1411,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1377,9,1413,BLKT,pointer is not advanced; confirm table layout
+1379,9,1418,TBLK,pointer is not advanced; confirm table layout
+1381,9,1420,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1382,9,1421,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1384,9,1423,BLKT,pointer is not advanced; confirm table layout
+1386,9,1428,TBLK,pointer is not advanced; confirm table layout
+1388,9,1430,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1389,9,1431,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1391,9,1433,BLKT,pointer is not advanced; confirm table layout
+1393,9,1437,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1393,9,1437,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1394,9,1438,TBLK,pointer is not advanced; confirm table layout
+1396,9,1440,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1397,9,1441,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1399,9,1443,BLKT,pointer is not advanced; confirm table layout
+1401,9,1447,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1402,9,1448,TBLK,pointer is not advanced; confirm table layout
+1404,9,1450,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1405,9,1451,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1407,9,1453,BLKT,pointer is not advanced; confirm table layout
+1409,9,1458,TBLK,pointer is not advanced; confirm table layout
+1411,9,1460,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1412,9,1461,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1414,9,1463,BLKT,pointer is not advanced; confirm table layout
+1417,9,1466,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1417,9,1466,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1420,9,1473,DCTR,down counter rebuilt as CTU - confirm preset reload
+1420,9,1473,DCTR,down counter rebuilt as CTU - confirm preset reload
+1485,9,1533,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1485,9,1533,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1485,9,1533,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1486,9,1534,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1487,9,1535,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1487,9,1535,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1487,9,1535,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1488,9,1536,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1489,9,1537,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1489,9,1537,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1489,9,1537,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1490,9,1538,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1491,9,1539,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1491,9,1539,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1491,9,1539,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1492,9,1540,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1493,9,1541,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1493,9,1541,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1493,9,1541,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1494,9,1542,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1496,9,1544,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1496,9,1544,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1501,9,1549,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1501,9,1549,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1506,9,1554,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1506,9,1554,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1511,9,1559,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1511,9,1559,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1516,9,1564,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1516,9,1564,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1529,9,1578,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1529,9,1578,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1529,9,1578,EMTH,NOT CONVERTED - rebuild as CPT / native math
+1529,9,1578,FTOI,NOT CONVERTED - rebuild as REAL to DINT conversion (MOV / TRN)
+1583,9,1634,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1598,9,1649,MU16,result word order (low word first) - confirm
+1600,9,1651,MU16,result word order (low word first) - confirm
+1600,9,1651,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1600,9,1651,MU16,result word order (low word first) - confirm
+1600,9,1651,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1600,9,1651,MU16,result word order (low word first) - confirm
+1600,9,1651,DV16,"middle input taken as ON = whole remainder, OFF = fraction x10000; 32-bit dividend low word first"
+1627,9,1678,MU16,result word order (low word first) - confirm
+1628,9,1679,DIV,"middle input taken as ON = whole remainder, OFF = fraction x10000"
+1628,9,1679,PID2,NOT CONVERTED - rebuild as PID / PIDE loop
+1628,9,1679,MU16,result word order (low word first) - confirm
+1631,9,1682,MSTR,NOT CONVERTED - rebuild as MSG instruction (communications)
+1632,9,1683,CMPR,NOT CONVERTED - rebuild as compare of two register tables

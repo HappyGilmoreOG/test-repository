@@ -1,4 +1,5 @@
 networks per segment: 1: 127, 2: 117, 3: 180, 4: 100, 5: 178, 6: 391, 7: 113, 8: 134, 9: 279
+bit-table moves (FOR loop routine): 87
 block AD16: 61
 block ADD: 337
 block BLKM: 502
@@ -26,15 +27,21 @@ block T1.0: 524
 block TBLK: 9
 block UCTR: 255
 block XOR: 65
+blocks folded into contacts: 110
 coils: 2757
-contacts (incl. internal): 25300
 descriptions shortened to 120 characters: 3
 intermediate power bits: 7
+native counters: 257
+native timers: 657
 networks: 1619
-rungs: 13060
+not converted: 90
+rungs: 9756
 repeated network pages skipped: 4
 short comments: 131
 transitional contacts: 711
-review items: 551
-memory sizes: Coil 30016, DI 992, IR 601, HR 32001
-addresses with printed descriptors: 7049
+Q bits: 4398
+Pwr bits: 119
+timers: 657, counters: 257
+review items: 457
+array sizes: Coil 30016, DI 992, IR 601, HR 32001
+addresses with descriptors: 7048
