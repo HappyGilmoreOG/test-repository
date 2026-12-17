@@ -73,6 +73,7 @@ class SimulatedController:
         for _ in range(int(60 / CONTROL_DT)):
             self._tick()
         self._t = 0.0
+        self._target = 0.0
         self._stop = threading.Event()
         self._last_wall = time.monotonic()
         self._thread = threading.Thread(target=self._run, daemon=True)
@@ -136,8 +137,10 @@ class SimulatedController:
             sim_dt = (now - self._last_wall) * self.speed
             self._last_wall = now
             with self._lock:
-                target = self._t + sim_dt
-                while self._t + CONTROL_DT <= target + 1e-9:
+                # Accumulate wall time so fractions of a control step are
+                # carried over rather than lost (otherwise slow speeds freeze).
+                self._target += sim_dt
+                while self._t + CONTROL_DT <= self._target + 1e-9:
                     self._tick()
                     self._t += CONTROL_DT
 

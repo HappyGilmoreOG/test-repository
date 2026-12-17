@@ -24,6 +24,18 @@ def sim():
     s.close()
 
 
+@pytest.mark.parametrize("speed", [1.0, 5.0, 20.0])
+def test_simulated_time_advances_at_every_speed(speed):
+    import time
+
+    s = SimulatedController(speed=speed)
+    try:
+        time.sleep(1.0)
+        assert s.now() == pytest.approx(speed * 1.0, rel=0.25, abs=0.25)
+    finally:
+        s.close()
+
+
 def test_discovery(sim):
     loops = dict(sim.list_loops())
     assert loops["TIC_101_Reactor_Temp"] == "PIDE"
