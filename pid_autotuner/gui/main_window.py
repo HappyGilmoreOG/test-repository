@@ -1138,8 +1138,18 @@ class MainWindow(QMainWindow):
 def main():
     import sys
 
+    import os
+
+    from PySide6.QtGui import QIcon
+
+    if sys.platform == "win32":
+        # Own taskbar entry/icon instead of grouping under python.exe
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("LogixPIDAutotuner")
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
+    app.setWindowIcon(QIcon(os.path.join(os.path.dirname(__file__), "icon.png")))
     win = MainWindow()
     win.show()
     QTimer.singleShot(0, win.raise_)

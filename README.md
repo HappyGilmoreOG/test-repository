@@ -8,7 +8,19 @@ result in simulation, and writes the chosen gains back to the controller.
 
 A built-in **simulator** lets you try the whole workflow without hardware.
 
-## Quick start
+## Quick start (Windows)
+
+1. Install Python 3.10+ from https://www.python.org/downloads/ and tick
+   **"Add python.exe to PATH"** in the installer.
+2. Double-click **`Create Desktop Shortcut.bat`** once. A **PID Autotuner**
+   icon appears on your desktop.
+3. Double-click the desktop icon to start. The first start installs the
+   required packages automatically, which takes a minute or two.
+
+You can also double-click **`Launch Autotuner.bat`** directly. Keep the project
+folder where it is, because the shortcut points into it.
+
+### Other platforms / manual start
 
 ```bash
 pip install -r requirements.txt

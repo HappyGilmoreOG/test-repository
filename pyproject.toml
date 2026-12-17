@@ -25,5 +25,8 @@ logix-autotuner = "pid_autotuner.gui.main_window:main"
 [tool.setuptools.packages.find]
 include = ["pid_autotuner*"]
 
+[tool.setuptools.package-data]
+"pid_autotuner.gui" = ["icon.png", "icon.ico"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
