@@ -7,8 +7,8 @@ import math
 from datetime import datetime
 
 import numpy as np
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QColor, QFont
+from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QFont
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -45,7 +45,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..experiments import RelayParams, SafetyLimits, StepParams, TestOutcome, suggest_limits
-from .. import profiles
+from .. import __version__, profiles, updates
 from ..logix import CustomLoop, CustomLoopSpec, LogixConnection, LoopAdapter, make_loop
 from ..simulator import SimulatedController
 from ..tuning import (
@@ -122,7 +122,7 @@ def page_widget() -> tuple[QWidget, QVBoxLayout]:
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Logix PID Autotuner")
+        self.setWindowTitle(f"Logix PID Autotuner  {__version__}")
         self.resize(1320, 860)
         self.setStyleSheet(STYLE)
 
@@ -164,6 +164,12 @@ class MainWindow(QMainWindow):
         self.loop_label = QLabel("")
         self.statusBar().addWidget(self.conn_label)
         self.statusBar().addPermanentWidget(self.loop_label)
+        self.btn_update = QPushButton(f"v{__version__} · Check for updates")
+        self.btn_update.setFlat(True)
+        self.btn_update.setCursor(Qt.PointingHandCursor)
+        self.btn_update.clicked.connect(lambda: self._check_updates(quiet=False))
+        self.statusBar().addPermanentWidget(self.btn_update)
+        self._update: updates.UpdateInfo | None = None
         self.go(0)
 
     # ------------------------------------------------------------ navigation
@@ -360,6 +366,11 @@ class MainWindow(QMainWindow):
         b2.setToolTip("Look through every tag in the controller; choose a PID / PIDE to open it")
         b2.clicked.connect(self._browse_all)
         brow.addWidget(b2)
+        b3 = QPushButton("Save tag list…")
+        b3.setToolTip("Save the controller's tag list and data types to a text file – "
+                      "useful for troubleshooting if a loop isn't found")
+        b3.clicked.connect(self._save_tag_list)
+        brow.addWidget(b3)
         brow.addStretch(1)
         ll.addLayout(brow)
         split.addWidget(left)
@@ -517,6 +528,22 @@ class MainWindow(QMainWindow):
                 profiles.save_custom_loop(self.io.key, dlg2.result_spec)
                 self.loop = None
                 self._populate_loops(select=("custom", dlg2.result_spec.name))
+
+    def _save_tag_list(self):
+        if self.io is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Save tag list", f"tag_list_{datetime.now():%Y%m%d_%H%M}.txt",
+            "Text (*.txt)")
+        if not path:
+            return
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(self.io.diagnostics())
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.warning(self, "Save tag list", f"Could not save: {exc}")
+            return
+        self.statusBar().showMessage(f"Saved {path}", 6000)
 
     def _change_gain_location(self):
         if self.loop is None or self._busy():
@@ -1315,6 +1342,83 @@ class MainWindow(QMainWindow):
         self.outcome.data.to_csv(csv_path, self.loop)
         self.statusBar().showMessage(f"Saved {path} and {csv_path}", 6000)
 
+    # -------------------------------------------------------------- updates
+    def _check_updates(self, quiet: bool = True):
+        """quiet: automatic check at start-up - only speak up if there's an update."""
+        if not quiet:
+            self.btn_update.setText("Checking for updates…")
+
+        def done(info):
+            self._update = info
+            if info is None:
+                self.btn_update.setText(f"v{__version__} · Check for updates")
+                if not quiet:
+                    QMessageBox.information(self, "Updates",
+                                            f"You have the latest version ({__version__}).")
+                return
+            self.btn_update.setText(f"⬆ Update available: v{info.version}")
+            self.btn_update.setStyleSheet("color:#1a7f37; font-weight:600;")
+            if not quiet:
+                self._offer_update()
+
+        def failed(msg):
+            self.btn_update.setText(f"v{__version__} · Check for updates")
+            if not quiet:
+                QMessageBox.warning(
+                    self, "Updates",
+                    f"Couldn't check for updates (no internet, or github.com blocked?).\n\n"
+                    f"{msg}\n\nYou can also download the latest version from:\n"
+                    f"{updates.RELEASES_PAGE}")
+
+        self._run_bg(updates.check, done, failed)
+
+    def _offer_update(self):
+        info = self._update
+        if info is None:
+            self._check_updates(quiet=False)
+            return
+        notes = info.notes[:1500] or "(no release notes)"
+        box = QMessageBox(self)
+        box.setWindowTitle("Update available")
+        box.setIcon(QMessageBox.Information)
+        box.setText(f"<b>Version {info.version} is available</b> (you have {__version__}).")
+        box.setInformativeText(notes)
+        can_install = updates.is_installed_build() and info.installer_url
+        if can_install:
+            install = box.addButton("Install now", QMessageBox.AcceptRole)
+        else:
+            install = box.addButton("Open download page", QMessageBox.AcceptRole)
+        box.addButton("Later", QMessageBox.RejectRole)
+        box.exec()
+        if box.clickedButton() is not install:
+            return
+        if not can_install:
+            QDesktopServices.openUrl(QUrl(info.page_url))
+            return
+        if self.test_worker is not None and self.test_worker.isRunning():
+            QMessageBox.information(self, "Test running",
+                                    "Finish or abort the running test before updating.")
+            return
+        self.btn_update.setEnabled(False)
+        self.btn_update.setText(f"Downloading v{info.version}…")
+        self._run_bg(updates.download, self._install_update, self._update_failed, info)
+
+    def _update_failed(self, msg):
+        self.btn_update.setEnabled(True)
+        self.btn_update.setText(f"⬆ Update available: v{self._update.version}")
+        QMessageBox.warning(self, "Update", f"The download failed:\n{msg}\n\n"
+                            f"You can download it manually from:\n{updates.RELEASES_PAGE}")
+
+    def _install_update(self, path: str):
+        try:
+            updates.run_installer(path)
+        except Exception as exc:  # noqa: BLE001
+            self._update_failed(str(exc))
+            return
+        # The installer waits for this app to exit, then replaces it and
+        # starts the new version.
+        self.close()
+
     # ------------------------------------------------------------- shutdown
     def closeEvent(self, event):
         if self.test_worker is not None and self.test_worker.isRunning():
@@ -1343,10 +1447,42 @@ def main():
         import ctypes
 
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("LogixPIDAutotuner")
+    if "--selftest" in sys.argv:
+        sys.exit(_selftest())
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     app.setWindowIcon(QIcon(os.path.join(os.path.dirname(__file__), "icon.png")))
     win = MainWindow()
     win.show()
     QTimer.singleShot(0, win.raise_)
+    QTimer.singleShot(4000, win._check_updates)  # quiet check once at start-up
     sys.exit(app.exec())
+
+
+def _selftest() -> int:
+    """Used by the installer build: start the GUI off-screen, connect to the
+    simulator and open each loop. Exit code 0 = everything loaded."""
+    import os
+    import time
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QApplication([])
+    win = MainWindow()
+    sim = SimulatedController(speed=20.0)
+    try:
+        win._connected(sim)
+        for name, typ in sim.list_loops():
+            loop, values = open_loop(sim, "loop", name, typ, sim.key)
+            assert values and loop.read_status() is not None
+        app.processEvents()
+        time.sleep(0.2)
+        return 0
+    except Exception:  # noqa: BLE001
+        import traceback
+
+        with open(os.path.join(os.path.expanduser("~"), "autotuner_selftest.log"), "w") as f:
+            traceback.print_exc(file=f)
+        return 1
+    finally:
+        win.poller.stop()
+        sim.close()

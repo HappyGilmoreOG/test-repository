@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "logix-pid-autotuner"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Autotuner with a GUI for PID / PIDE loops in Allen-Bradley Logix controllers"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,6 +21,9 @@ test = ["pytest"]
 
 [project.gui-scripts]
 logix-autotuner = "pid_autotuner.gui.main_window:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "pid_autotuner.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["pid_autotuner*"]

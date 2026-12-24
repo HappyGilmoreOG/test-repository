@@ -347,6 +347,9 @@ class SimulatedController:
         out += list(self.flat_types.items())
         return sorted(out, key=lambda x: x[0].lower())
 
+    def diagnostics(self) -> str:
+        return "Simulated controller\n" + "\n".join(f"{n}\t{t}" for n, t in self.browse_tags())
+
     def tag_type(self, tag: str) -> str | None:
         lp = self.loops.get(tag)
         if lp:

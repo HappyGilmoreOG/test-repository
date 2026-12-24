@@ -42,6 +42,17 @@ from .tuning import (
 
 LOOP_TYPES = (INSTR_PIDE, INSTR_PID)
 
+# Name of each instruction's data type in the controller's tag database.
+# Studio 5000 calls the PIDE structure PID_ENHANCED, so a PIDE tag's type is
+# never "PIDE" when read from a real controller.
+TYPE_ALIASES = {"PID_ENHANCED": INSTR_PIDE, "PIDE": INSTR_PIDE, "PID": INSTR_PID}
+# Fallback: recognise the structures by members only they have.
+_SIGNATURES = (
+    (INSTR_PIDE, {"PV", "SP", "CV", "PGain", "IGain", "DGain", "CVProg", "ProgManualReq",
+                  "ProgProgReq", "DependIndepend", "PVEUMax", "CVHLimit"}),
+    (INSTR_PID, {"PV", "SP", "KP", "KI", "KD", "SO", "SWM", "OUT", "MAXS", "MINS", "MAXO", "PE"}),
+)
+
 
 class ControllerError(RuntimeError):
     pass
@@ -62,11 +73,26 @@ class TagIO(Protocol):
     def key(self) -> str: ...  # identifies the controller, for saved loop setups
 
 
-def _type_name(entry: dict) -> str:
+def _raw_type_name(entry: dict) -> str:
     dtype = entry.get("data_type_name") or entry.get("data_type")
     if isinstance(dtype, dict):
         dtype = dtype.get("name")
     return str(dtype or "?")
+
+
+def _type_name(entry: dict) -> str:
+    """Data type name, with PIDE / PID structures reported as "PIDE" / "PID"."""
+    raw = _raw_type_name(entry)
+    alias = TYPE_ALIASES.get(raw.upper())
+    if alias:
+        return alias
+    dtype = entry.get("data_type")
+    if isinstance(dtype, dict):
+        members = set(dtype.get("internal_tags") or ())
+        for instr, needed in _SIGNATURES:
+            if needed <= members:
+                return instr
+    return raw
 
 
 def flatten_tags(
@@ -171,20 +197,35 @@ class LogixConnection:
     def browse_tags(self) -> list[tuple[str, str]]:
         return list(self._all)
 
+    def diagnostics(self) -> str:
+        """Plain-text dump of the tag database, for troubleshooting discovery."""
+        info = self._drv.info or {}
+        lines = [f"Controller: {self._desc}"]
+        lines += [f"  {k}: {v}" for k, v in info.items() if k not in ("programs", "tasks", "modules")]
+        lines.append(f"Programs: {', '.join(info.get('programs', {}) or []) or '(none)'}")
+        tags = self._drv.tags or {}
+        lines.append(f"Top-level tags read: {len(tags)}  |  loops found: {len(self._loops)}  "
+                     f"|  browsable values: {len(self._all)}")
+        lines.append("")
+        lines.append("tag\traw type\tshown as\tdims\texternal access\tmembers")
+        for name, e in sorted(tags.items()):
+            dtype = e.get("data_type")
+            members = ""
+            if isinstance(dtype, dict):
+                members = ",".join(list(dtype.get("internal_tags") or {})[:60])
+            lines.append(f"{name}\t{_raw_type_name(e)}\t{_type_name(e)}\t{e.get('dimensions')}\t"
+                         f"{e.get('external_access')}\t{members}")
+        return "\n".join(lines)
+
     def tag_type(self, tag: str) -> str | None:
         if tag in self._types:
             return self._types[tag]
-        try:
+        try:  # not in the browsed list (e.g. a deep member): ask the driver
             with self._lock:
-                info = self._drv.get_tag_info(tag.split(".")[0])
+                info = self._drv.get_tag_info(tag)
         except Exception:
             info = None
-        if info:
-            dtype = info.get("data_type_name") or info.get("data_type")
-            if isinstance(dtype, dict):
-                dtype = dtype.get("name")
-            return dtype
-        return None
+        return _type_name(info) if info else None
 
     def read(self, tags: list[str]) -> dict[str, Any]:
         with self._lock:

@@ -135,7 +135,16 @@ def test_flatten_pycomm3_tag_database():
         "Ctrl": {"tag_type": "struct", "data_type": pide, "data_type_name": "PIDE", "array": 0},
         "Hist": {"tag_type": "atomic", "data_type": "REAL", "array": 3},
     }, "attributes": ["AutoMode", "Ctrl", "Hist"]}
+    # what a real controller reports for a PIDE tag: type name PID_ENHANCED
+    pide_real = dict(pide, name="PID_ENHANCED")
+    odd = {"name": "SOMETHING_ELSE", "internal_tags": {m: {"tag_type": "atomic",
+           "data_type": "REAL", "array": 0} for m in (
+        "PV", "SP", "KP", "KI", "KD", "SO", "SWM", "OUT", "MAXS", "MINS", "MAXO", "PE")}}
     tags = {
+        "FBD_PIDE_01": {"tag_type": "struct", "data_type": pide_real,
+                        "data_type_name": "PID_ENHANCED", "dimensions": [0, 0, 0]},
+        "Program:Main.LadderPID": {"tag_type": "struct", "data_type": odd,
+                                   "data_type_name": "SOMETHING_ELSE", "dimensions": [0, 0, 0]},
         "Speed": {"tag_type": "atomic", "data_type": "REAL", "dimensions": [0, 0, 0]},
         "Program:HTST.TIC420": {"tag_type": "struct", "data_type": aoi,
                                 "data_type_name": "HTST_Loop", "dimensions": [0, 0, 0]},
@@ -144,6 +153,8 @@ def test_flatten_pycomm3_tag_database():
     }
     flat = dict(flatten_tags(tags))
     assert flat["Speed"] == "REAL"
+    assert flat["FBD_PIDE_01"] == "PIDE"  # PID_ENHANCED is the PIDE structure
+    assert flat["Program:Main.LadderPID"] == "PID"  # recognised by its members
     assert flat["Program:HTST.TIC420.AutoMode"] == "BOOL"
     assert flat["Program:HTST.TIC420.Ctrl"] == "PIDE"  # nested loop is discoverable
     assert flat["Program:HTST.TIC420.Ctrl.PGain"] == "REAL"

@@ -8,19 +8,47 @@ result in simulation, and writes the chosen gains back to the controller.
 
 A built-in **simulator** lets you try the whole workflow without hardware.
 
-## Quick start (Windows)
+## Install (Windows)
 
-1. Install Python 3.10+ from https://www.python.org/downloads/ and tick
-   **"Add python.exe to PATH"** in the installer.
-2. Double-click **`Create Desktop Shortcut.bat`** once. A **PID Autotuner**
-   icon appears on your desktop.
-3. Double-click the desktop icon to start. The first start installs the
-   required packages automatically, which takes a minute or two.
+1. Download **`LogixPIDAutotuner-Setup-<version>.exe`** from the
+   [latest release](https://github.com/happygilmoreog/test-repository/releases/latest).
+2. Run it and click through (**Next → Install**). No administrator rights are
+   needed and **nothing else has to be installed** – Python and all libraries
+   are built in. It adds a desktop icon and a Start-menu entry, and appears in
+   *Settings → Apps* for uninstalling.
 
-You can also double-click **`Launch Autotuner.bat`** directly. Keep the project
-folder where it is, because the shortcut points into it.
+The installer isn't code-signed, so Windows may show *"Windows protected your
+PC"*: click **More info → Run anyway**.
 
-### Other platforms / manual start
+### Updates
+
+The app checks for a newer version when it starts. If there is one, the
+button at the bottom right turns green (**⬆ Update available**); click it, then
+**Install now**. The new version downloads, installs and restarts by itself.
+You can also click **Check for updates** at any time. Saved loop setups are
+kept.
+
+### Publishing a new version (for whoever maintains the app)
+
+1. Change `__version__` in `pid_autotuner/__init__.py` (e.g. `1.1.0` → `1.2.0`)
+   and commit it.
+2. Push a tag with the same number: `git tag v1.2.0` then `git push origin v1.2.0`.
+
+GitHub Actions (`.github/workflows/build-installer.yml`) then runs the tests,
+builds the installer on Windows, starts the built program once to check it
+works, and publishes it as a release. Installed copies then see the update.
+Every ordinary push also builds the installer and attaches it to the Actions
+run (without publishing), so problems show up before a release.
+
+To build the installer on your own PC instead, see `packaging/build_windows.ps1`.
+
+### Running from source
+
+Install Python 3.10+ (tick **"Add python.exe to PATH"**), then double-click
+**`Launch Autotuner.bat`** (or **`Create Desktop Shortcut.bat`** once for a
+desktop icon). The first start installs the required packages.
+
+### Other platforms / manual start from source
 
 ```bash
 pip install -r requirements.txt
@@ -35,7 +63,7 @@ IP address (and CPU slot for ControlLogix) to connect to a real PLC.
 | Step | What you do |
 |------|-------------|
 | **1. Connect** | IP address + slot, or the simulator. |
-| **2. Select loop** | All `PIDE` / `PID` instructions are listed – controller and program scope, and ones nested inside UDTs and AOIs – plus any custom loops you've set up. Live PV / SP / CV, mode, control action, where the gains are stored and the current gains are shown. **Browse all tags…** searches every tag in the controller. |
+| **2. Select loop** | All `PIDE` / `PID` instructions are listed – controller and program scope, and ones nested inside UDTs and AOIs – plus any custom loops you've set up. Live PV / SP / CV, mode, control action, where the gains are stored and the current gains are shown. **Browse all tags…** searches every tag in the controller; **Save tag list…** saves what the controller reported (send it along if a loop isn't found). |
 | **3. Run test** | Pick a **relay test** (recommended; PV oscillates gently around SP) or a **step test** (one output bump; most accurate gain). Set PV safety limits. A plain-language "What will happen" summary is shown before you start, and the live trend runs while the test is in progress. |
 | **4. Tune & apply** | See the identified model (gain, lag, dead time, fit quality) with a measured-vs-model plot. Compare tuning rules in a table, drag the **Conservative ↔ Aggressive** slider, and preview the predicted setpoint and disturbance response of the *current* vs. *selected* gains. Fine-tune Kc / Ti / Td, then **Write gains** (confirmation shows old → new native values; gains are read back to verify). **Restore original gains** puts back what was there when you opened the loop. **Save report** writes a JSON summary and CSV of the test data. |
 
@@ -173,6 +201,9 @@ process steady, and with someone able to intervene.
   Hand or Override mode are not tested.
 * Gains are written online. Upload the project in Studio 5000 afterwards so the
   offline file matches the controller.
+* PIDE tags show up in the controller's tag database with the data type
+  `PID_ENHANCED`; the tool recognises that (and PIDE/PID structures by their
+  members) automatically.
 * Tag browsing reads the controller's tag database when you connect. Tags
   with External Access "None" can't be seen, and only the first 32 elements of
   arrays are listed (any element can still be typed in by name). Custom loops
@@ -188,11 +219,14 @@ pid_autotuner/
   logix.py         EtherNet/IP connection (pycomm3), tag browsing, PIDE / PID / custom
                    loop adapters and gain locations (instruction or separate tags)
   profiles.py      saved custom loops and gain locations, per controller
+  updates.py       update check / download / install from GitHub Releases
   experiments.py   relay and step test runners with safety interlocks
   simulator.py     simulated controller: three PIDE/PID loops and one AOI-style loop
   gui/             PySide6 + pyqtgraph user interface (tag_dialogs.py: tag browser,
                    custom loop and gain location dialogs)
 tests/             unit tests and end-to-end tests against the simulator
+packaging/         Windows installer build (PyInstaller + Inno Setup)
+.github/workflows/ builds the installer; publishes releases on version tags
 ```
 
 ## Running the tests
