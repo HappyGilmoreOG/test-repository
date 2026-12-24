@@ -2,4 +2,4 @@
 
 # Bump this for every release. The installer, the update check and the
 # release workflow all read it from here.
-__version__ = "1.1.1"
+__version__ = "1.1.2"

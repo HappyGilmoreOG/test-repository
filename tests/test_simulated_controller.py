@@ -155,3 +155,47 @@ def test_is_steady_detects_drift_and_offset():
     assert _is_steady(data(55 + noise, 50 + rng.normal(0, 0.3, len(t))), 10, at_setpoint=True)
     assert not _is_steady(data(55 + noise, 54 - 0.24 * t), 10)  # output ramping
     assert not _is_steady(data(55.6 + noise, 50 + 0 * t), 10, at_setpoint=True)  # off setpoint
+
+
+# Member names of the real instructions (Rockwell 1756-RM006 PIDE, 1756-RM003
+# PID). The simulator and the adapters must only use these - a made-up name
+# ("Cascade" instead of "CasRat") once passed every simulator test but failed
+# on a real controller.
+REAL_PIDE_MEMBERS = {
+    "PV", "PVFault", "PVEUMax", "PVEUMin", "SPProg", "SPOper", "SPCascade", "SPHLimit",
+    "SPLLimit", "CVFault", "CVInitReq", "CVInitValue", "CVProg", "CVOper", "CVOverride",
+    "CVPrevious", "CVSetPrevious", "CVManLimiting", "CVEUMax", "CVEUMin", "CVHLimit",
+    "CVLLimit", "CVROCLimit", "FF", "HandFB", "ControlAction", "DependIndepend", "PGain",
+    "IGain", "DGain", "ProgProgReq", "ProgOperReq", "ProgCasRatReq", "ProgAutoReq",
+    "ProgManualReq", "ProgOverrideReq", "ProgHandReq", "OperProgReq", "OperOperReq",
+    "OperCasRatReq", "OperAutoReq", "OperManualReq", "ProgValueReset", "CVEU", "CV", "SP",
+    "PVPercent", "SPPercent", "E", "EPercent", "ProgOper", "CasRat", "Auto", "Manual",
+    "Override", "Hand",
+}
+REAL_PID_MEMBERS = {
+    "EN", "CT", "CL", "PVT", "DOE", "SWM", "CA", "MO", "PE", "NDF", "NOBC", "NOZC", "INI",
+    "SPOR", "OLL", "OLH", "EWD", "DVNA", "DVPA", "PVLA", "PVHA", "SP", "KP", "KI", "KD",
+    "BIAS", "MAXS", "MINS", "DB", "SO", "MAXO", "MINO", "UPD", "PV", "ERR", "OUT", "PVH",
+    "PVL", "DVP", "DVN", "PVDB", "DVDB", "MAXI", "MINI", "TIE", "MAXCV", "MINCV",
+}
+
+
+def test_member_names_match_real_instructions(sim):
+    from pid_autotuner.logix import PIDELoop, PIDLoop
+
+    assert set(PIDELoop.members_used) <= REAL_PIDE_MEMBERS
+    assert set(PIDLoop.members_used) <= REAL_PID_MEMBERS
+    for lp in sim.loops.values():
+        real = REAL_PIDE_MEMBERS if lp.instruction == "PIDE" else REAL_PID_MEMBERS
+        assert set(lp.m) <= real, set(lp.m) - real
+
+
+def test_missing_members_are_all_named():
+    from pid_autotuner.logix import ControllerError, PIDELoop
+
+    class FakeIO:
+        def has_tag(self, tag):
+            return tag == "L" or (tag.startswith("L.") and tag not in ("L.CasRat", "L.Hand"))
+
+    with pytest.raises(ControllerError, match="CasRat, Hand"):
+        PIDELoop(FakeIO(), "L")

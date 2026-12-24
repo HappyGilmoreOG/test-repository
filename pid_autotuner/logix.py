@@ -197,6 +197,15 @@ class LogixConnection:
     def browse_tags(self) -> list[tuple[str, str]]:
         return list(self._all)
 
+    def has_tag(self, tag: str) -> bool | None:
+        """True / False if the tag database says so; None if it can't tell."""
+        if tag in self._types:
+            return True
+        base = tag.rsplit(".", 1)[0]
+        if base in self._types:  # parent was browsed and expanded: member is absent
+            return False
+        return None
+
     def diagnostics(self) -> str:
         """Plain-text dump of the tag database, for troubleshooting discovery."""
         info = self._drv.info or {}
@@ -440,10 +449,12 @@ class LoopAdapter:
     """Common base for loop adapters."""
 
     instruction = ""
+    members_used: tuple[str, ...] = ()  # instruction members this adapter reads/writes
 
     def __init__(self, io: TagIO, tag: str, gain_store: GainStore | None = None):
         self.io = io
         self.tag = tag
+        self._check_members()
         self.config = self.read_config()
         self._snapshot: dict[str, Any] | None = None
         self.gain_store = gain_store or self.default_gain_store()
@@ -451,6 +462,20 @@ class LoopAdapter:
 
     def default_gain_store(self) -> GainStore:
         return NativeGainStore(self.io, self.tag, self.instruction)
+
+    def _check_members(self) -> None:
+        """Name every missing member at once (instead of failing on the first
+        read), when the connection knows the tag's members."""
+        has = getattr(self.io, "has_tag", None)
+        if not self.members_used or has is None or not has(self.tag):
+            return
+        missing = [m for m in self.members_used if has(f"{self.tag}.{m}") is False]
+        if missing:
+            raise ControllerError(
+                f"{self.tag} is missing the {self.instruction} member(s) "
+                f"{', '.join(missing)} that the autotuner needs. Please send the "
+                "'Save tag list…' file so this can be fixed."
+            )
 
     # helpers
     def m(self, member: str) -> str:
@@ -515,6 +540,12 @@ class PIDELoop(LoopAdapter):
     """
 
     instruction = INSTR_PIDE
+    members_used = (
+        "PV", "SP", "CV", "CVProg", "Manual", "Auto", "CasRat", "ProgOper", "Override", "Hand",
+        "ProgProgReq", "ProgOperReq", "ProgAutoReq", "ProgManualReq", "ProgCasRatReq",
+        "ProgValueReset", "ControlAction", "PVEUMax", "PVEUMin", "CVHLimit", "CVLLimit",
+        "PGain", "IGain", "DGain", "DependIndepend",
+    )
     _req = ("ProgProgReq", "ProgOperReq", "ProgAutoReq", "ProgManualReq", "ProgCasRatReq")
 
     def read_config(self) -> LoopConfig:
@@ -529,14 +560,14 @@ class PIDELoop(LoopAdapter):
         )
 
     def read_status(self) -> LoopStatus:
-        v = self._read("PV", "SP", "CV", "Manual", "Auto", "Cascade", "ProgOper", "Override", "Hand")
+        v = self._read("PV", "SP", "CV", "Manual", "Auto", "CasRat", "ProgOper", "Override", "Hand")
         if v["Hand"]:
             mode = "Hand"
         elif v["Override"]:
             mode = "Override"
         elif v["Manual"]:
             mode = "Manual"
-        elif v["Cascade"]:
+        elif v["CasRat"]:
             mode = "Cascade"
         else:
             mode = "Auto"
@@ -553,7 +584,7 @@ class PIDELoop(LoopAdapter):
         )
 
     def take_manual(self, cv_pct: float) -> None:
-        snap = self._read("Manual", "Auto", "Cascade", "ProgOper", "CV", "ProgValueReset", *self._req)
+        snap = self._read("Manual", "Auto", "CasRat", "ProgOper", "CV", "ProgValueReset", *self._req)
         if snap["ProgValueReset"]:
             raise ControllerError(
                 f"{self.tag}.ProgValueReset is set, so the instruction clears program "
@@ -580,9 +611,9 @@ class PIDELoop(LoopAdapter):
         if snap is None:
             return
         try:
-            if snap["Auto"] or snap["Cascade"]:
+            if snap["Auto"] or snap["CasRat"]:
                 # Leave CVProg where it is: PIDE transitions bumplessly to auto.
-                req = "ProgCasRatReq" if snap["Cascade"] else "ProgAutoReq"
+                req = "ProgCasRatReq" if snap["CasRat"] else "ProgAutoReq"
                 self._write(ProgProgReq=1, ProgManualReq=0, **{req: 1})
                 self._wait_for(lambda: not self.read_status().extra["Manual"])
                 self._write(**{req: 0})
@@ -604,6 +635,8 @@ class PIDLoop(LoopAdapter):
     """
 
     instruction = INSTR_PID
+    members_used = ("PV", "SP", "OUT", "SO", "SWM", "MO", "CA", "PE", "MAXS", "MINS",
+                    "MAXO", "MINO", "KP", "KI", "KD")
 
     def read_config(self) -> LoopConfig:
         v = self._read("CA", "MAXS", "MINS", "MAXO", "MINO")

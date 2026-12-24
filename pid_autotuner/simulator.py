@@ -158,7 +158,7 @@ class SimulatedController:
             "PV": sp, "SP": sp, "CV": proc.u_bias, "CVProg": proc.u_bias, "CVOper": proc.u_bias,
             "PVEUMax": hi, "PVEUMin": lo, "CVHLimit": 100.0, "CVLLimit": 0.0,
             "DependIndepend": int(dependent), "ControlAction": 0,
-            "Manual": 0, "Auto": 1, "Cascade": 0, "Override": 0, "Hand": 0, "ProgOper": 0,
+            "Manual": 0, "Auto": 1, "CasRat": 0, "Override": 0, "Hand": 0, "ProgOper": 0,
             "ProgValueReset": 0, "ProgProgReq": 0, "ProgOperReq": 0, "ProgAutoReq": 0,
             "ProgManualReq": 0, "ProgCasRatReq": 0,
             **gains,
@@ -246,11 +246,11 @@ class SimulatedController:
         # mode transitions (program requests only honoured in program control)
         if m["ProgOper"]:
             if m["ProgManualReq"]:
-                m["Manual"], m["Auto"], m["Cascade"] = 1, 0, 0
+                m["Manual"], m["Auto"], m["CasRat"] = 1, 0, 0
             elif m["ProgAutoReq"]:
-                m["Manual"], m["Auto"], m["Cascade"] = 0, 1, 0
+                m["Manual"], m["Auto"], m["CasRat"] = 0, 1, 0
             elif m["ProgCasRatReq"]:
-                m["Manual"], m["Auto"], m["Cascade"] = 0, 0, 1
+                m["Manual"], m["Auto"], m["CasRat"] = 0, 0, 1
 
         span = (m["PVEUMax"] - m["PVEUMin"]) or 100.0
         pv_pct = lp.proc.pv()
@@ -333,7 +333,7 @@ class SimulatedController:
         return sorted((n, lp.instruction) for n, lp in self.loops.items())
 
     _BOOL_MEMBERS = {
-        "DependIndepend", "ControlAction", "Manual", "Auto", "Cascade", "Override", "Hand",
+        "DependIndepend", "ControlAction", "Manual", "Auto", "CasRat", "Override", "Hand",
         "ProgOper", "ProgValueReset", "ProgProgReq", "ProgOperReq", "ProgAutoReq",
         "ProgManualReq", "ProgCasRatReq", "SWM", "MO", "PE", "CA",
     }
@@ -346,6 +346,12 @@ class SimulatedController:
                 out.append((f"{name}.{m}", "BOOL" if m in self._BOOL_MEMBERS else "REAL"))
         out += list(self.flat_types.items())
         return sorted(out, key=lambda x: x[0].lower())
+
+    def has_tag(self, tag: str) -> bool | None:
+        if tag in self.flat or tag in self.loops:
+            return True
+        base, _, member = tag.partition(".")
+        return base in self.loops and member in self.loops[base].m
 
     def diagnostics(self) -> str:
         return "Simulated controller\n" + "\n".join(f"{n}\t{t}" for n, t in self.browse_tags())
