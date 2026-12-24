@@ -1385,8 +1385,9 @@ class MainWindow(QMainWindow):
                 return
             self.btn_update.setText(f"⬆ Update available: v{info.version}")
             self.btn_update.setStyleSheet("color:#1a7f37; font-weight:600;")
-            if not quiet:
-                self._offer_update()
+            busy = self.test_worker is not None and self.test_worker.isRunning()
+            if not quiet or not busy:
+                self._offer_update()  # at start-up too: ask, don't just change the button
 
         def failed(msg):
             self.btn_update.setText(f"v{__version__} · Check for updates")
@@ -1412,10 +1413,14 @@ class MainWindow(QMainWindow):
         box.setInformativeText(notes)
         can_install = updates.is_installed_build() and info.installer_url
         if can_install:
-            install = box.addButton("Install now", QMessageBox.AcceptRole)
+            install = box.addButton("Update now", QMessageBox.AcceptRole)
         else:
             install = box.addButton("Open download page", QMessageBox.AcceptRole)
         box.addButton("Later", QMessageBox.RejectRole)
+        if can_install:
+            box.setInformativeText(
+                "It downloads and installs by itself, then the app reopens (about a "
+                "minute). Your saved loop setups are kept.\n\n" + notes)
         box.exec()
         if box.clickedButton() is not install:
             return

@@ -22,11 +22,15 @@ PC"*: click **More info → Run anyway**.
 
 ### Updates
 
-The app checks for a newer version when it starts. If there is one, the
-button at the bottom right turns green (**⬆ Update available**); click it, then
-**Install now**. The new version downloads, installs and restarts by itself.
-You can also click **Check for updates** at any time. Saved loop setups are
-kept.
+You never need to download a new version yourself. When the app starts it
+checks for a newer version; if there is one it asks **"Version x.y.z is
+available"** – click **Update now** and it downloads, installs and reopens by
+itself (about a minute). Saved loop setups are kept. Chose *Later*? The button
+at the bottom right stays green (**⬆ Update available**) – click it any time.
+**Check for updates** there checks again without restarting.
+
+Versions before 1.1.3 only turn that button green at start-up (no question
+pops up), so click it to update from those.
 
 ### Publishing a new version (for whoever maintains the app)
 
