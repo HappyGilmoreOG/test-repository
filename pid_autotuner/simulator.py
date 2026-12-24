@@ -142,6 +142,15 @@ class SimulatedController:
         self.loops["FIC_620_CIP_Supply"].cvprog_wired_from = "Program:CIP.FIC620_SO"
         self.flat["Program:CIP.FIC620_SO"] = 45.0
         self.flat_types["Program:CIP.FIC620_SO"] = "REAL"
+        # A cooler with long transport delay (dead time 2.5x the lag) and a noisy
+        # PV around a 36 degree setpoint
+        self._add_pide(
+            "TIC_730_Glycol_Cooler",
+            SimProcess(K=0.7, tau=8.0, theta=20.0, noise=0.4, pv_bias=36.0, u_bias=40.0),
+            pv_range=(0.0, 100.0),
+            gains={"PGain": 0.4, "IGain": 0.5, "DGain": 0.0},
+            dependent=False,
+        )
         for name, typ, val in (
             ("Line1_Running", "BOOL", 1),
             ("Tank1_Level", "REAL", 62.5),

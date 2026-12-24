@@ -235,3 +235,40 @@ def test_not_steady_cancel_vs_start_anyway(sim):
                                          stability=anyway), suggest_limits(loop, 30))
     assert any("wasn't steady" in w for w in out.warnings)
     assert out.model is not None
+
+
+def test_pv_deadband():
+    """With a deadband, wobble inside ±band around SP counts as steady."""
+    import numpy as np
+
+    from pid_autotuner.experiments import StabilityCriteria, TestData, _stability, describe_stability
+
+    t = np.arange(0, 10, 0.1)
+    wobble = 50 + 0.4 * np.sin(t * 1.3) + 0.005 * t  # swings ±0.4 % and drifts a little
+    d = TestData(list(t), list(wobble), list(50 + 0 * t), list(40 + 3 * np.sin(t)))
+    strict = StabilityCriteria(sp_band_pct=0.01, pv_drift_pct=0.01)
+    assert not _stability(d, 10, strict, at_setpoint=True)[0]  # normal checks: not steady
+    strict.pv_deadband_pct = 0.5  # the deadband replaces those checks
+    ok, items = _stability(d, 10, strict, at_setpoint=True)
+    assert ok and [k for k, *_ in items] == ["db"]  # inside ±0.5 % -> steady
+    ok, _ = _stability(d, 10, StabilityCriteria(pv_deadband_pct=0.3), at_setpoint=True)
+    assert not ok  # one excursion outside the band is enough to wait
+    text = describe_stability(items, pv_span=200, pv_unit="°")
+    assert "deadband ±1°" in text and "✔" in text
+    # in manual there's no setpoint to hold: the usual drift checks apply
+    ok, items = _stability(d, 10, StabilityCriteria(pv_deadband_pct=0.5), at_setpoint=False)
+    assert "db" not in [k for k, *_ in items]
+
+
+def test_relay_test_starts_with_deadband(sim):
+    from pid_autotuner.experiments import StabilityCriteria
+
+    loop = make_loop(sim, "FIC_205_Feed_Flow")
+    span = loop.config.pv_span
+    crit = StabilityCriteria(window_s=3, pv_deadband_pct=10.0 / span * 100, max_wait_s=30,
+                             start_anyway=False)  # ±10 PV units (noise is about ±4)
+    msgs = []
+    out = run_relay_test(loop, RelayParams(amplitude_pct=5, cycles=3, stability=crit),
+                         suggest_limits(loop, 30), on_status=msgs.append)
+    assert out.model is not None
+    assert not any("wasn't steady" in w for w in out.warnings)

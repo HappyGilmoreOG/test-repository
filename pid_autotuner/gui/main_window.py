@@ -61,8 +61,10 @@ from ..tuning import (
     TuningProposal,
     all_rules,
     lambda_from_speed,
+    dead_time_advice,
     simulate_closed_loop,
     simulate_fopdt,
+    stability_margins,
 )
 from .widgets import (
     ALT_COLOR,
@@ -812,7 +814,7 @@ class MainWindow(QMainWindow):
         self.rb_relay.toggled.connect(self._update_plan)
 
         # start conditions: when is the loop steady enough to start?
-        stab = QGroupBox("Start conditions – when is the loop steady enough?")
+        stab = self.stab_box = QGroupBox("Start conditions – when is the loop steady enough?")
         stf = QFormLayout(stab)
         stf.addRow(label(
             "Before touching the loop the test watches it in its current mode. It starts "
@@ -849,9 +851,32 @@ class MainWindow(QMainWindow):
             "How much the output may change between the first and second half of the "
             "watch time.")
         self.stab_cv.setSuffix(" %")
+        db_row = QWidget()
+        dh = QHBoxLayout(db_row)
+        dh.setContentsMargins(0, 0, 0, 0)
+        self.stab_db_on = QCheckBox("Use")
+        self.stab_db = QDoubleSpinBox()
+        self.stab_db.setRange(0.0, 1e6)
+        self.stab_db.setDecimals(3)
+        self.stab_db.setValue(1.0)
+        self.stab_db.setEnabled(False)
+        self.stab_db.setToolTip(
+            "Loop in auto: if every PV reading over the watch time is within ± this of "
+            "setpoint, the loop counts as steady – wobble inside the band is ignored and "
+            "the checks below are skipped. (In manual the checks below apply.)")
+        dh.addWidget(self.stab_db_on)
+        dh.addWidget(self.stab_db, 1)
+        stf.addRow("PV deadband ±", db_row)
         stf.addRow("PV within ± of setpoint", r1)
         stf.addRow("PV drift less than", r2)
         stf.addRow("Output drift less than", r3)
+
+        def deadband_toggled(on):
+            self.stab_db.setEnabled(on)
+            for wdg in (r1, r2, r3):
+                wdg.setEnabled(not on)
+        self._stab_rows = (r1, r2, r3)
+        self.stab_db_on.toggled.connect(deadband_toggled)
         self.stab_units = label("", "muted")
         stf.addRow(self.stab_units)
         self.stab_wait = QDoubleSpinBox()
@@ -886,6 +911,8 @@ class MainWindow(QMainWindow):
                   self.stab_wait):
             s.valueChanged.connect(self._update_plan)
         self.stab_window.valueChanged.connect(self._update_plan)
+        self.stab_db.valueChanged.connect(self._update_plan)
+        self.stab_db_on.toggled.connect(self._update_plan)
         self.stab_action.currentIndexChanged.connect(self._update_plan)
 
         self.plan_label = label("", "muted")
@@ -961,16 +988,47 @@ class MainWindow(QMainWindow):
         for s in (self.pv_lo, self.pv_hi):
             s.blockSignals(False)
         # start-condition limits are entered in PV engineering units
-        self.stab_units.setText(f"PV limits are in engineering units (PV range "
+        self.stab_units.setText(f"PV values are in engineering units (PV range "
                                 f"{c.pv_min:g} … {c.pv_max:g}).")
-        for spin, default_pct in ((self.stab_sp, 0.5), (self.stab_pv, 0.5)):
-            if spin.value() == 0:
-                spin.setValue(round(default_pct / 100 * c.pv_span, 3))
-        if self.stab_cv.value() == 0:
-            self.stab_cv.setValue(1.0)
+        lid = (self.io.key, loop_id(self.loop))
+        if getattr(self, "_stab_loaded_for", None) != lid:
+            self._load_start_conditions()
+            self._stab_loaded_for = lid
         if self.outcome is None:
             self.test_trend.clear_data()
         self._update_plan()
+
+    def _start_conditions_settings(self) -> dict:
+        def user(auto, spin):
+            return None if auto.isChecked() else spin.value()
+        return {
+            "window_s": self.stab_window.value(),
+            "deadband": self.stab_db.value() if self.stab_db_on.isChecked() else None,
+            "sp_band": user(self.stab_sp_auto, self.stab_sp),
+            "pv_drift": user(self.stab_pv_auto, self.stab_pv),
+            "cv_drift": user(self.stab_cv_auto, self.stab_cv),
+            "max_wait_min": self.stab_wait.value(),
+            "start_anyway": bool(self.stab_action.currentData()),
+        }
+
+    def _load_start_conditions(self):
+        """Put this loop's saved start conditions on the page (defaults if none)."""
+        c = self.loop.config
+        sc = profiles.start_conditions(self.io.key, loop_id(self.loop))
+        self.stab_window.setValue(int(sc.get("window_s", 10)))
+        db = sc.get("deadband")
+        self.stab_db_on.setChecked(db is not None)
+        self.stab_db.setValue(db if db is not None else round(0.5 / 100 * c.pv_span, 3))
+        for key, auto, spin, default in (
+            ("sp_band", self.stab_sp_auto, self.stab_sp, round(0.005 * c.pv_span, 3)),
+            ("pv_drift", self.stab_pv_auto, self.stab_pv, round(0.005 * c.pv_span, 3)),
+            ("cv_drift", self.stab_cv_auto, self.stab_cv, 1.0),
+        ):
+            val = sc.get(key)
+            auto.setChecked(val is None)
+            spin.setValue(default if val is None else val)
+        self.stab_wait.setValue(float(sc.get("max_wait_min", 3.0)))
+        self.stab_action.setCurrentIndex(0 if sc.get("start_anyway", True) else 1)
 
     def _stability_criteria(self) -> StabilityCriteria:
         span = self.loop.config.pv_span
@@ -979,6 +1037,8 @@ class MainWindow(QMainWindow):
             return None if auto.isChecked() else spin.value() / span * 100.0
 
         return StabilityCriteria(
+            pv_deadband_pct=(self.stab_db.value() / span * 100.0
+                             if self.stab_db_on.isChecked() else None),
             window_s=float(self.stab_window.value()),
             sp_band_pct=pct(self.stab_sp_auto, self.stab_sp),
             pv_drift_pct=pct(self.stab_pv_auto, self.stab_pv),
@@ -998,9 +1058,11 @@ class MainWindow(QMainWindow):
         lp = self.loop
         wait = self.stab_wait.value()
         act = "start anyway" if self.stab_action.currentData() else "cancel"
+        how = (f"the PV stays within ±{self.stab_db.value():g} of setpoint"
+               if self.stab_db_on.isChecked() else "it's steady (see Start conditions)")
         steps = [
-            f"Watch the loop for {self.stab_window.value()} s until it's steady (see Start "
-            f"conditions); wait up to {wait:g} min, then {act}."
+            f"Watch the loop for {self.stab_window.value()} s until {how}; wait up to "
+            f"{wait:g} min, then {act}."
         ]
         if lp.permit_tag:
             steps.append(f"Set the permission bit <b>{lp.permit_tag} = {lp.permit_value}</b>.")
@@ -1085,6 +1147,7 @@ class MainWindow(QMainWindow):
         self.test_worker.finished_ok.connect(self._test_done)
         self.test_worker.aborted.connect(self._test_aborted)
         self.test_worker.finished.connect(self._test_thread_finished)
+        profiles.save_start_conditions(self.io.key, loop_id(lp), self._start_conditions_settings())
         self._set_test_running(True)
         self.test_status.setText("Starting…")
         self.test_worker.start()
@@ -1095,8 +1158,7 @@ class MainWindow(QMainWindow):
         self.btn_test_back.setEnabled(not running)
         self.btn_save_data.setEnabled(not running and len(self.test_trend.t) > 0)
         for wdg in (self.rb_relay, self.rb_step, self.param_stack, self.pv_lo, self.pv_hi,
-                    self.max_dur, self.stab_window, self.stab_sp_auto, self.stab_pv_auto,
-                    self.stab_cv_auto, self.stab_wait, self.stab_action):
+                    self.max_dur, self.stab_box):
             wdg.setEnabled(not running)
 
     def _abort_test(self):
@@ -1157,6 +1219,39 @@ class MainWindow(QMainWindow):
         self.warn_label = label("", "warn")
         self.warn_label.hide()
         mcl.addWidget(self.warn_label)
+        drow = QHBoxLayout()
+        drow.addWidget(QLabel("Dead time used for tuning"))
+        self.theta_spin = QDoubleSpinBox()
+        self.theta_spin.setRange(0.0, 1e5)
+        self.theta_spin.setDecimals(2)
+        self.theta_spin.setSuffix(" s")
+        self.theta_spin.setToolTip(
+            "Measured by the test. If you know the real transport delay (e.g. pipe volume / "
+            "flow), or it gets longer at low flow, enter it here – all tunings and the "
+            "preview are recalculated.")
+        self.theta_spin.valueChanged.connect(self._theta_changed)
+        drow.addWidget(self.theta_spin)
+        self.btn_theta_reset = QPushButton("Use measured")
+        self.btn_theta_reset.clicked.connect(self._theta_reset)
+        drow.addWidget(self.btn_theta_reset)
+        drow.addStretch(1)
+        mcl.addLayout(drow)
+        rrow = QHBoxLayout()
+        rrow.addWidget(QLabel("Also preview with dead time"))
+        self.theta_extra = QSpinBox()
+        self.theta_extra.setRange(0, 300)
+        self.theta_extra.setValue(50)
+        self.theta_extra.setPrefix("+")
+        self.theta_extra.setSuffix(" %")
+        self.theta_extra.setToolTip("Shows how the selected tuning behaves if the dead time "
+                                    "is longer than expected. 0 = don't show.")
+        self.theta_extra.valueChanged.connect(self._final_changed)
+        rrow.addWidget(self.theta_extra)
+        rrow.addStretch(1)
+        mcl.addLayout(rrow)
+        self.dt_advice = label("", "muted")
+        self.dt_advice.hide()
+        mcl.addWidget(self.dt_advice)
         ll.addWidget(mc)
 
         sc, scl = card()
@@ -1266,7 +1361,34 @@ class MainWindow(QMainWindow):
 
     @property
     def model(self) -> FOPDT | None:
-        return self.outcome.model if self.outcome else None
+        """The model used for tuning: measured, with the dead time the user set."""
+        m = self.outcome.model if self.outcome else None
+        if m is None:
+            return None
+        theta = self.theta_spin.value()
+        if abs(theta - m.theta) < 1e-9:
+            return m
+        return FOPDT(K=m.K, tau=m.tau, theta=theta, fit_quality=m.fit_quality,
+                     source=f"{m.source}, dead time set to {theta:g} s")
+
+    def _theta_changed(self, _v=None):
+        m = self.outcome.model if self.outcome else None
+        if m is None:
+            return
+        self.btn_theta_reset.setEnabled(abs(self.theta_spin.value() - m.theta) > 1e-9)
+        self._show_dt_advice()
+        self._recompute()
+
+    def _theta_reset(self):
+        m = self.outcome.model if self.outcome else None
+        if m is not None:
+            self.theta_spin.setValue(round(m.theta, 2))
+
+    def _show_dt_advice(self):
+        m = self.model
+        adv = dead_time_advice(m) if m else None
+        self.dt_advice.setVisible(bool(adv))
+        self.dt_advice.setText(f"💡 {adv}" if adv else "")
 
     def _refresh_results(self):
         if self.outcome is None or self.loop is None:
@@ -1301,6 +1423,14 @@ class MainWindow(QMainWindow):
                 "when the test started, or the PV is noisy compared with the swing. Let the "
                 "loop settle and test again, increase the output swing, or try a step test.")
         self.model_label.setText("<br>".join(lines))
+        for wdg in (self.theta_spin, self.btn_theta_reset, self.theta_extra):
+            wdg.setEnabled(m is not None)
+        if m is not None:
+            self.theta_spin.blockSignals(True)
+            self.theta_spin.setValue(round(m.theta, 2))
+            self.theta_spin.blockSignals(False)
+            self.btn_theta_reset.setEnabled(False)
+        self._show_dt_advice()
         warns = list(dict.fromkeys(self.outcome.warnings))
         self.warn_label.setVisible(bool(warns))
         self.warn_label.setText("⚠  " + "\n⚠  ".join(warns))
@@ -1314,7 +1444,7 @@ class MainWindow(QMainWindow):
             return
         lp = self.loop
         self.fit_plot.plot_top(t, [lp.to_eu(v) for v in pv], "Measured", PV_COLOR)
-        m = self.model
+        m = self.outcome.model  # as measured (not the dead time the user may have set)
         if m is None:
             return
         if self.outcome.kind == "step":
@@ -1415,6 +1545,12 @@ class MainWindow(QMainWindow):
         self.preview_plot.plot_top(new.t, new.sp, "Setpoint", SP_COLOR, dash=True)
         self.preview_plot.plot_top(cur.t, cur.pv, "Current gains", ALT_COLOR)
         self.preview_plot.plot_top(new.t, new.pv, "Selected gains", PV_COLOR, width=3)
+        extra = self.theta_extra.value()
+        if extra > 0:  # same gains, longer dead time than expected
+            m_long = FOPDT(K=m.K, tau=m.tau, theta=m.theta * (1 + extra / 100.0))
+            longer = simulate_closed_loop(m_long, g, cv0=cv0, duration=dur)
+            self.preview_plot.plot_top(longer.t, longer.pv, f"Selected, dead time +{extra} %",
+                                       "#bc4c00", dash=True)
         self.preview_plot.plot_bottom(cur.t, cur.cv, "Current", ALT_COLOR)
         self.preview_plot.plot_bottom(new.t, new.cv, "Selected", CV_COLOR, width=3)
 
@@ -1424,9 +1560,26 @@ class MainWindow(QMainWindow):
 
         unstable = lambda s: np.max(np.abs(s.pv)) > 50 or math.isinf(s.settling_time)  # noqa: E731
         warn = (" <b style='color:#cf222e'>– looks unstable!</b>" if unstable(new) else "")
+
+        def robust(gains, colour):
+            mg = stability_margins(m, gains)
+            if math.isinf(mg.delay_margin_s):
+                return "very robust (no stability limit found)"
+            if mg.delay_margin_s <= 0:
+                return "<b style='color:#cf222e'>unstable on this model</b>"
+            th_max = mg.max_dead_time(m)
+            grow = (f" (+{mg.delay_margin_s / m.theta * 100:.0f} %)" if m.theta > 1e-6 else "")
+            txt = (f"tolerates dead time up to <b>{th_max:.3g} s</b>{grow} · gain margin "
+                   f"{mg.gain_margin:.1f} · phase margin {mg.phase_margin_deg:.0f}°")
+            if mg.delay_margin_s < 0.5 * m.theta or mg.gain_margin < 2.0:
+                txt += " <b style='color:#9a6700'>– not much safety margin</b>"
+            return f"<span style='color:{colour}'>{txt}</span>"
+
         self.metrics_label.setText(
             f"<b style='color:{PV_COLOR}'>Selected:</b> {desc(new)}{warn}<br>"
-            f"<span style='color:{ALT_COLOR}'><b>Current:</b> {desc(cur)}</span>")
+            f"&nbsp;&nbsp;&nbsp;Robustness: {robust(g, '#1f2328')}<br>"
+            f"<span style='color:{ALT_COLOR}'><b>Current:</b> {desc(cur)}<br>"
+            f"&nbsp;&nbsp;&nbsp;Robustness: {robust(self.cur_gains, ALT_COLOR)}</span>")
 
     def _write_gains(self):
         if self.loop is None:
@@ -1511,6 +1664,8 @@ class MainWindow(QMainWindow):
             "test": self.outcome.kind,
             "model": None if m is None else {"K": m.K, "tau_s": m.tau, "theta_s": m.theta,
                                              "fit_r2": m.fit_quality, "source": m.source},
+            "measured_dead_time_s": None if self.outcome.model is None
+            else self.outcome.model.theta,
             "relay": None if self.outcome.relay is None else {
                 "Ku": self.outcome.relay.Ku, "period_s": self.outcome.relay.Pu},
             "original_gains": self.original_gains,

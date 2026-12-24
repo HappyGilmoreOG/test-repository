@@ -234,10 +234,13 @@ def test_manual_control_profiles(tmp_path, monkeypatch):
     # follows a custom loop's rename and delete
     profiles.save_custom_loop(k, htst_spec())
     profiles.save_manual_control(k, "custom:TIC420 HTST heat", {"permit_tag": "X", "permit_value": 0})
+    profiles.save_start_conditions(k, "custom:TIC420 HTST heat", {"deadband": 1.0})
     profiles.save_custom_loop(k, htst_spec(name="New"), old_name="TIC420 HTST heat")
     assert profiles.manual_control(k, "custom:New") == {"permit_tag": "X", "permit_value": 0}
+    assert profiles.start_conditions(k, "custom:New") == {"deadband": 1.0}
     profiles.delete_custom_loop(k, "New")
     assert profiles.manual_control(k, "custom:New") == {}
+    assert profiles.start_conditions(k, "custom:New") == {}
 
 
 # ---- manual output tag (e.g. the tag wired to a PIDE's CVProg pin) ---------

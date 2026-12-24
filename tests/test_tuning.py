@@ -144,3 +144,30 @@ def test_simulate_fopdt_tolerates_duplicate_timestamps():
     y = simulate_fopdt(t, cv, 1.0, 10.0, 2.0, 50.0)
     assert np.isfinite(y).all()
     assert y[-1] == pytest.approx(5.0 * (1 - np.exp(-(49.5 - 7) / 10)), rel=0.05)
+
+
+def test_stability_margins_predict_dead_time_limit():
+    """The delay margin says how much extra dead time a tuning survives:
+    just below it the loop settles, just above it it oscillates."""
+    from pid_autotuner.tuning import (
+        FOPDT,
+        all_rules,
+        dead_time_advice,
+        simulate_closed_loop,
+        stability_margins,
+    )
+
+    for m in (FOPDT(1.0, 20, 4), FOPDT(0.8, 10, 15)):
+        g = all_rules(m, None, None)[0].gains
+        mg = stability_margins(m, g)
+        assert mg.gain_margin > 2 and 45 < mg.phase_margin_deg < 90
+
+        def tail_swing(theta):
+            r = simulate_closed_loop(FOPDT(m.K, m.tau, theta), g, duration=60 * (m.tau + theta))
+            tail = r.pv[int(0.85 * len(r.pv)):]
+            return float(tail.max() - tail.min())
+
+        assert tail_swing(m.theta + 0.85 * mg.delay_margin_s) < 2
+        assert tail_swing(m.theta + 1.15 * mg.delay_margin_s) > 10
+    assert dead_time_advice(FOPDT(1, 20, 2)) is None
+    assert "DEDT" in dead_time_advice(FOPDT(1, 10, 15))

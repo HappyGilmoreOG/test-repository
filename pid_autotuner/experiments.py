@@ -56,6 +56,11 @@ class StabilityCriteria:
     cv_drift_pct: float | None = None  # output change between window halves below this
     max_wait_s: float | None = None  # None = 10 % of the maximum test duration
     start_anyway: bool = True  # not steady in time: start with a warning, else cancel
+    # PV deadband around setpoint (% of span). When set and the loop is in auto,
+    # the loop counts as steady as soon as every PV sample in the window is within
+    # ±deadband of setpoint - wobble and drift inside the band are ignored.
+    # In manual (no setpoint to hold) the checks above apply.
+    pv_deadband_pct: float | None = None
 
 
 AUTO_FLOOR = {"sp": 0.15, "pv": 0.3, "cv": 0.5}  # minimum automatic limits, %
@@ -499,6 +504,11 @@ def _stability(
         return user if user is not None else max(3 * noise(w), AUTO_FLOOR[key])
 
     items = []
+    if at_setpoint and crit.pv_deadband_pct is not None:
+        sp = np.asarray(data.sp)[win]
+        worst = float(np.max(np.abs(pv - sp)))
+        items.append(("db", worst, crit.pv_deadband_pct))
+        return worst <= crit.pv_deadband_pct, items
     if at_setpoint:
         sp = np.asarray(data.sp)[win]
         items.append(("sp", abs(float(np.mean(pv - sp))), limit(crit.sp_band_pct, pv, "sp")))
@@ -518,7 +528,8 @@ def _is_steady(
 
 def describe_stability(items, pv_span: float, pv_unit: str = "") -> str:
     """Human-readable version of :func:`_stability`'s checks, PV in eng. units."""
-    names = {"sp": "PV off setpoint", "pv": "PV drift", "cv": "output drift"}
+    names = {"sp": "PV off setpoint", "pv": "PV drift", "cv": "output drift",
+             "db": "PV furthest from setpoint"}
     parts = []
     for key, v, lim in items:
         if key == "cv":
@@ -526,6 +537,10 @@ def describe_stability(items, pv_span: float, pv_unit: str = "") -> str:
         else:
             val = f"{v * pv_span / 100:.3g}{pv_unit}"
             lim_s = f"{lim * pv_span / 100:.3g}{pv_unit}"
+        if key == "db":
+            mark = "✔" if v <= lim else "✖"
+            parts.append(f"{mark} {names[key]} {val} (deadband ±{lim_s})")
+            continue
         mark = "✔" if v < lim else "✖"
         parts.append(f"{mark} {names[key]} {val} (limit {lim_s})")
     return ",  ".join(parts)

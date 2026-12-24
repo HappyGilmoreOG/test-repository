@@ -8,7 +8,8 @@ the ``LOGIX_AUTOTUNER_HOME`` environment variable). Layout::
         "custom": {"<loop name>": {...CustomLoopSpec...}},
         "gain_overrides": {"<PIDE/PID tag>": {...gain store spec...}},
         "manual_control": {"<loop id>": {"permit_tag": "<BOOL tag>", "permit_value": 1,
-                                         "cv_tag": "<tag to write the output to>"}}
+                                         "cv_tag": "<tag to write the output to>"}},
+        "start_conditions": {"<loop id>": {...Run test page start conditions...}}
       }
     }
 
@@ -53,8 +54,12 @@ def _section(data: dict, key: str) -> dict:
     sec = data.setdefault(key, {})
     sec.setdefault("custom", {})
     sec.setdefault("gain_overrides", {})
-    sec.setdefault("manual_control", {})
+    for name in PER_LOOP:
+        sec.setdefault(name, {})
     return sec
+
+
+PER_LOOP = ("manual_control", "start_conditions")  # sections keyed by loop id
 
 
 def custom_loops(key: str) -> dict[str, CustomLoopSpec]:
@@ -73,9 +78,10 @@ def save_custom_loop(key: str, spec: CustomLoopSpec, old_name: str | None = None
     sec = _section(data, key)
     if old_name and old_name != spec.name:
         sec["custom"].pop(old_name, None)
-        permit = sec["manual_control"].pop(f"custom:{old_name}", None)
-        if permit:
-            sec["manual_control"][f"custom:{spec.name}"] = permit
+        for name in PER_LOOP:
+            entry = sec[name].pop(f"custom:{old_name}", None)
+            if entry:
+                sec[name][f"custom:{spec.name}"] = entry
     sec["custom"][spec.name] = spec.to_dict()
     _save_all(data)
 
@@ -84,7 +90,8 @@ def delete_custom_loop(key: str, name: str) -> None:
     data = _load_all()
     sec = _section(data, key)
     sec["custom"].pop(name, None)
-    sec["manual_control"].pop(f"custom:{name}", None)
+    for section in PER_LOOP:
+        sec[section].pop(f"custom:{name}", None)
     _save_all(data)
 
 
@@ -123,4 +130,17 @@ def save_manual_control(key: str, loop_id: str, settings: dict | None) -> None:
         sec["manual_control"][loop_id] = clean
     else:
         sec["manual_control"].pop(loop_id, None)
+    _save_all(data)
+
+
+def start_conditions(key: str, loop_id: str) -> dict:
+    """The Run test page's start conditions saved for a loop (empty if none).
+    PV values are in engineering units; None means automatic / off."""
+    return dict(_load_all().get(key, {}).get("start_conditions", {}).get(loop_id) or {})
+
+
+def save_start_conditions(key: str, loop_id: str, settings: dict) -> None:
+    data = _load_all()
+    sec = _section(data, key)
+    sec["start_conditions"][loop_id] = dict(settings)
     _save_all(data)

@@ -216,12 +216,39 @@ only when it is steady. On the *Run test* page, **Start conditions** sets:
 | PV drift less than | Change in average PV between the two halves of the window | 3× noise, min 0.3 % of span |
 | Output drift less than | The same for the output, in % | 3× noise, min 0.5 % |
 | Wait up to | How long to wait for the loop to settle (0 = check once) | 3 min |
+| PV deadband ± | Loop in auto: steady as soon as **every** PV reading in the window is within ± this of setpoint. Wobble inside the band is ignored and the three checks above are skipped. | Off |
 | If not steady by then | Start anyway with a warning, or cancel the test | Start anyway |
 
-PV limits are in engineering units. "Automatic" adapts to the loop's noise;
+Example: setpoint 36°, deadband ±1 → the test starts once the PV has stayed
+between 35° and 37° for the whole watch time, however much it wobbles inside.
+
+Start conditions are saved per loop. PV limits are in engineering units. "Automatic" adapts to the loop's noise;
 untick it to enter your own limit. While waiting, the status line shows each
 check, its measured value and its limit (✔ / ✖), so you can see what's holding
 the test up.
+
+## Loops with long dead time
+
+The tests measure the dead time θ (time from an output change until the PV
+starts to move) and every tuning rule uses it. The results page shows θ/τ (dead time
+÷ lag): above about 0.5 dead time matters; above 1 the loop is dead-time
+dominant. Then the app shows advice, and you can:
+
+* **Dead time used for tuning** – enter the real or worst-case dead time (e.g.
+  pipe volume ÷ lowest flow). All tunings and the preview are recalculated;
+  *Use measured* puts the measured value back.
+* **Also preview with dead time +N %** – the preview draws a dashed line showing
+  the selected gains on a process whose dead time is longer than expected.
+* **Robustness** (under the preview) – for the selected and current gains: the
+  longest dead time the loop tolerates before it starts to oscillate, plus gain
+  and phase margin. Pick a tuning whose limit is comfortably above the longest
+  dead time you expect; it's flagged when there isn't much margin.
+* Keep the response speed at or left of the middle and use PI (no derivative).
+  For very long dead times, Logix's IMC function block or a Smith predictor
+  built with the DEDT instruction can do better than any PID tuning.
+
+The simulator's `TIC_730_Glycol_Cooler` (36 ° setpoint, dead time 2.5× the
+lag, noisy PV) shows all of this.
 
 ## Safety
 

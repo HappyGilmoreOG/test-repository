@@ -767,6 +767,87 @@ def gains_from_values(p: float, i: float, d: float, fmt: GainFormat) -> PIDGains
 
 
 @dataclass
+class Margins:
+    """Classical stability margins of a PID tuning on an FOPDT model.
+
+    ``delay_margin_s``: how much *extra* dead time the loop tolerates before
+    it starts to oscillate (phase margin / crossover frequency). The most
+    useful number for loops whose dead time varies (e.g. with flow).
+    """
+
+    gain_margin: float  # how many times the gain can grow before oscillation
+    phase_margin_deg: float
+    delay_margin_s: float
+    crossover_rad_s: float
+
+    def max_dead_time(self, model: "FOPDT") -> float:
+        return model.theta + self.delay_margin_s
+
+
+def stability_margins(model: FOPDT, gains: PIDGains, d_filter: float = 0.1) -> Margins:
+    """Frequency-response margins of controller x process.
+
+    Controller: ideal PID, Kc (1 + 1/(Ti s) + Td s / (d_filter Td s + 1)).
+    Process: |K| e^(-theta s) / (tau s + 1). (Sign is handled by the
+    controller's action, so the process gain is taken as positive.)
+    """
+    K = abs(model.K)
+    tau, theta = max(model.tau, 1e-6), max(model.theta, 0.0)
+    base = 1.0 / (tau + theta + 1e-9)
+    w = base * np.logspace(-4, 4, 40000)
+    s = 1j * w
+    c = 1.0 + (0.0 if math.isinf(gains.Ti) or gains.Ti <= 0 else 1.0 / (gains.Ti * s))
+    if gains.Td > 0:
+        c = c + gains.Td * s / (d_filter * gains.Td * s + 1.0)
+    L = gains.Kc * c * K * np.exp(-theta * s) / (tau * s + 1.0)
+    mag = np.abs(L)
+    ph = np.unwrap(np.angle(L))
+    # gain crossover: first drop of |L| through 1
+    down = np.where((mag[:-1] >= 1.0) & (mag[1:] < 1.0))[0]
+    if len(down) == 0:
+        pm, wc, dm = math.inf, 0.0, math.inf
+    else:
+        i = down[0]
+        f = (mag[i] - 1.0) / (mag[i] - mag[i + 1])
+        wc = float(w[i] + f * (w[i + 1] - w[i]))
+        phc = float(ph[i] + f * (ph[i + 1] - ph[i]))
+        pm = math.degrees(phc) + 180.0
+        pm = (pm + 180.0) % 360.0 - 180.0
+        dm = max(math.radians(pm), 0.0) / wc
+    # phase crossover: first time the phase passes -180 deg
+    cross = np.where((ph[:-1] > -math.pi) & (ph[1:] <= -math.pi))[0]
+    if len(cross) == 0:
+        gm = math.inf
+    else:
+        i = cross[0]
+        f = (ph[i] + math.pi) / (ph[i] - ph[i + 1])
+        gm = 1.0 / float(mag[i] + f * (mag[i + 1] - mag[i]))
+    return Margins(gm, pm, dm, wc)
+
+
+def dead_time_advice(model: FOPDT) -> str | None:
+    """Plain-language advice for loops with significant dead time."""
+    r = model.controllability
+    if r < 0.5:
+        return None
+    text = (
+        f"Dead time is {r:.1f}× the lag. The loop can't respond faster than the dead time "
+        f"(≈{model.theta:.3g} s), so keep the response speed at or left of the middle, "
+        "prefer a PI tuning (Lambda), and keep derivative off – it amplifies noise and "
+        "helps little here. Check the robustness figure below: if the dead time can grow "
+        "(lower flow, longer transport), choose a tuning that tolerates the longest "
+        "dead time you expect."
+    )
+    if r >= 1.0:
+        text += (
+            " For long dead times, Logix's IMC (Internal Model Control) function block, or "
+            "a Smith predictor built with the DEDT instruction, can control tighter than "
+            "any PID setting."
+        )
+    return text
+
+
+@dataclass
 class SimResult:
     t: np.ndarray
     sp: np.ndarray
