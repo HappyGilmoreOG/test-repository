@@ -44,7 +44,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..experiments import RelayParams, SafetyLimits, StepParams, TestOutcome, suggest_limits
+from ..experiments import (
+    RelayParams,
+    SafetyLimits,
+    StabilityCriteria,
+    StepParams,
+    TestOutcome,
+    suggest_limits,
+)
 from .. import __version__, profiles, updates
 from ..logix import CustomLoop, CustomLoopSpec, LogixConnection, LoopAdapter, make_loop
 from ..simulator import SimulatedController
@@ -73,7 +80,7 @@ from .widgets import (
 from .tag_dialogs import (
     CustomLoopDialog,
     GainLocationDialog,
-    ManualPermitDialog,
+    ManualControlDialog,
     TagBrowserDialog,
     TagCatalog,
 )
@@ -124,10 +131,14 @@ def open_loop(io, kind: str, ident, typ: str | None, key: str):
         loop = CustomLoop(io, ident)
     else:
         loop = make_loop(io, ident, typ, profiles.gain_override(key, ident))
-    permit = profiles.manual_permit(key, loop_id(loop))
-    if permit:
-        io.read([permit["tag"]])  # fail now, not mid-test, if the bit can't be read
-        loop.set_manual_permit(permit["tag"], permit["value"])
+    mc = profiles.manual_control(key, loop_id(loop))
+    extra = [t for t in (mc.get("permit_tag"), mc.get("cv_tag")) if t]
+    if extra:
+        io.read(extra)  # fail now, not mid-test, if a tag can't be read
+    if mc.get("permit_tag"):
+        loop.set_manual_permit(mc["permit_tag"], mc.get("permit_value", 1))
+    if mc.get("cv_tag") and kind != "custom":
+        loop.set_manual_output_tag(mc["cv_tag"])
     loop.read_status()
     return loop, loop.gain_store.read_values()
 
@@ -440,10 +451,10 @@ class MainWindow(QMainWindow):
         self.btn_gain_loc.clicked.connect(self._change_gain_location)
         self.btn_gain_loc.setEnabled(False)
         grow.addWidget(self.btn_gain_loc)
-        self.btn_permit = QPushButton("Manual permission bit…")
+        self.btn_permit = QPushButton("Manual control…")
         self.btn_permit.setToolTip(
-            "If your program only allows manual while a bit is on, choose that bit: it is "
-            "set during tests and put back afterwards")
+            "Which tag the test writes the output to (e.g. the tag wired to a PIDE's "
+            "CVProg), and a bit to turn on if your program only allows manual while it's set")
         self.btn_permit.clicked.connect(self._change_permit)
         self.btn_permit.setEnabled(False)
         grow.addWidget(self.btn_permit)
@@ -598,11 +609,13 @@ class MainWindow(QMainWindow):
         if self.loop is None or self._busy():
             return
         lid = loop_id(self.loop)
-        dlg = ManualPermitDialog(self.io, self.catalog, self.loop.tag,
-                                 profiles.manual_permit(self.io.key, lid), self)
+        native = (None if self.loop.instruction == "Custom"
+                  else f"{self.loop.tag}.{self.loop.native_cv_member}")
+        dlg = ManualControlDialog(self.io, self.catalog, self.loop.tag,
+                                  profiles.manual_control(self.io.key, lid), native, self)
         if dlg.exec() != QDialog.Accepted:
             return
-        profiles.save_manual_permit(self.io.key, lid, dlg.result_spec)
+        profiles.save_manual_control(self.io.key, lid, dlg.result_settings)
         if self.loop.instruction == "Custom":
             self._open_loop("custom", self.custom_specs[self.loop.tag], None)
         else:
@@ -680,9 +693,11 @@ class MainWindow(QMainWindow):
                     f"PV range {c.pv_min:g} … {c.pv_max:g} &nbsp;·&nbsp; output limits "
                     f"{c.cv_min:g} … {c.cv_max:g} %<br>")
         permit = ""
+        if lp.instruction != "Custom":
+            permit += f"During tests the output is written to <b>{lp.manual_output_tag}</b><br>"
         if lp.permit_tag:
-            permit = (f"Manual permission: sets <b>{lp.permit_tag} = {lp.permit_value}</b> "
-                      "during tests, then puts it back<br>")
+            permit += (f"Manual permission: sets <b>{lp.permit_tag} = {lp.permit_value}</b> "
+                       "during tests, then puts it back<br>")
         self.loop_info.setText(
             head
             + permit
@@ -796,6 +811,62 @@ class MainWindow(QMainWindow):
         self.rb_relay.toggled.connect(lambda c: self.param_stack.setCurrentIndex(0 if c else 1))
         self.rb_relay.toggled.connect(self._update_plan)
 
+        # start conditions: when is the loop steady enough to start?
+        stab = QGroupBox("Start conditions – when is the loop steady enough?")
+        stf = QFormLayout(stab)
+        stf.addRow(label(
+            "Before touching the loop the test watches it in its current mode. It starts "
+            "when all of these hold over the watch time. <i>Automatic</i> = 3× the "
+            "measured noise (with a small minimum).", "muted"))
+        self.stab_window = QSpinBox()
+        self.stab_window.setRange(3, 600)
+        self.stab_window.setValue(10)
+        self.stab_window.setSuffix(" s")
+        self.stab_window.setToolTip("Longer = stricter check, but a longer wait before the test.")
+        stf.addRow("Watch the loop for", self.stab_window)
+
+        def limit_row(tip: str):
+            auto = QCheckBox("Automatic")
+            auto.setChecked(True)
+            spin = QDoubleSpinBox()
+            spin.setRange(0.0, 1e6)
+            spin.setDecimals(3)
+            spin.setEnabled(False)
+            spin.setToolTip(tip)
+            auto.toggled.connect(lambda c: spin.setEnabled(not c))
+            row = QWidget()
+            h = QHBoxLayout(row)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.addWidget(auto)
+            h.addWidget(spin, 1)
+            return row, auto, spin
+
+        r1, self.stab_sp_auto, self.stab_sp = limit_row(
+            "Average distance between PV and setpoint must be below this (loop in auto).")
+        r2, self.stab_pv_auto, self.stab_pv = limit_row(
+            "How much the PV may change between the first and second half of the watch time.")
+        r3, self.stab_cv_auto, self.stab_cv = limit_row(
+            "How much the output may change between the first and second half of the "
+            "watch time.")
+        self.stab_cv.setSuffix(" %")
+        stf.addRow("PV within ± of setpoint", r1)
+        stf.addRow("PV drift less than", r2)
+        stf.addRow("Output drift less than", r3)
+        self.stab_units = label("", "muted")
+        stf.addRow(self.stab_units)
+        self.stab_wait = QDoubleSpinBox()
+        self.stab_wait.setRange(0.0, 240.0)
+        self.stab_wait.setDecimals(1)
+        self.stab_wait.setValue(3.0)
+        self.stab_wait.setSuffix(" min")
+        self.stab_wait.setToolTip("0 = don't wait: check once, then act as chosen below.")
+        self.stab_action = QComboBox()
+        self.stab_action.addItem("Start anyway (with a warning)", True)
+        self.stab_action.addItem("Cancel the test", False)
+        stf.addRow("Wait up to", self.stab_wait)
+        stf.addRow("If not steady by then", self.stab_action)
+        ll.addWidget(stab)
+
         safe = QGroupBox("Safety limits – test aborts if crossed")
         gf = QFormLayout(safe)
         self.pv_lo = QDoubleSpinBox()
@@ -811,8 +882,11 @@ class MainWindow(QMainWindow):
         gf.addRow("PV high limit", self.pv_hi)
         gf.addRow("Max test duration", self.max_dur)
         ll.addWidget(safe)
-        for s in (self.relay_amp, self.relay_asym, self.step_size, self.pv_lo, self.pv_hi):
+        for s in (self.relay_amp, self.relay_asym, self.step_size, self.pv_lo, self.pv_hi,
+                  self.stab_wait):
             s.valueChanged.connect(self._update_plan)
+        self.stab_window.valueChanged.connect(self._update_plan)
+        self.stab_action.currentIndexChanged.connect(self._update_plan)
 
         self.plan_label = label("", "muted")
         pc, pl = card()
@@ -886,9 +960,32 @@ class MainWindow(QMainWindow):
         self.pv_hi.setValue(lim.pv_high_eu)
         for s in (self.pv_lo, self.pv_hi):
             s.blockSignals(False)
+        # start-condition limits are entered in PV engineering units
+        self.stab_units.setText(f"PV limits are in engineering units (PV range "
+                                f"{c.pv_min:g} … {c.pv_max:g}).")
+        for spin, default_pct in ((self.stab_sp, 0.5), (self.stab_pv, 0.5)):
+            if spin.value() == 0:
+                spin.setValue(round(default_pct / 100 * c.pv_span, 3))
+        if self.stab_cv.value() == 0:
+            self.stab_cv.setValue(1.0)
         if self.outcome is None:
             self.test_trend.clear_data()
         self._update_plan()
+
+    def _stability_criteria(self) -> StabilityCriteria:
+        span = self.loop.config.pv_span
+
+        def pct(auto, spin):
+            return None if auto.isChecked() else spin.value() / span * 100.0
+
+        return StabilityCriteria(
+            window_s=float(self.stab_window.value()),
+            sp_band_pct=pct(self.stab_sp_auto, self.stab_sp),
+            pv_drift_pct=pct(self.stab_pv_auto, self.stab_pv),
+            cv_drift_pct=None if self.stab_cv_auto.isChecked() else self.stab_cv.value(),
+            max_wait_s=self.stab_wait.value() * 60.0,
+            start_anyway=bool(self.stab_action.currentData()),
+        )
 
     def _update_plan(self):
         if self.loop is None:
@@ -898,30 +995,41 @@ class MainWindow(QMainWindow):
         c = self.loop.config
         cvs = f"{cv:.1f} %" if cv is not None else "its current value"
         mode = "its original mode"
+        lp = self.loop
+        wait = self.stab_wait.value()
+        act = "start anyway" if self.stab_action.currentData() else "cancel"
+        steps = [
+            f"Watch the loop for {self.stab_window.value()} s until it's steady (see Start "
+            f"conditions); wait up to {wait:g} min, then {act}."
+        ]
+        if lp.permit_tag:
+            steps.append(f"Set the permission bit <b>{lp.permit_tag} = {lp.permit_value}</b>.")
+        out = f" (writing the output to <b>{lp.manual_output_tag}</b>)"
         if self.rb_relay.isChecked():
             up = self.relay_amp.value()
             dn = up * self.relay_asym.value()
             levels = (f"{min(cv + up, c.cv_max):.1f} % and {max(cv - dn, c.cv_min):.1f} %"
                       if cv is not None else f"+{up:.1f} % and −{dn:.1f} %")
-            text = (
-                f"1. Watch the loop in its current mode for 10 s to measure noise.<br>"
-                f"2. Switch <b>{self.loop.tag}</b> to manual at {cvs}.<br>"
-                f"3. Switch the output between {levels} each time the PV crosses the "
-                f"setpoint, for {self.relay_cycles.value()} full cycles.<br>"
-            )
+            steps += [
+                f"Switch <b>{lp.tag}</b> to manual at {cvs}{out}.",
+                f"Switch the output between {levels} each time the PV crosses the setpoint, "
+                f"for {self.relay_cycles.value()} full cycles.",
+            ]
         else:
             stp = self.step_size.value()
             to = f"{cv + stp:.1f} %" if cv is not None else f"{stp:+.1f} %"
-            text = (
-                f"1. Switch <b>{self.loop.tag}</b> to manual at {cvs} and hold for "
-                f"{self.step_base.value()} s.<br>"
-                f"2. Step the output to {to} and wait for the PV to settle "
-                f"(max {self.step_max.value()} s).<br>"
-                f"3. Return the output to {cvs}.<br>"
-            )
+            steps += [
+                f"Switch <b>{lp.tag}</b> to manual at {cvs}{out} and hold for "
+                f"{self.step_base.value()} s.",
+                f"Step the output to {to} and wait for the PV to settle "
+                f"(max {self.step_max.value()} s).",
+                f"Return the output to {cvs}.",
+            ]
+        steps.append(f"Return the loop to {mode}"
+                     + (" and put the permission bit back." if lp.permit_tag else "."))
+        text = "".join(f"{i}. {t}<br>" for i, t in enumerate(steps, 1))
         text += (
-            f"4. Return the loop to {mode}.<br><br>"
-            f"The test stops immediately and the loop is restored if the PV goes outside "
+            f"<br>The test stops immediately and the loop is restored if the PV goes outside "
             f"<b>{self.pv_lo.value():g} … {self.pv_hi.value():g}</b>, if someone else changes "
             f"the loop mode, if communication fails, or when you press Abort."
         )
@@ -953,6 +1061,7 @@ class MainWindow(QMainWindow):
                 asymmetry=self.relay_asym.value(),
                 cycles=self.relay_cycles.value(),
                 hysteresis_pct=None if self.relay_hyst_auto.isChecked() else self.relay_hyst.value(),
+                stability=self._stability_criteria(),
             )
         else:
             kind = "step"
@@ -961,6 +1070,7 @@ class MainWindow(QMainWindow):
                 baseline_s=float(self.step_base.value()),
                 max_after_step_s=float(self.step_max.value()),
                 stop_when_settled=self.step_auto_stop.isChecked(),
+                stability=self._stability_criteria(),
             )
         self.outcome = None
         self.reachable = min(self.reachable, 2)
@@ -985,7 +1095,8 @@ class MainWindow(QMainWindow):
         self.btn_test_back.setEnabled(not running)
         self.btn_save_data.setEnabled(not running and len(self.test_trend.t) > 0)
         for wdg in (self.rb_relay, self.rb_step, self.param_stack, self.pv_lo, self.pv_hi,
-                    self.max_dur):
+                    self.max_dur, self.stab_window, self.stab_sp_auto, self.stab_pv_auto,
+                    self.stab_cv_auto, self.stab_wait, self.stab_action):
             wdg.setEnabled(not running)
 
     def _abort_test(self):

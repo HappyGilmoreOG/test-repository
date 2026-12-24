@@ -67,6 +67,9 @@ class _SimLoop:
         self.pv2 = None
         # plant logic: force the loop back to auto unless this BOOL tag is 1
         self.force_auto_unless: str | None = None
+        # FBD wiring: CVProg pin fed from this tag every scan (and the logic
+        # makes the tag track CV while in auto, for bumpless transfer)
+        self.cvprog_wired_from: str | None = None
 
 
 class SimulatedController:
@@ -128,6 +131,17 @@ class SimulatedController:
         self.loops["TIC_510_Pasteurizer"].force_auto_unless = "Program:Past.TIC510_TuneEnable"
         self.flat["Program:Past.TIC510_TuneEnable"] = 0
         self.flat_types["Program:Past.TIC510_TuneEnable"] = "BOOL"
+        # A PIDE whose CVProg input is wired from a separate "SO" tag
+        self._add_pide(
+            "FIC_620_CIP_Supply",
+            SimProcess(K=1.1, tau=8.0, theta=2.0, noise=0.1, pv_bias=50.0, u_bias=45.0),
+            pv_range=(0.0, 200.0),
+            gains={"PGain": 0.3, "IGain": 2.0, "DGain": 0.0},
+            dependent=False,
+        )
+        self.loops["FIC_620_CIP_Supply"].cvprog_wired_from = "Program:CIP.FIC620_SO"
+        self.flat["Program:CIP.FIC620_SO"] = 45.0
+        self.flat_types["Program:CIP.FIC620_SO"] = "REAL"
         for name, typ, val in (
             ("Line1_Running", "BOOL", 1),
             ("Tank1_Level", "REAL", 62.5),
@@ -273,6 +287,8 @@ class SimulatedController:
         m["PV"] = m["PVEUMin"] + pv_pct / 100 * span
         sp_pct = (m["SP"] - m["PVEUMin"]) / span * 100
 
+        if lp.cvprog_wired_from:
+            m["CVProg"] = self.flat[lp.cvprog_wired_from]  # the wire wins every scan
         if m["Manual"]:
             cv = m["CVProg"] if m["ProgOper"] else m["CVOper"]
             lp.e1 = (1 if not m["ControlAction"] else -1) * (sp_pct - pv_pct)
@@ -282,6 +298,8 @@ class SimulatedController:
             )
             cv = m["CV"] + self._pid_increment(lp, gains, pv_pct, sp_pct, not m["ControlAction"])
             m["CVProg"] = m["CVOper"] = cv
+            if lp.cvprog_wired_from:
+                self.flat[lp.cvprog_wired_from] = cv  # logic: SO tracks CV in auto
         cv = min(max(cv, m["CVLLimit"]), m["CVHLimit"])
         m["CV"] = cv
         lp.pv2, lp.pv1 = lp.pv1, pv_pct

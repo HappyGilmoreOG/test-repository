@@ -43,6 +43,25 @@ class SafetyLimits:
 
 
 @dataclass
+class StabilityCriteria:
+    """When the loop is steady enough to start a test.
+
+    Limits are in % of PV span (output: % of output). ``None`` means
+    automatic: 3x the measured sample-to-sample noise, with a small minimum.
+    """
+
+    window_s: float | None = None  # watch this long; None = the test's default
+    sp_band_pct: float | None = None  # |mean(PV - SP)| below this (loop in auto)
+    pv_drift_pct: float | None = None  # PV change between window halves below this
+    cv_drift_pct: float | None = None  # output change between window halves below this
+    max_wait_s: float | None = None  # None = 10 % of the maximum test duration
+    start_anyway: bool = True  # not steady in time: start with a warning, else cancel
+
+
+AUTO_FLOOR = {"sp": 0.15, "pv": 0.3, "cv": 0.5}  # minimum automatic limits, %
+
+
+@dataclass
 class RelayParams:
     amplitude_pct: float = 5.0  # CV swing either side of the starting output
     # Down-swing = amplitude * asymmetry. An asymmetric relay lets the test
@@ -52,10 +71,9 @@ class RelayParams:
     hysteresis_pct: float | None = None  # None = automatic from measured noise
     cycles: int = 4
     baseline_s: float = 10.0
-    # Extra time allowed for the loop to become steady before the test starts.
-    # None = 10 % of the maximum test duration.
-    settle_timeout_s: float | None = None
+    # how long to watch, what counts as steady and how long to wait for it
     poll_s: float = 0.1
+    stability: StabilityCriteria = field(default_factory=StabilityCriteria)
 
 
 @dataclass
@@ -65,6 +83,7 @@ class StepParams:
     max_after_step_s: float = 600.0
     stop_when_settled: bool = True
     poll_s: float = 0.2
+    stability: StabilityCriteria = field(default_factory=StabilityCriteria)
 
 
 @dataclass
@@ -167,11 +186,19 @@ class _Runner:
             late = self.io.now() - t_cmd > self.FOLLOW_TIMEOUT_S
             if late and abs(st.cv_pct - want) > self.FOLLOW_TOL_PCT:
                 raise TestAborted(
-                    f"The output did not follow the value written: commanded {want:.1f} %, "
-                    f"output reads {st.cv_pct:.1f} %. The loop is probably not really in "
-                    "manual - check the manual tag, its polarity, the manual output tag and "
-                    "the output range, logic overriding the output, or an output rate "
-                    "limit slower than the test allows."
+                    f"The output did not follow the value written to "
+                    f"{getattr(self.loop, 'manual_output_tag', 'the output tag')}: commanded "
+                    f"{want:.1f} %, output reads {st.cv_pct:.1f} %. "
+                    + (
+                        "Something is overwriting that tag - usually the PIDE's CVProg (or "
+                        "the PID's SO) is wired from another tag in the logic. Select the "
+                        "loop, click 'Manual control…' and choose the tag that feeds it."
+                        if self.loop.instruction in ("PIDE", "PID") else
+                        "The loop is probably not really in manual - check the manual tag, "
+                        "its polarity, the manual output tag and the output range, or logic "
+                        "overriding the output."
+                    )
+                    + " (An output rate limit slower than the test can also cause this.)"
                 )
         # Skip samples with no new timestamp (controller/clock not updated yet)
         if not self.data.t or t > self.data.t[-1]:
@@ -219,29 +246,11 @@ def run_relay_test(
 
     # 1. Baseline in the current mode: wait until the loop is steady, then
     #    measure noise and the output bias over the last `baseline_s` seconds.
-    r.on_status("Measuring baseline noise…")
-    r.t0 = io.now()
-    settle_timeout = (
-        params.settle_timeout_s
-        if params.settle_timeout_s is not None
-        else 0.1 * limits.max_duration_s
-    )
-    t_next = io.now()
-    steady = False
-    told = False
-    while True:
-        t, _ = r.sample(require_manual=False)
-        if t >= params.baseline_s:
-            steady = _is_steady(r.data, params.baseline_s, at_setpoint=True)
-            if steady or t >= params.baseline_s + settle_timeout:
-                break
-            if not told:
-                r.on_status("Waiting for the loop to settle before starting…")
-                told = True
-        t_next = r.next_tick(t_next, params.poll_s)
+    window = params.stability.window_s or params.baseline_s
+    steady = _wait_until_stable(r, params.stability, window, params.poll_s)
     baseline_end = r.data.t[-1]
     tt, pva, _, cva = r.data.arrays()
-    win = tt >= baseline_end - params.baseline_s
+    win = tt >= baseline_end - window
     pvs, cvs = pva[win], cva[win]
     sp = float(np.median(np.asarray(r.data.sp)[win]))
     bias = float(np.mean(cvs))
@@ -389,6 +398,13 @@ def run_step_test(
     r = _Runner(loop, limits, on_sample, on_status, stop_event)
     io = loop.io
     st0 = loop.read_status()
+    # Wait for the loop to be steady in its current mode before touching it.
+    pre_steady = True
+    if params.stability.max_wait_s != 0 or not params.stability.start_anyway:
+        pre_steady = _wait_until_stable(r, params.stability,
+                                        params.stability.window_s or 10.0, params.poll_s)
+        r.data = TestData()  # the test data starts when manual is taken
+        st0 = loop.read_status()
     cv0 = st0.cv_pct
     cv1 = r.clamp(cv0 + params.step_pct)
     if abs(cv1 - cv0) < 0.5:
@@ -398,9 +414,10 @@ def run_step_test(
     outcome = TestOutcome("step", r.data)
     try:
         r.on_status("Holding output steady (baseline)…")
-        r.t0 = io.now()
-        t_next = r.t0
-        while io.now() - r.t0 < params.baseline_s:
+        if not r.t0:
+            r.t0 = io.now()
+        hold_start = t_next = io.now()
+        while io.now() - hold_start < params.baseline_s:
             r.sample()
             t_next = r.next_tick(t_next, params.poll_s)
         hold_steady = _is_steady(r.data, params.baseline_s, check_cv=False)
@@ -426,6 +443,10 @@ def run_step_test(
 
     t, pv, _, cv = r.data.arrays()
     outcome.model = analyze_step(t, pv, cv, step_time)
+    if not pre_steady:
+        outcome.warnings.append(
+            "The loop wasn't steady (by your start conditions) when the test started, so "
+            "results are less accurate.")
     if not hold_steady:
         outcome.warnings.append(
             "The PV was still moving before the step, so the model may be off. Run the "
@@ -443,38 +464,105 @@ def run_step_test(
     return outcome
 
 
-def _is_steady(
-    data: TestData, window_s: float, check_cv: bool = True, at_setpoint: bool = False
-) -> bool:
-    """True if PV (and CV) show no significant drift over the last window.
+def _stability(
+    data: TestData,
+    window_s: float,
+    crit: StabilityCriteria | None = None,
+    check_cv: bool = True,
+    at_setpoint: bool = False,
+) -> tuple[bool, list[tuple[str, float, float]]]:
+    """Is the loop steady over the last ``window_s``?
 
-    Compares the means of the two halves of the window against the sample
-    noise, with small absolute floors (in % of span). With ``at_setpoint``
-    the PV must also be at the setpoint (a loop in auto that is still away
-    from SP is not steady, however flat it looks over a short window).
+    Returns (steady, [(check, measured, limit), ...]) with check in
+    "sp" (PV away from setpoint), "pv" (PV drift), "cv" (output drift); all
+    values in %. Drift compares the means of the two halves of the window.
+    Automatic limits are 3x the sample-to-sample noise (std of differences
+    / sqrt 2, unaffected by slow drift) with a small minimum.
     """
+    crit = crit or StabilityCriteria()
     t = np.asarray(data.t)
     if len(t) < 6 or t[-1] - t[0] < window_s * 0.9:
-        return False
+        return False, []
     win = t >= t[-1] - window_s
-    ok = True
-    if at_setpoint:
-        pv = np.asarray(data.pv)[win]
-        sp = np.asarray(data.sp)[win]
-        noise = float(np.std(np.diff(pv))) / math.sqrt(2)
-        ok &= abs(float(np.mean(pv - sp))) < max(3 * noise, 0.15)
-    checks = [(data.pv, 0.3)] + ([(data.cv, 0.5)] if check_cv else [])
-    for series, floor in checks:
-        w = np.asarray(series)[win]
-        if len(w) < 6:
-            return False
+    pv = np.asarray(data.pv)[win]
+    if len(pv) < 6:
+        return False, []
+
+    def noise(w):
+        return float(np.std(np.diff(w))) / math.sqrt(2)
+
+    def drift(w):
         h = len(w) // 2
-        drift = abs(w[h:].mean() - w[:h].mean())
-        # sample-to-sample noise (std of differences / sqrt 2); unaffected by
-        # slow drift and free of filter edge effects
-        noise = float(np.std(np.diff(w))) / math.sqrt(2)
-        ok &= drift < max(3 * noise, floor)
-    return bool(ok)
+        return float(abs(w[h:].mean() - w[:h].mean()))
+
+    def limit(user, w, key):
+        return user if user is not None else max(3 * noise(w), AUTO_FLOOR[key])
+
+    items = []
+    if at_setpoint:
+        sp = np.asarray(data.sp)[win]
+        items.append(("sp", abs(float(np.mean(pv - sp))), limit(crit.sp_band_pct, pv, "sp")))
+    items.append(("pv", drift(pv), limit(crit.pv_drift_pct, pv, "pv")))
+    if check_cv:
+        cv = np.asarray(data.cv)[win]
+        items.append(("cv", drift(cv), limit(crit.cv_drift_pct, cv, "cv")))
+    return all(v < lim for _, v, lim in items), items
+
+
+def _is_steady(
+    data: TestData, window_s: float, check_cv: bool = True, at_setpoint: bool = False,
+    crit: StabilityCriteria | None = None,
+) -> bool:
+    return _stability(data, window_s, crit, check_cv, at_setpoint)[0]
+
+
+def describe_stability(items, pv_span: float, pv_unit: str = "") -> str:
+    """Human-readable version of :func:`_stability`'s checks, PV in eng. units."""
+    names = {"sp": "PV off setpoint", "pv": "PV drift", "cv": "output drift"}
+    parts = []
+    for key, v, lim in items:
+        if key == "cv":
+            val, lim_s = f"{v:.2f} %", f"{lim:.2f} %"
+        else:
+            val = f"{v * pv_span / 100:.3g}{pv_unit}"
+            lim_s = f"{lim * pv_span / 100:.3g}{pv_unit}"
+        mark = "✔" if v < lim else "✖"
+        parts.append(f"{mark} {names[key]} {val} (limit {lim_s})")
+    return ",  ".join(parts)
+
+
+def _wait_until_stable(r: "_Runner", crit: StabilityCriteria, window_s: float,
+                       poll_s: float) -> bool:
+    """Sample in the loop's current mode until it meets ``crit``. Returns True
+    if steady; False if the wait ran out and ``crit.start_anyway``; raises
+    TestAborted if it ran out otherwise. ``r.t0`` is set here."""
+    io = r.io
+    max_wait = crit.max_wait_s if crit.max_wait_s is not None else 0.1 * r.limits.max_duration_s
+    r.on_status("Watching the loop to check it's steady…")
+    r.t0 = io.now()
+    t_next = io.now()
+    last_report = -1e9
+    while True:
+        t, st = r.sample(require_manual=False)
+        if t >= window_s:
+            ok, items = _stability(r.data, window_s, crit, at_setpoint=not st.in_manual)
+            if ok:
+                r.on_status("Loop is steady – starting the test.")
+                return True
+            if t >= window_s + max_wait:
+                if crit.start_anyway:
+                    r.on_status("Loop didn't settle in time – starting anyway.")
+                    return False
+                raise TestAborted(
+                    f"The loop didn't become steady within {max_wait / 60:.3g} min. "
+                    + describe_stability(items, r.loop.config.pv_span)
+                    + ". Wait for the process to settle, or relax the start conditions.")
+            if t - last_report >= 2.0:  # don't flood the status line
+                left = window_s + max_wait - t
+                r.on_status(f"Waiting for the loop to settle ({left:.0f} s left): "
+                            + describe_stability(items, r.loop.config.pv_span))
+                last_report = t
+        t_next = r.next_tick(t_next, poll_s)
 
 
 def _time_average(data: TestData, t0: float, t1: float) -> float:

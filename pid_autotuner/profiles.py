@@ -7,7 +7,8 @@ the ``LOGIX_AUTOTUNER_HOME`` environment variable). Layout::
       "<controller key>": {
         "custom": {"<loop name>": {...CustomLoopSpec...}},
         "gain_overrides": {"<PIDE/PID tag>": {...gain store spec...}},
-        "manual_permits": {"<loop id>": {"tag": "<BOOL tag>", "value": 1}}
+        "manual_control": {"<loop id>": {"permit_tag": "<BOOL tag>", "permit_value": 1,
+                                         "cv_tag": "<tag to write the output to>"}}
       }
     }
 
@@ -52,7 +53,7 @@ def _section(data: dict, key: str) -> dict:
     sec = data.setdefault(key, {})
     sec.setdefault("custom", {})
     sec.setdefault("gain_overrides", {})
-    sec.setdefault("manual_permits", {})
+    sec.setdefault("manual_control", {})
     return sec
 
 
@@ -72,9 +73,9 @@ def save_custom_loop(key: str, spec: CustomLoopSpec, old_name: str | None = None
     sec = _section(data, key)
     if old_name and old_name != spec.name:
         sec["custom"].pop(old_name, None)
-        permit = sec["manual_permits"].pop(f"custom:{old_name}", None)
+        permit = sec["manual_control"].pop(f"custom:{old_name}", None)
         if permit:
-            sec["manual_permits"][f"custom:{spec.name}"] = permit
+            sec["manual_control"][f"custom:{spec.name}"] = permit
     sec["custom"][spec.name] = spec.to_dict()
     _save_all(data)
 
@@ -83,7 +84,7 @@ def delete_custom_loop(key: str, name: str) -> None:
     data = _load_all()
     sec = _section(data, key)
     sec["custom"].pop(name, None)
-    sec["manual_permits"].pop(f"custom:{name}", None)
+    sec["manual_control"].pop(f"custom:{name}", None)
     _save_all(data)
 
 
@@ -102,16 +103,24 @@ def save_gain_override(key: str, tag: str, spec: dict | None) -> None:
     _save_all(data)
 
 
-def manual_permit(key: str, loop_id: str) -> dict | None:
-    """{"tag": ..., "value": 0/1} set before taking manual, or None."""
-    return _load_all().get(key, {}).get("manual_permits", {}).get(loop_id)
+def manual_control(key: str, loop_id: str) -> dict:
+    """Per-loop manual-control settings (empty dict if none):
+    permit_tag / permit_value - bit set during tests so the program allows manual;
+    cv_tag - tag the manual output is written to instead of CVProg / SO."""
+    return dict(_load_all().get(key, {}).get("manual_control", {}).get(loop_id) or {})
 
 
-def save_manual_permit(key: str, loop_id: str, spec: dict | None) -> None:
+def save_manual_control(key: str, loop_id: str, settings: dict | None) -> None:
     data = _load_all()
     sec = _section(data, key)
-    if spec and spec.get("tag"):
-        sec["manual_permits"][loop_id] = {"tag": spec["tag"], "value": int(spec.get("value", 1))}
+    clean = {}
+    if settings and settings.get("permit_tag"):
+        clean["permit_tag"] = settings["permit_tag"]
+        clean["permit_value"] = int(settings.get("permit_value", 1))
+    if settings and settings.get("cv_tag"):
+        clean["cv_tag"] = settings["cv_tag"]
+    if clean:
+        sec["manual_control"][loop_id] = clean
     else:
-        sec["manual_permits"].pop(loop_id, None)
+        sec["manual_control"].pop(loop_id, None)
     _save_all(data)

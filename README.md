@@ -171,25 +171,57 @@ structure with `PV`, `SP`, `Out`, `ManualOut` and an `AutoMode` bit where
 0 = manual) whose logic copies `HMI_TIC420_Kc` / `HMI_TIC420_Ti` /
 `HMI_TIC420_Td` (Kc, minutes, minutes) into its PID every scan.
 
-## Loops whose program blocks manual mode
+## Manual control: which tag is written, and permission bits
 
-Some programs keep a loop in auto unless a bit is on (e.g. `Tuning_Enable` or
-`Allow_Manual`), so the autotuner can't take manual and the test stops with
-"The loop did not switch to … manual". Select the loop and click **Manual
-permission bit…**, tick **Set a bit before taking manual**, and pick the bit
-(and whether it should be 1 or 0 during the test). **Check tag** reads it once
-to confirm.
+During a test the autotuner puts the loop in manual and moves the output:
 
-When a test starts, the autotuner sets the bit, waits half a second for the
-logic to see it, then takes manual. When the test ends – finished, aborted or
-failed – it puts the loop back as it was and then returns the bit to the value
-it had before. The setting is saved per loop and per controller, shown in the
-loop's configuration box, and mentioned in the start-test confirmation.
+| Instruction | Manual mode | Output written to (default) |
+|---|---|---|
+| PIDE | Program-Manual (`ProgProgReq` + `ProgManualReq`) | `CVProg` |
+| Ladder PID | Software manual (`SWM`) | `SO` |
+| Custom loop | Your manual tag | Your "Write output to" tag |
 
-The bit stays set for the whole test. If the PC or network fails mid-test the
-autotuner can't put it back, so make sure your logic handles that safely (for
-example a timer that clears it). The simulator's `TIC_510_Pasteurizer` loop is
-forced to auto unless `Program:Past.TIC510_TuneEnable` is 1, to try this out.
+Select a loop and click **Manual control…** to change two things (saved per
+loop and per controller, and shown in the loop's configuration box and the
+test plan):
+
+* **Write the output to – another tag.** In a function block sheet the PIDE's
+  `CVProg` pin is often wired from a tag (e.g. `…_SO`). The wire overwrites
+  anything written to `CVProg` every scan, so the output never moves and the
+  test stops with *"the output did not follow the value written"*. Pick the tag
+  that feeds the pin; the test writes there (in % of output, like `CVProg`) and
+  puts its value back afterwards. The simulator's `FIC_620_CIP_Supply` has its
+  `CVProg` wired from `Program:CIP.FIC620_SO` to try this out.
+* **Manual permission bit.** Some programs keep a loop in auto unless a bit is
+  on (e.g. `Tuning_Enable`). Pick the bit and whether it should be 1 or 0 during
+  the test. The autotuner sets it, waits half a second for the logic to see
+  it, then takes manual; when the test ends – finished, aborted or failed – it
+  restores the loop and then puts the bit back. The simulator's
+  `TIC_510_Pasteurizer` is forced to auto unless
+  `Program:Past.TIC510_TuneEnable` is 1.
+
+These stay in effect for the whole test. If the PC or network fails mid-test
+the autotuner can't put them back, so make sure your logic handles that safely
+(for example a timer that clears the permission bit).
+
+## Start conditions (when is the loop steady enough?)
+
+Before touching the loop, both tests watch it in its current mode and start
+only when it is steady. On the *Run test* page, **Start conditions** sets:
+
+| Setting | Meaning | Automatic value |
+|---|---|---|
+| Watch the loop for | Length of the window checked | 10 s |
+| PV within ± of setpoint | Average PV − SP over the window (loop in auto) | 3× noise, min 0.15 % of span |
+| PV drift less than | Change in average PV between the two halves of the window | 3× noise, min 0.3 % of span |
+| Output drift less than | The same for the output, in % | 3× noise, min 0.5 % |
+| Wait up to | How long to wait for the loop to settle (0 = check once) | 3 min |
+| If not steady by then | Start anyway with a warning, or cancel the test | Start anyway |
+
+PV limits are in engineering units. "Automatic" adapts to the loop's noise;
+untick it to enter your own limit. While waiting, the status line shows each
+check, its measured value and its limit (✔ / ✖), so you can see what's holding
+the test up.
 
 ## Safety
 

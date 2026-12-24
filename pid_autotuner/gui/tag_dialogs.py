@@ -6,7 +6,7 @@
 * :class:`GainSourceWidget` - choose where a loop's gains are read/written.
 * :class:`CustomLoopDialog` - define a loop from individual tags.
 * :class:`GainLocationDialog` - change where a PIDE/PID loop's gains go.
-* :class:`ManualPermitDialog` - bit to set so the program allows manual.
+* :class:`ManualControlDialog` - permission bit and output tag used in tests.
 """
 
 from __future__ import annotations
@@ -582,25 +582,62 @@ class GainLocationDialog(QDialog, _CheckMixin):
         self.accept()
 
 
-class ManualPermitDialog(QDialog, _CheckMixin):
-    """Choose a bit to turn on while a test runs, for programs that only
-    allow a loop into manual when that bit is set."""
+class ManualControlDialog(QDialog, _CheckMixin):
+    """How the autotuner takes a loop to manual during a test:
+    an optional permission bit, and (PIDE / PID) which tag the output is
+    written to."""
 
-    def __init__(self, io: TagIO, catalog: TagCatalog, loop_name: str, spec: dict | None,
-                 parent=None):
+    def __init__(self, io: TagIO, catalog: TagCatalog, loop_name: str, settings: dict,
+                 native_output: str | None, parent=None):
+        """native_output: e.g. "TIC101.CVProg"; None for custom loops (their
+        output tag is part of the loop setup)."""
         super().__init__(parent)
         self.io = io
-        self.setWindowTitle(f"Manual permission bit – {loop_name}")
-        self.resize(720, 380)
+        self.native_output = native_output
+        self.setWindowTitle(f"Manual control – {loop_name}")
+        self.resize(760, 600 if native_output else 400)
         v = QVBoxLayout(self)
         v.addWidget(label(
-            f"If your program blocks manual mode for <b>{loop_name}</b> unless a bit is on "
-            "(e.g. a <i>Tuning_Enable</i> or <i>Allow_Manual</i> bit), choose it here. "
-            "When a test starts the autotuner sets this bit, then takes manual. When the "
-            "test ends – finished, aborted or failed – it puts the bit back to the value "
-            "it had before.", "muted"))
+            f"How the autotuner takes <b>{loop_name}</b> to manual and moves its output "
+            "while a test runs. Everything is put back as it was when the test ends – "
+            "finished, aborted or failed.", "muted"))
+
+        # -- output tag (PIDE / PID only)
+        self.cv_tag = None
+        if native_output:
+            g1 = QGroupBox("Write the output to")
+            l1 = QVBoxLayout(g1)
+            self.rb_native = QRadioButton(f"The instruction itself: {native_output}  (default)")
+            self.rb_other = QRadioButton("Another tag:")
+            grp = QButtonGroup(self)
+            grp.addButton(self.rb_native)
+            grp.addButton(self.rb_other)
+            l1.addWidget(self.rb_native)
+            row = QHBoxLayout()
+            row.addWidget(self.rb_other)
+            self.cv_tag = TagPicker(catalog, "numeric", "e.g. the tag wired to CVProg",
+                                    "Choose the tag to write the manual output to")
+            row.addWidget(self.cv_tag, 1)
+            l1.addLayout(row)
+            l1.addWidget(label(
+                "Choose another tag when the instruction's output input is driven by logic. "
+                "Typical case: in a function block sheet the PIDE's <b>CVProg</b> pin is "
+                "wired from a tag (often named like <i>…_SO</i>), so anything written to "
+                "CVProg is overwritten every scan and the test stops with \"the output did "
+                "not follow\". Pick the tag that feeds the pin. Values are written in % of "
+                "output (0–100), the same as CVProg.", "muted"))
+            self.rb_other.toggled.connect(self.cv_tag.setEnabled)
+            v.addWidget(g1)
+
+        # -- permission bit
+        g2 = QGroupBox("Manual permission bit")
+        l2 = QVBoxLayout(g2)
         self.enable = QCheckBox("Set a bit before taking manual")
-        v.addWidget(self.enable)
+        l2.addWidget(self.enable)
+        l2.addWidget(label(
+            "For programs that block manual mode unless a bit is on (e.g. "
+            "<i>Tuning_Enable</i>). The autotuner sets it, then takes manual; afterwards it "
+            "puts the bit back to the value it had before.", "muted"))
         self.box = QWidget()
         f = QFormLayout(self.box)
         f.setContentsMargins(24, 0, 0, 0)
@@ -611,18 +648,19 @@ class ManualPermitDialog(QDialog, _CheckMixin):
         self.value.addItem("Set it to 0 during the test (bit that blocks manual)", 0)
         f.addRow("Permission bit", self.tag)
         f.addRow("During a test", self.value)
-        v.addWidget(self.box)
-        btn = QPushButton("Check tag – read it now")
+        l2.addWidget(self.box)
+        v.addWidget(g2)
+
+        btn = QPushButton("Check tags – read them now")
         out = label("", "muted")
         out.setTextFormat(Qt.RichText)
-        btn.clicked.connect(lambda: self._start_check([self.tag.text()] if self.tag.text()
-                                                      else [], out))
+        btn.clicked.connect(lambda: self._start_check(self._tags(), out))
         v.addWidget(btn)
         v.addWidget(out)
         v.addWidget(label(
-            "⚠ The bit stays set for the whole test. If the PC or network fails mid-test the "
-            "autotuner can't put it back – make sure your logic handles that safely "
-            "(for example a timer that clears it).", "muted"))
+            "⚠ These stay in effect for the whole test. If the PC or network fails mid-test "
+            "the autotuner can't put them back – make sure your logic handles that safely.",
+            "muted"))
         v.addStretch(1)
         bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         bb.accepted.connect(self._accept)
@@ -630,17 +668,38 @@ class ManualPermitDialog(QDialog, _CheckMixin):
         v.addWidget(bb)
 
         self.enable.toggled.connect(self.box.setEnabled)
-        if spec and spec.get("tag"):
+        if settings.get("permit_tag"):
             self.enable.setChecked(True)
-            self.tag.setText(spec["tag"])
-            self.value.setCurrentIndex(0 if int(spec.get("value", 1)) else 1)
+            self.tag.setText(settings["permit_tag"])
+            self.value.setCurrentIndex(0 if int(settings.get("permit_value", 1)) else 1)
         self.box.setEnabled(self.enable.isChecked())
+        if self.cv_tag is not None:
+            other = bool(settings.get("cv_tag"))
+            (self.rb_other if other else self.rb_native).setChecked(True)
+            self.cv_tag.setText(settings.get("cv_tag", ""))
+            self.cv_tag.setEnabled(other)
+
+    def _tags(self) -> list[str]:
+        tags = []
+        if self.cv_tag is not None:
+            tags.append(self.cv_tag.text() if self.rb_other.isChecked() else self.native_output)
+        if self.enable.isChecked() and self.tag.text():
+            tags.append(self.tag.text())
+        return [t for t in tags if t]
 
     def _accept(self):
         if self.enable.isChecked() and not self.tag.text():
             QMessageBox.warning(self, "Incomplete", "Choose the permission bit, or untick "
                                 "'Set a bit before taking manual'.")
             return
-        self.result_spec = ({"tag": self.tag.text(), "value": int(self.value.currentData())}
-                            if self.enable.isChecked() else None)
+        use_other = self.cv_tag is not None and self.rb_other.isChecked()
+        if use_other and not self.cv_tag.text():
+            QMessageBox.warning(self, "Incomplete", "Choose the tag to write the output to, "
+                                "or select the instruction itself.")
+            return
+        self.result_settings = {
+            "permit_tag": self.tag.text() if self.enable.isChecked() else "",
+            "permit_value": int(self.value.currentData()),
+            "cv_tag": self.cv_tag.text() if use_other else "",
+        }
         self.accept()

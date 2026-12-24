@@ -455,6 +455,7 @@ class LoopAdapter:
         self.io = io
         self.tag = tag
         self.permit_tag, self.permit_value, self._permit_old = "", 1, None
+        self.cv_write_tag, self._cv_write_old = "", None
         self._check_members()
         self.config = self.read_config()
         self._snapshot: dict[str, Any] | None = None
@@ -510,8 +511,26 @@ class LoopAdapter:
 
     PERMIT_SETTLE_S = 0.5  # give the logic a few scans to see the bit
 
+    # Member the output is written to in manual (PIDE: CVProg, PID: SO)
+    native_cv_member = ""
+
+    def set_manual_output_tag(self, tag: str = "") -> None:
+        """Write the manual output (in %) to this tag instead of the
+        instruction's own member - e.g. the tag wired to a PIDE's CVProg pin in
+        a function block sheet, which would otherwise overwrite our writes."""
+        self.cv_write_tag = tag
+
+    @property
+    def manual_output_tag(self) -> str:
+        return self.cv_write_tag or f"{self.tag}.{self.native_cv_member}"
+
+    def _write_cv(self, cv_pct: float) -> None:
+        self.io.write({self.manual_output_tag: float(cv_pct)})
+
     def take_manual(self, cv_pct: float) -> None:
         tag = self.permit_tag
+        if self.cv_write_tag:  # leave it as found afterwards
+            self._cv_write_old = self.io.read([self.cv_write_tag])[self.cv_write_tag]
         if tag:
             self._permit_old = self.io.read([tag])[tag]
             self.io.write({tag: self.permit_value})
@@ -519,12 +538,20 @@ class LoopAdapter:
         try:
             self._take_manual(cv_pct)
         except Exception:
-            self._restore_permit()
+            self._restore_extras()
             raise
 
     def restore(self) -> None:
         try:
             self._restore()
+        finally:
+            self._restore_extras()
+
+    def _restore_extras(self) -> None:
+        try:
+            if self.cv_write_tag and self._cv_write_old is not None:
+                old, self._cv_write_old = self._cv_write_old, None
+                self.io.write({self.cv_write_tag: old})
         finally:
             self._restore_permit()
 
@@ -573,6 +600,7 @@ class PIDELoop(LoopAdapter):
     """
 
     instruction = INSTR_PIDE
+    native_cv_member = "CVProg"
     members_used = (
         "PV", "SP", "CV", "CVProg", "Manual", "Auto", "CasRat", "ProgOper", "Override", "Hand",
         "ProgProgReq", "ProgOperReq", "ProgAutoReq", "ProgManualReq", "ProgCasRatReq",
@@ -624,7 +652,7 @@ class PIDELoop(LoopAdapter):
                 "requests every scan and the autotuner cannot take manual control."
             )
         self._snapshot = snap
-        self._write(CVProg=float(cv_pct))
+        self._write_cv(cv_pct)
         self._write(ProgOperReq=0, ProgAutoReq=0, ProgProgReq=1, ProgManualReq=1)
         ok = self._wait_for(lambda: self.read_status().in_manual)
         # Release the request bits; PIDE keeps the mode it has transitioned to.
@@ -634,11 +662,11 @@ class PIDELoop(LoopAdapter):
             raise ControllerError(
                 "The loop did not switch to Program-Manual. Check for Hand/Override mode "
                 "or logic that is forcing the mode. If your program only allows manual "
-                "while a bit is on, set it under 'Manual permission bit…'."
+                "while a bit is on, set it under 'Manual control…'."
             )
 
     def set_cv(self, cv_pct: float) -> None:
-        self._write(CVProg=float(cv_pct))
+        self._write_cv(cv_pct)
 
     def _restore(self) -> None:
         snap = self._snapshot
@@ -652,7 +680,7 @@ class PIDELoop(LoopAdapter):
                 self._wait_for(lambda: not self.read_status().extra["Manual"])
                 self._write(**{req: 0})
             else:
-                self._write(CVProg=float(snap["CV"]))
+                self._write_cv(float(snap["CV"]))
             if not snap["ProgOper"]:
                 self._write(ProgProgReq=0, ProgOperReq=1)
                 self._wait_for(lambda: not self.read_status().extra["ProgOper"])
@@ -669,6 +697,7 @@ class PIDLoop(LoopAdapter):
     """
 
     instruction = INSTR_PID
+    native_cv_member = "SO"
     members_used = ("PV", "SP", "OUT", "SO", "SWM", "MO", "CA", "PE", "MAXS", "MINS",
                     "MAXO", "MINO", "KP", "KI", "KD")
 
@@ -706,16 +735,16 @@ class PIDLoop(LoopAdapter):
 
     def _take_manual(self, cv_pct: float) -> None:
         self._snapshot = self._read("SWM", "SO", "OUT")
-        self._write(SO=float(cv_pct))
+        self._write_cv(cv_pct)
         self._write(SWM=1)
         if not self._wait_for(lambda: self.read_status().in_manual):
             self._restore()
             raise ControllerError(
                 "The loop did not switch to software manual. If your program only allows "
-                "manual while a bit is on, set it under 'Manual permission bit…'.")
+                "manual while a bit is on, set it under 'Manual control…'.")
 
     def set_cv(self, cv_pct: float) -> None:
-        self._write(SO=float(cv_pct))
+        self._write_cv(cv_pct)
 
     def _restore(self) -> None:
         snap = self._snapshot
@@ -723,10 +752,10 @@ class PIDLoop(LoopAdapter):
             return
         try:
             if snap["SWM"]:
-                self._write(SO=float(snap["SO"]))
+                self._write_cv(float(snap["SO"]))
             else:
                 self._write(SWM=0)
-                self._write(SO=float(snap["SO"]))
+                self._write_cv(float(snap["SO"]))
         finally:
             self._snapshot = None
 
@@ -797,6 +826,10 @@ class CustomLoop(LoopAdapter):
     @property
     def _out_tag(self) -> str:
         return self.spec.manual_cv_tag or self.spec.cv_tag
+
+    @property
+    def manual_output_tag(self) -> str:
+        return self._out_tag
 
     @property
     def _status_tag(self) -> str:

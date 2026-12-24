@@ -174,7 +174,7 @@ PERMIT = "Program:Past.TIC510_TuneEnable"
 
 def test_loop_refuses_manual_without_permission_bit(sim):
     loop = make_loop(sim, "TIC_510_Pasteurizer")
-    with pytest.raises(ControllerError, match="Manual permission bit"):
+    with pytest.raises(ControllerError, match="Manual control"):
         loop.take_manual(50.0)
     assert sim.read([PERMIT])[PERMIT] == 0
     assert loop.read_status().mode.startswith("Auto")
@@ -220,18 +220,52 @@ def test_permission_bit_put_back_when_manual_fails(sim):
     assert sim.read(["Unrelated_Bit"])["Unrelated_Bit"] == 0
 
 
-def test_permission_profiles(tmp_path, monkeypatch):
+def test_manual_control_profiles(tmp_path, monkeypatch):
     from pid_autotuner import profiles
 
     monkeypatch.setenv("LOGIX_AUTOTUNER_HOME", str(tmp_path))
-    profiles.save_manual_permit("simulator", "TIC_510_Pasteurizer", {"tag": PERMIT, "value": 1})
-    assert profiles.manual_permit("simulator", "TIC_510_Pasteurizer") == {"tag": PERMIT, "value": 1}
-    profiles.save_manual_permit("simulator", "TIC_510_Pasteurizer", None)
-    assert profiles.manual_permit("simulator", "TIC_510_Pasteurizer") is None
+    k, lid = "simulator", "TIC_510_Pasteurizer"
+    profiles.save_manual_control(k, lid, {"permit_tag": PERMIT, "permit_value": 1, "cv_tag": ""})
+    assert profiles.manual_control(k, lid) == {"permit_tag": PERMIT, "permit_value": 1}
+    profiles.save_manual_control(k, lid, {"cv_tag": "SO_TAG"})
+    assert profiles.manual_control(k, lid) == {"cv_tag": "SO_TAG"}
+    profiles.save_manual_control(k, lid, None)
+    assert profiles.manual_control(k, lid) == {}
     # follows a custom loop's rename and delete
-    profiles.save_custom_loop("simulator", htst_spec())
-    profiles.save_manual_permit("simulator", "custom:TIC420 HTST heat", {"tag": "X", "value": 0})
-    profiles.save_custom_loop("simulator", htst_spec(name="New"), old_name="TIC420 HTST heat")
-    assert profiles.manual_permit("simulator", "custom:New") == {"tag": "X", "value": 0}
-    profiles.delete_custom_loop("simulator", "New")
-    assert profiles.manual_permit("simulator", "custom:New") is None
+    profiles.save_custom_loop(k, htst_spec())
+    profiles.save_manual_control(k, "custom:TIC420 HTST heat", {"permit_tag": "X", "permit_value": 0})
+    profiles.save_custom_loop(k, htst_spec(name="New"), old_name="TIC420 HTST heat")
+    assert profiles.manual_control(k, "custom:New") == {"permit_tag": "X", "permit_value": 0}
+    profiles.delete_custom_loop(k, "New")
+    assert profiles.manual_control(k, "custom:New") == {}
+
+
+# ---- manual output tag (e.g. the tag wired to a PIDE's CVProg pin) ---------
+SO = "Program:CIP.FIC620_SO"
+
+
+def test_wired_cvprog_fails_with_default_output_member(sim):
+    from pid_autotuner.experiments import StabilityCriteria, StepParams, TestAborted, run_step_test
+
+    loop = make_loop(sim, "FIC_620_CIP_Supply")
+    assert loop.manual_output_tag == "FIC_620_CIP_Supply.CVProg"
+    quick = StabilityCriteria(window_s=3, max_wait_s=20)
+    with pytest.raises(TestAborted, match="did not follow"):
+        run_step_test(loop, StepParams(step_pct=10, baseline_s=3, stability=quick),
+                      suggest_limits(loop, 30))
+    assert loop.read_status().mode.startswith("Auto")
+
+
+def test_manual_output_tag_lets_test_drive_wired_cvprog(sim):
+    from pid_autotuner.experiments import StabilityCriteria, StepParams, run_step_test
+
+    loop = make_loop(sim, "FIC_620_CIP_Supply")
+    loop.set_manual_output_tag(SO)
+    quick = StabilityCriteria(window_s=3, max_wait_s=20)
+    out = run_step_test(loop, StepParams(step_pct=10, baseline_s=5, max_after_step_s=60,
+                                         stability=quick), suggest_limits(loop, 30))
+    m = out.model  # simulator: K=1.1, tau=8, theta=2
+    assert m is not None
+    assert m.K == pytest.approx(1.1, rel=0.2)
+    assert m.theta == pytest.approx(2.0, abs=0.8)
+    assert loop.read_status().mode.startswith("Auto")

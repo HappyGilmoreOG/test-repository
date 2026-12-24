@@ -199,3 +199,39 @@ def test_missing_members_are_all_named():
 
     with pytest.raises(ControllerError, match="CasRat, Hand"):
         PIDELoop(FakeIO(), "L")
+
+
+# ---- adjustable start conditions -------------------------------------------
+def test_user_stability_limits():
+    import numpy as np
+
+    from pid_autotuner.experiments import StabilityCriteria, TestData, _stability
+
+    t = np.arange(0, 10, 0.1)
+    d = TestData(list(t), list(50.4 + 0 * t), list(50 + 0 * t), list(40 + 0 * t))  # 0.4 % off SP
+    ok, items = _stability(d, 10, at_setpoint=True)  # automatic: 0.15 % floor -> not steady
+    assert not ok and items[0][0] == "sp"
+    ok, _ = _stability(d, 10, StabilityCriteria(sp_band_pct=0.5), at_setpoint=True)
+    assert ok  # user allows +-0.5 %
+    d2 = TestData(list(t), list(50 + 0.02 * t), list(50 + 0 * t), list(40 + 0 * t))  # slow drift
+    assert _stability(d2, 10, at_setpoint=False)[0]  # 0.1 % drift < automatic 0.3 %
+    assert not _stability(d2, 10, StabilityCriteria(pv_drift_pct=0.05))[0]  # stricter
+
+
+def test_not_steady_cancel_vs_start_anyway(sim):
+    from pid_autotuner.experiments import StabilityCriteria, StepParams, TestAborted, run_step_test
+
+    loop = make_loop(sim, "FIC_205_Feed_Flow")
+    never = StabilityCriteria(window_s=3, pv_drift_pct=0.0, max_wait_s=3, start_anyway=False)
+    msgs = []
+    with pytest.raises(TestAborted, match="didn't become steady"):
+        run_step_test(loop, StepParams(step_pct=5, baseline_s=3, stability=never),
+                      suggest_limits(loop, 30), on_status=msgs.append)
+    assert any("PV drift" in m for m in msgs)  # status says what's not met
+    assert loop.read_status().mode.startswith("Auto")  # never touched
+
+    anyway = StabilityCriteria(window_s=3, pv_drift_pct=0.0, max_wait_s=3, start_anyway=True)
+    out = run_step_test(loop, StepParams(step_pct=5, baseline_s=5, max_after_step_s=40,
+                                         stability=anyway), suggest_limits(loop, 30))
+    assert any("wasn't steady" in w for w in out.warnings)
+    assert out.model is not None
