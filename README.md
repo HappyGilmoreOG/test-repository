@@ -171,6 +171,26 @@ structure with `PV`, `SP`, `Out`, `ManualOut` and an `AutoMode` bit where
 0 = manual) whose logic copies `HMI_TIC420_Kc` / `HMI_TIC420_Ti` /
 `HMI_TIC420_Td` (Kc, minutes, minutes) into its PID every scan.
 
+## Loops whose program blocks manual mode
+
+Some programs keep a loop in auto unless a bit is on (e.g. `Tuning_Enable` or
+`Allow_Manual`), so the autotuner can't take manual and the test stops with
+"The loop did not switch to … manual". Select the loop and click **Manual
+permission bit…**, tick **Set a bit before taking manual**, and pick the bit
+(and whether it should be 1 or 0 during the test). **Check tag** reads it once
+to confirm.
+
+When a test starts, the autotuner sets the bit, waits half a second for the
+logic to see it, then takes manual. When the test ends – finished, aborted or
+failed – it puts the loop back as it was and then returns the bit to the value
+it had before. The setting is saved per loop and per controller, shown in the
+loop's configuration box, and mentioned in the start-test confirmation.
+
+The bit stays set for the whole test. If the PC or network fails mid-test the
+autotuner can't put it back, so make sure your logic handles that safely (for
+example a timer that clears it). The simulator's `TIC_510_Pasteurizer` loop is
+forced to auto unless `Program:Past.TIC510_TuneEnable` is 1, to try this out.
+
 ## Safety
 
 Autotuning moves the output of a live process. The tool:

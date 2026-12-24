@@ -65,6 +65,8 @@ class _SimLoop:
         self.e1 = 0.0
         self.pv1 = None
         self.pv2 = None
+        # plant logic: force the loop back to auto unless this BOOL tag is 1
+        self.force_auto_unless: str | None = None
 
 
 class SimulatedController:
@@ -115,6 +117,17 @@ class SimulatedController:
             direct=True,
         )
         self._add_custom_aoi_loop()
+        # A loop whose program forbids manual unless a tuning-enable bit is on
+        self._add_pide(
+            "TIC_510_Pasteurizer",
+            SimProcess(K=0.9, tau=30.0, theta=5.0, pv_bias=58.0, u_bias=50.0),
+            pv_range=(0.0, 300.0),
+            gains={"PGain": 0.5, "IGain": 0.6, "DGain": 0.0},
+            dependent=False,
+        )
+        self.loops["TIC_510_Pasteurizer"].force_auto_unless = "Program:Past.TIC510_TuneEnable"
+        self.flat["Program:Past.TIC510_TuneEnable"] = 0
+        self.flat_types["Program:Past.TIC510_TuneEnable"] = "BOOL"
         for name, typ, val in (
             ("Line1_Running", "BOOL", 1),
             ("Tank1_Level", "REAL", 62.5),
@@ -251,6 +264,9 @@ class SimulatedController:
                 m["Manual"], m["Auto"], m["CasRat"] = 0, 1, 0
             elif m["ProgCasRatReq"]:
                 m["Manual"], m["Auto"], m["CasRat"] = 0, 0, 1
+        # plant logic (like a rung writing ProgAutoReq every scan)
+        if lp.force_auto_unless and not self.flat.get(lp.force_auto_unless):
+            m["Manual"], m["Auto"], m["CasRat"] = 0, 1, 0
 
         span = (m["PVEUMax"] - m["PVEUMin"]) or 100.0
         pv_pct = lp.proc.pv()

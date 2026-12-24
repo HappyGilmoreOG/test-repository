@@ -6,6 +6,7 @@
 * :class:`GainSourceWidget` - choose where a loop's gains are read/written.
 * :class:`CustomLoopDialog` - define a loop from individual tags.
 * :class:`GainLocationDialog` - change where a PIDE/PID loop's gains go.
+* :class:`ManualPermitDialog` - bit to set so the program allows manual.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QButtonGroup,
+    QCheckBox,
     QComboBox,
     QCompleter,
     QDialog,
@@ -577,4 +579,68 @@ class GainLocationDialog(QDialog, _CheckMixin):
         except ValueError as exc:
             QMessageBox.warning(self, "Incomplete", str(exc))
             return
+        self.accept()
+
+
+class ManualPermitDialog(QDialog, _CheckMixin):
+    """Choose a bit to turn on while a test runs, for programs that only
+    allow a loop into manual when that bit is set."""
+
+    def __init__(self, io: TagIO, catalog: TagCatalog, loop_name: str, spec: dict | None,
+                 parent=None):
+        super().__init__(parent)
+        self.io = io
+        self.setWindowTitle(f"Manual permission bit – {loop_name}")
+        self.resize(720, 380)
+        v = QVBoxLayout(self)
+        v.addWidget(label(
+            f"If your program blocks manual mode for <b>{loop_name}</b> unless a bit is on "
+            "(e.g. a <i>Tuning_Enable</i> or <i>Allow_Manual</i> bit), choose it here. "
+            "When a test starts the autotuner sets this bit, then takes manual. When the "
+            "test ends – finished, aborted or failed – it puts the bit back to the value "
+            "it had before.", "muted"))
+        self.enable = QCheckBox("Set a bit before taking manual")
+        v.addWidget(self.enable)
+        self.box = QWidget()
+        f = QFormLayout(self.box)
+        f.setContentsMargins(24, 0, 0, 0)
+        self.tag = TagPicker(catalog, "number_or_bool", "BOOL that allows manual",
+                             "Choose the manual permission bit")
+        self.value = QComboBox()
+        self.value.addItem("Set it to 1 during the test", 1)
+        self.value.addItem("Set it to 0 during the test (bit that blocks manual)", 0)
+        f.addRow("Permission bit", self.tag)
+        f.addRow("During a test", self.value)
+        v.addWidget(self.box)
+        btn = QPushButton("Check tag – read it now")
+        out = label("", "muted")
+        out.setTextFormat(Qt.RichText)
+        btn.clicked.connect(lambda: self._start_check([self.tag.text()] if self.tag.text()
+                                                      else [], out))
+        v.addWidget(btn)
+        v.addWidget(out)
+        v.addWidget(label(
+            "⚠ The bit stays set for the whole test. If the PC or network fails mid-test the "
+            "autotuner can't put it back – make sure your logic handles that safely "
+            "(for example a timer that clears it).", "muted"))
+        v.addStretch(1)
+        bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self._accept)
+        bb.rejected.connect(self.reject)
+        v.addWidget(bb)
+
+        self.enable.toggled.connect(self.box.setEnabled)
+        if spec and spec.get("tag"):
+            self.enable.setChecked(True)
+            self.tag.setText(spec["tag"])
+            self.value.setCurrentIndex(0 if int(spec.get("value", 1)) else 1)
+        self.box.setEnabled(self.enable.isChecked())
+
+    def _accept(self):
+        if self.enable.isChecked() and not self.tag.text():
+            QMessageBox.warning(self, "Incomplete", "Choose the permission bit, or untick "
+                                "'Set a bit before taking manual'.")
+            return
+        self.result_spec = ({"tag": self.tag.text(), "value": int(self.value.currentData())}
+                            if self.enable.isChecked() else None)
         self.accept()

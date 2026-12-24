@@ -6,10 +6,12 @@ the ``LOGIX_AUTOTUNER_HOME`` environment variable). Layout::
     {
       "<controller key>": {
         "custom": {"<loop name>": {...CustomLoopSpec...}},
-        "gain_overrides": {"<PIDE/PID tag>": {...gain store spec...}}
+        "gain_overrides": {"<PIDE/PID tag>": {...gain store spec...}},
+        "manual_permits": {"<loop id>": {"tag": "<BOOL tag>", "value": 1}}
       }
     }
 
+A loop id is the PIDE/PID tag, or ``custom:<name>`` for a custom loop.
 The controller key is e.g. ``logix:192.168.1.10/0`` or ``simulator``.
 """
 
@@ -50,6 +52,7 @@ def _section(data: dict, key: str) -> dict:
     sec = data.setdefault(key, {})
     sec.setdefault("custom", {})
     sec.setdefault("gain_overrides", {})
+    sec.setdefault("manual_permits", {})
     return sec
 
 
@@ -69,13 +72,18 @@ def save_custom_loop(key: str, spec: CustomLoopSpec, old_name: str | None = None
     sec = _section(data, key)
     if old_name and old_name != spec.name:
         sec["custom"].pop(old_name, None)
+        permit = sec["manual_permits"].pop(f"custom:{old_name}", None)
+        if permit:
+            sec["manual_permits"][f"custom:{spec.name}"] = permit
     sec["custom"][spec.name] = spec.to_dict()
     _save_all(data)
 
 
 def delete_custom_loop(key: str, name: str) -> None:
     data = _load_all()
-    _section(data, key)["custom"].pop(name, None)
+    sec = _section(data, key)
+    sec["custom"].pop(name, None)
+    sec["manual_permits"].pop(f"custom:{name}", None)
     _save_all(data)
 
 
@@ -91,4 +99,19 @@ def save_gain_override(key: str, tag: str, spec: dict | None) -> None:
         sec["gain_overrides"].pop(tag, None)
     else:
         sec["gain_overrides"][tag] = spec
+    _save_all(data)
+
+
+def manual_permit(key: str, loop_id: str) -> dict | None:
+    """{"tag": ..., "value": 0/1} set before taking manual, or None."""
+    return _load_all().get(key, {}).get("manual_permits", {}).get(loop_id)
+
+
+def save_manual_permit(key: str, loop_id: str, spec: dict | None) -> None:
+    data = _load_all()
+    sec = _section(data, key)
+    if spec and spec.get("tag"):
+        sec["manual_permits"][loop_id] = {"tag": spec["tag"], "value": int(spec.get("value", 1))}
+    else:
+        sec["manual_permits"].pop(loop_id, None)
     _save_all(data)

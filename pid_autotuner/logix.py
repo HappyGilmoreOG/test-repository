@@ -454,6 +454,7 @@ class LoopAdapter:
     def __init__(self, io: TagIO, tag: str, gain_store: GainStore | None = None):
         self.io = io
         self.tag = tag
+        self.permit_tag, self.permit_value, self._permit_old = "", 1, None
         self._check_members()
         self.config = self.read_config()
         self._snapshot: dict[str, Any] | None = None
@@ -501,13 +502,45 @@ class LoopAdapter:
     def read_status(self) -> LoopStatus:  # pragma: no cover - abstract
         raise NotImplementedError
 
-    def take_manual(self, cv_pct: float) -> None:  # pragma: no cover - abstract
+    # ---- manual control: the permission bit wraps each adapter's own logic
+    def set_manual_permit(self, tag: str = "", value: int = 1) -> None:
+        """Optional BOOL to set before taking manual and put back afterwards,
+        for programs that only allow manual while it is set."""
+        self.permit_tag, self.permit_value = tag, int(value)
+
+    PERMIT_SETTLE_S = 0.5  # give the logic a few scans to see the bit
+
+    def take_manual(self, cv_pct: float) -> None:
+        tag = self.permit_tag
+        if tag:
+            self._permit_old = self.io.read([tag])[tag]
+            self.io.write({tag: self.permit_value})
+            self.io.sleep(self.PERMIT_SETTLE_S)
+        try:
+            self._take_manual(cv_pct)
+        except Exception:
+            self._restore_permit()
+            raise
+
+    def restore(self) -> None:
+        try:
+            self._restore()
+        finally:
+            self._restore_permit()
+
+    def _restore_permit(self) -> None:
+        tag = self.permit_tag
+        if tag and self._permit_old is not None:
+            old, self._permit_old = self._permit_old, None
+            self.io.write({tag: old})
+
+    def _take_manual(self, cv_pct: float) -> None:  # pragma: no cover - abstract
         raise NotImplementedError
 
     def set_cv(self, cv_pct: float) -> None:  # pragma: no cover - abstract
         raise NotImplementedError
 
-    def restore(self) -> None:  # pragma: no cover - abstract
+    def _restore(self) -> None:  # pragma: no cover - abstract
         raise NotImplementedError
 
     # gains (delegated to the gain store)
@@ -583,7 +616,7 @@ class PIDELoop(LoopAdapter):
             extra={"Manual": bool(v["Manual"]), "ProgOper": bool(v["ProgOper"])},
         )
 
-    def take_manual(self, cv_pct: float) -> None:
+    def _take_manual(self, cv_pct: float) -> None:
         snap = self._read("Manual", "Auto", "CasRat", "ProgOper", "CV", "ProgValueReset", *self._req)
         if snap["ProgValueReset"]:
             raise ControllerError(
@@ -597,16 +630,17 @@ class PIDELoop(LoopAdapter):
         # Release the request bits; PIDE keeps the mode it has transitioned to.
         self._write(ProgProgReq=0, ProgManualReq=0)
         if not ok:
-            self.restore()
+            self._restore()
             raise ControllerError(
                 "The loop did not switch to Program-Manual. Check for Hand/Override mode "
-                "or logic that is forcing the mode."
+                "or logic that is forcing the mode. If your program only allows manual "
+                "while a bit is on, set it under 'Manual permission bit…'."
             )
 
     def set_cv(self, cv_pct: float) -> None:
         self._write(CVProg=float(cv_pct))
 
-    def restore(self) -> None:
+    def _restore(self) -> None:
         snap = self._snapshot
         if snap is None:
             return
@@ -670,18 +704,20 @@ class PIDLoop(LoopAdapter):
             extra={"Manual": manual},
         )
 
-    def take_manual(self, cv_pct: float) -> None:
+    def _take_manual(self, cv_pct: float) -> None:
         self._snapshot = self._read("SWM", "SO", "OUT")
         self._write(SO=float(cv_pct))
         self._write(SWM=1)
         if not self._wait_for(lambda: self.read_status().in_manual):
-            self.restore()
-            raise ControllerError("The loop did not switch to software manual.")
+            self._restore()
+            raise ControllerError(
+                "The loop did not switch to software manual. If your program only allows "
+                "manual while a bit is on, set it under 'Manual permission bit…'.")
 
     def set_cv(self, cv_pct: float) -> None:
         self._write(SO=float(cv_pct))
 
-    def restore(self) -> None:
+    def _restore(self) -> None:
         snap = self._snapshot
         if snap is None:
             return
@@ -801,14 +837,14 @@ class CustomLoop(LoopAdapter):
             extra={"Manual": manual},
         )
 
-    def take_manual(self, cv_pct: float) -> None:
+    def _take_manual(self, cv_pct: float) -> None:
         s = self.spec
         snap = self.io.read([s.manual_tag, self._out_tag])
         self._snapshot = snap
         self.io.write({self._out_tag: float(self.cv_to_eu(cv_pct))})
         self.io.write({s.manual_tag: int(s.manual_value)})
         if not self._wait_for(lambda: self.read_status().in_manual):
-            self.restore()
+            self._restore()
             raise ControllerError(
                 f"The loop did not switch to manual after writing {s.manual_tag} = "
                 f"{int(s.manual_value)}. Check the manual tag and its polarity."
@@ -817,7 +853,7 @@ class CustomLoop(LoopAdapter):
     def set_cv(self, cv_pct: float) -> None:
         self.io.write({self._out_tag: float(self.cv_to_eu(cv_pct))})
 
-    def restore(self) -> None:
+    def _restore(self) -> None:
         snap = self._snapshot
         if snap is None:
             return

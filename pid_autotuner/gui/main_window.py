@@ -70,7 +70,13 @@ from .widgets import (
     card,
     label,
 )
-from .tag_dialogs import CustomLoopDialog, GainLocationDialog, TagBrowserDialog, TagCatalog
+from .tag_dialogs import (
+    CustomLoopDialog,
+    GainLocationDialog,
+    ManualPermitDialog,
+    TagBrowserDialog,
+    TagCatalog,
+)
 from .workers import CallWorker, StatusPoller, TestWorker
 
 STEPS = ["Connect", "Select loop", "Run test", "Tune && apply"]
@@ -118,8 +124,17 @@ def open_loop(io, kind: str, ident, typ: str | None, key: str):
         loop = CustomLoop(io, ident)
     else:
         loop = make_loop(io, ident, typ, profiles.gain_override(key, ident))
+    permit = profiles.manual_permit(key, loop_id(loop))
+    if permit:
+        io.read([permit["tag"]])  # fail now, not mid-test, if the bit can't be read
+        loop.set_manual_permit(permit["tag"], permit["value"])
     loop.read_status()
     return loop, loop.gain_store.read_values()
+
+
+def loop_id(loop: LoopAdapter) -> str:
+    """Key for per-loop saved settings."""
+    return f"custom:{loop.tag}" if loop.instruction == "Custom" else loop.tag
 
 
 def write_and_read(loop: LoopAdapter, gains: PIDGains | None, values: dict | None = None):
@@ -425,6 +440,13 @@ class MainWindow(QMainWindow):
         self.btn_gain_loc.clicked.connect(self._change_gain_location)
         self.btn_gain_loc.setEnabled(False)
         grow.addWidget(self.btn_gain_loc)
+        self.btn_permit = QPushButton("Manual permission bit…")
+        self.btn_permit.setToolTip(
+            "If your program only allows manual while a bit is on, choose that bit: it is "
+            "set during tests and put back afterwards")
+        self.btn_permit.clicked.connect(self._change_permit)
+        self.btn_permit.setEnabled(False)
+        grow.addWidget(self.btn_permit)
         grow.addStretch(1)
         icl.addLayout(grow)
         rl.addWidget(info_card)
@@ -572,6 +594,20 @@ class MainWindow(QMainWindow):
             return
         self.statusBar().showMessage(f"Saved {path}", 6000)
 
+    def _change_permit(self):
+        if self.loop is None or self._busy():
+            return
+        lid = loop_id(self.loop)
+        dlg = ManualPermitDialog(self.io, self.catalog, self.loop.tag,
+                                 profiles.manual_permit(self.io.key, lid), self)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        profiles.save_manual_permit(self.io.key, lid, dlg.result_spec)
+        if self.loop.instruction == "Custom":
+            self._open_loop("custom", self.custom_specs[self.loop.tag], None)
+        else:
+            self._open_loop("loop", self.loop.tag, self.loop.instruction)
+
     def _change_gain_location(self):
         if self.loop is None or self._busy():
             return
@@ -592,6 +628,7 @@ class MainWindow(QMainWindow):
         self.poller.set_loop(None)
         self.btn_to_test.setEnabled(False)
         self.btn_gain_loc.setEnabled(False)
+        self.btn_permit.setEnabled(False)
         self.loop_info.setTextFormat(Qt.PlainText)
         self.loop_info.setMinimumHeight(0)
         self.loop_info.setText(f"Reading {name}…")
@@ -617,6 +654,7 @@ class MainWindow(QMainWindow):
         self.loop_label.setText(f"Loop: {loop.tag} ({loop.instruction})")
         self.btn_to_test.setEnabled(True)
         self.btn_gain_loc.setEnabled(True)
+        self.btn_permit.setEnabled(True)
         self.btn_gain_loc.setText("Edit loop tags and gains…" if loop.instruction == "Custom"
                                   else "Change where gains are written…")
         self.poller.set_loop(loop)
@@ -641,8 +679,13 @@ class MainWindow(QMainWindow):
                     f"&nbsp;·&nbsp; {action}<br>"
                     f"PV range {c.pv_min:g} … {c.pv_max:g} &nbsp;·&nbsp; output limits "
                     f"{c.cv_min:g} … {c.cv_max:g} %<br>")
+        permit = ""
+        if lp.permit_tag:
+            permit = (f"Manual permission: sets <b>{lp.permit_tag} = {lp.permit_value}</b> "
+                      "during tests, then puts it back<br>")
         self.loop_info.setText(
             head
+            + permit
             + f"Gains are read from and written to: <b>{store.describe()}</b><br>"
             f"Current gains: {vals}<br>"
             f"<span style='color:#59636e'>Standard form: Kc = {fmt(g.Kc)}, "
@@ -894,7 +937,10 @@ class MainWindow(QMainWindow):
         ret = QMessageBox.question(
             self, "Start test on live loop?",
             f"This will put {self.loop.tag} in MANUAL and move its output.\n\n"
-            "Confirm that operations has agreed, the process is steady and safe to "
+            + (f"It will first set {self.loop.permit_tag} = {self.loop.permit_value} to allow "
+               "manual, and put it back when the test ends.\n\n"
+               if self.loop.permit_tag else "")
+            + "Confirm that operations has agreed, the process is steady and safe to "
             "disturb, and someone can intervene if needed.",
             QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel)
         if ret != QMessageBox.Yes:

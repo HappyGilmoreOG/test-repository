@@ -166,3 +166,72 @@ def test_flatten_pycomm3_tag_database():
     assert flat["Arr[1]"] == "DINT"
     assert not any("ZZZZ" in k for k in flat)
     assert "Secret" not in flat
+
+
+# ---- manual permission bit -------------------------------------------------
+PERMIT = "Program:Past.TIC510_TuneEnable"
+
+
+def test_loop_refuses_manual_without_permission_bit(sim):
+    loop = make_loop(sim, "TIC_510_Pasteurizer")
+    with pytest.raises(ControllerError, match="Manual permission bit"):
+        loop.take_manual(50.0)
+    assert sim.read([PERMIT])[PERMIT] == 0
+    assert loop.read_status().mode.startswith("Auto")
+
+
+def test_permission_bit_set_for_test_and_put_back(sim):
+    loop = make_loop(sim, "TIC_510_Pasteurizer")
+    loop.set_manual_permit(PERMIT, 1)
+    seen = []
+    out = run_relay_test(loop, RelayParams(cycles=3), suggest_limits(loop, 30),
+                         on_sample=lambda *a: seen.append(sim.read([PERMIT])[PERMIT]))
+    assert out.model is not None  # simulator: K=0.9, tau=30, theta=5
+    assert out.model.K / out.model.tau == pytest.approx(0.9 / 30.0, rel=0.12)
+    # off while waiting in auto for the loop to settle, then on from taking
+    # manual until the end of the test
+    first_on = seen.index(1)
+    assert all(v == 1 for v in seen[first_on:])
+    assert sim.read([PERMIT])[PERMIT] == 0  # put back afterwards
+    assert loop.read_status().mode.startswith("Auto")
+
+
+def test_permission_bit_put_back_when_test_aborts(sim):
+    from pid_autotuner.experiments import SafetyLimits, TestAborted
+
+    loop = make_loop(sim, "TIC_510_Pasteurizer")
+    loop.set_manual_permit(PERMIT, 1)
+    st = loop.read_status()
+    tight = SafetyLimits(st.pv_eu - 0.3, st.pv_eu + 0.3, 600)  # trips almost at once
+    with pytest.raises(TestAborted):
+        run_relay_test(loop, RelayParams(cycles=3), tight)
+    assert sim.read([PERMIT])[PERMIT] == 0
+    assert loop.read_status().mode.startswith("Auto")
+
+
+def test_permission_bit_put_back_when_manual_fails(sim):
+    # wrong bit: loop still refuses manual -> error, and the bit is restored
+    sim.flat["Unrelated_Bit"] = 0
+    sim.flat_types["Unrelated_Bit"] = "BOOL"
+    loop = make_loop(sim, "TIC_510_Pasteurizer")
+    loop.set_manual_permit("Unrelated_Bit", 1)
+    with pytest.raises(ControllerError):
+        loop.take_manual(50.0)
+    assert sim.read(["Unrelated_Bit"])["Unrelated_Bit"] == 0
+
+
+def test_permission_profiles(tmp_path, monkeypatch):
+    from pid_autotuner import profiles
+
+    monkeypatch.setenv("LOGIX_AUTOTUNER_HOME", str(tmp_path))
+    profiles.save_manual_permit("simulator", "TIC_510_Pasteurizer", {"tag": PERMIT, "value": 1})
+    assert profiles.manual_permit("simulator", "TIC_510_Pasteurizer") == {"tag": PERMIT, "value": 1}
+    profiles.save_manual_permit("simulator", "TIC_510_Pasteurizer", None)
+    assert profiles.manual_permit("simulator", "TIC_510_Pasteurizer") is None
+    # follows a custom loop's rename and delete
+    profiles.save_custom_loop("simulator", htst_spec())
+    profiles.save_manual_permit("simulator", "custom:TIC420 HTST heat", {"tag": "X", "value": 0})
+    profiles.save_custom_loop("simulator", htst_spec(name="New"), old_name="TIC420 HTST heat")
+    assert profiles.manual_permit("simulator", "custom:New") == {"tag": "X", "value": 0}
+    profiles.delete_custom_loop("simulator", "New")
+    assert profiles.manual_permit("simulator", "custom:New") is None
