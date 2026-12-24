@@ -48,8 +48,14 @@ QPushButton#danger:disabled { background: #f0a8ae; border-color: #f0a8ae; }
 QRadioButton#choice { font-weight: 600; }
 QLineEdit, QDoubleSpinBox, QSpinBox, QComboBox { padding: 4px; border: 1px solid #d0d7de;
                       border-radius: 5px; background: white; }
-QTableWidget { background: white; border: 1px solid #d0d7de; border-radius: 6px;
-               gridline-color: #eaeef2; }
+QDialog, QMessageBox, QScrollArea > QWidget > QWidget { background: #f6f8fa; }
+QTableWidget, QTableView { background: white; color: #1f2328; border: 1px solid #d0d7de;
+               border-radius: 6px; gridline-color: #eaeef2;
+               alternate-background-color: #f3f6f9;
+               selection-background-color: #1f6feb; selection-color: white; }
+QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox { background: white; color: #1f2328; }
+QComboBox QAbstractItemView { background: white; color: #1f2328;
+               selection-background-color: #1f6feb; selection-color: white; }
 QHeaderView::section { background: #f6f8fa; border: none; border-bottom: 1px solid #d0d7de;
                        padding: 4px; font-weight: 600; }
 QTreeWidget { background: white; border: 1px solid #d0d7de; border-radius: 6px; }

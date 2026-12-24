@@ -84,6 +84,33 @@ def fmt(v: float, digits: int = 3) -> str:
     return f"{v:.{digits}g}" if abs(v) < 1e4 else f"{v:.0f}"
 
 
+def use_light_theme(app: QApplication) -> None:
+    """Always use the app's light colours, even when Windows is in dark mode
+    (otherwise dialogs mix Windows' dark backgrounds with our dark text)."""
+    from PySide6.QtGui import QPalette
+
+    try:  # Qt 6.8+: tell Qt to ignore the system colour scheme
+        app.styleHints().setColorScheme(Qt.ColorScheme.Light)
+    except AttributeError:
+        pass
+    app.setStyle("Fusion")
+    pal = QPalette()
+    for role, colour in (
+        (QPalette.Window, "#f6f8fa"), (QPalette.WindowText, "#1f2328"),
+        (QPalette.Base, "#ffffff"), (QPalette.AlternateBase, "#f3f6f9"),
+        (QPalette.Text, "#1f2328"), (QPalette.Button, "#f6f8fa"),
+        (QPalette.ButtonText, "#1f2328"), (QPalette.ToolTipBase, "#ffffff"),
+        (QPalette.ToolTipText, "#1f2328"), (QPalette.Highlight, "#1f6feb"),
+        (QPalette.HighlightedText, "#ffffff"), (QPalette.PlaceholderText, "#6e7781"),
+        (QPalette.Link, "#0969da"),
+    ):
+        pal.setColor(role, QColor(colour))
+    for role in (QPalette.WindowText, QPalette.Text, QPalette.ButtonText):
+        pal.setColor(QPalette.Disabled, role, QColor("#8c959f"))
+    app.setPalette(pal)
+    app.setStyleSheet(STYLE)  # dialogs get the same look as the main window
+
+
 def open_loop(io, kind: str, ident, typ: str | None, key: str):
     """(background) Open a loop and read its gains, so problems with any of its
     tags show up straight away. -> (loop, gain values)"""
@@ -1450,7 +1477,7 @@ def main():
     if "--selftest" in sys.argv:
         sys.exit(_selftest())
     app = QApplication(sys.argv)
-    app.setStyle("Fusion")
+    use_light_theme(app)
     app.setWindowIcon(QIcon(os.path.join(os.path.dirname(__file__), "icon.png")))
     win = MainWindow()
     win.show()

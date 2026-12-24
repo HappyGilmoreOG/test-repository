@@ -137,6 +137,9 @@ class TagBrowserDialog(QDialog):
         self.view.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.view.setSelectionMode(QAbstractItemView.SingleSelection)
         self.view.verticalHeader().setVisible(False)
+        self.view.verticalHeader().setDefaultSectionSize(24)  # compact rows
+        self.view.setAlternatingRowColors(True)
+        self.view.setShowGrid(False)
         self.view.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         self.view.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
         self.view.doubleClicked.connect(lambda _i: self.accept())
