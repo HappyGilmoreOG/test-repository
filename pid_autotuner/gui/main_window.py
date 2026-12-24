@@ -75,6 +75,7 @@ from .widgets import (
     ComparePlot,
     Stepper,
     TrendPlot,
+    TrendScaleBar,
     ValueTile,
     card,
     label,
@@ -464,6 +465,8 @@ class MainWindow(QMainWindow):
         icl.addLayout(grow)
         rl.addWidget(info_card)
         self.live_trend = TrendPlot(max_points=600)
+        self.live_scale = TrendScaleBar(self.live_trend, "live")
+        rl.addWidget(self.live_scale)
         rl.addWidget(self.live_trend, 1)
         split.addWidget(right)
         split.setSizes([360, 900])
@@ -665,6 +668,9 @@ class MainWindow(QMainWindow):
         self.original_gains = dict(values)
         self.live_trend.clear_data()
         self.live_trend.set_pv_units("")
+        c = loop.config
+        for bar in (self.live_scale, self.test_scale):
+            bar.set_loop_range(c.pv_min, c.pv_max)
         self._show_loop_info()
         self.loop_label.setText(f"Loop: {loop.tag} ({loop.instruction})")
         self.btn_to_test.setEnabled(True)
@@ -934,6 +940,8 @@ class MainWindow(QMainWindow):
         self.test_status = label("Ready.", "muted")
         rl.addWidget(self.test_status)
         self.test_trend = TrendPlot()
+        self.test_scale = TrendScaleBar(self.test_trend, "test")
+        rl.addWidget(self.test_scale)
         rl.addWidget(self.test_trend, 1)
         btns = QHBoxLayout()
         self.btn_start = QPushButton("▶  Start test")

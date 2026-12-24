@@ -227,6 +227,20 @@ untick it to enter your own limit. While waiting, the status line shows each
 check, its measured value and its limit (✔ / ✖), so you can see what's holding
 the test up.
 
+## Trend scale
+
+Above the trends on the *Select loop* and *Run test* pages, **PV scale**
+chooses the vertical scale of the PV / SP plot:
+
+* **Zoom to data** (default) – fits the data, so small changes look large.
+* **Full PV range** – the loop's PV range (e.g. 0–100 °).
+* **Setpoint ±** – a band around setpoint that follows setpoint changes
+  (default ±5 % of the PV range).
+* **Fixed min / max** – your own limits.
+
+**Output 0–100 %** shows the whole output range. The choice is remembered for
+each page.
+
 ## Loops with long dead time
 
 The tests measure the dead time θ (time from an output change until the PV

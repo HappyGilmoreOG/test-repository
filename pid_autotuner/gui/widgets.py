@@ -5,8 +5,11 @@ from __future__ import annotations
 from collections import deque
 
 import pyqtgraph as pg
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSettings, Qt, Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -163,7 +166,40 @@ class TrendPlot(pg.GraphicsLayoutWidget):
         self.sp_curve = self.top.plot(name="SP", pen=pg.mkPen(SP_COLOR, width=2, style=Qt.DashLine))
         self.pv_curve = self.top.plot(name="PV", pen=pg.mkPen(PV_COLOR, width=2))
         self.cv_curve = self.bottom.plot(name="CV", pen=pg.mkPen(CV_COLOR, width=2))
+        self.pv_limits: tuple[float, float] | None = None  # the loop's PV range (EU)
+        self.y_mode, self.y_a, self.y_b = "auto", 0.0, 0.0
+        self.cv_full = False
         self.clear_data()
+
+    # ---- vertical scale ----------------------------------------------------
+    def set_pv_limits(self, lo: float, hi: float):
+        self.pv_limits = (lo, hi)
+        self._apply_y()
+
+    def set_y_mode(self, mode: str, a: float = 0.0, b: float = 0.0, cv_full: bool = False):
+        """mode: "auto" (zoom to the data), "full" (the loop's PV range),
+        "sp" (setpoint ± a) or "fixed" (a … b). cv_full: output axis 0-100 %."""
+        self.y_mode, self.y_a, self.y_b, self.cv_full = mode, a, b, cv_full
+        self._apply_y()
+
+    def _apply_y(self):
+        top = self.top
+        mode = self.y_mode
+        if mode == "full" and self.pv_limits:
+            top.setYRange(*self.pv_limits, padding=0.02)
+        elif mode == "sp" and self.y_a > 0:
+            centre = self.sp[-1] if self.sp else (
+                sum(self.pv_limits) / 2 if self.pv_limits else None)
+            if centre is not None:
+                top.setYRange(centre - self.y_a, centre + self.y_a, padding=0)
+        elif mode == "fixed" and self.y_b > self.y_a:
+            top.setYRange(self.y_a, self.y_b, padding=0)
+        else:
+            top.enableAutoRange(axis="y")
+        if self.cv_full:
+            self.bottom.setYRange(0, 100, padding=0.02)
+        else:
+            self.bottom.enableAutoRange(axis="y")
 
     def set_pv_units(self, units: str):
         self.top.setLabel("left", "PV / SP", units)
@@ -185,6 +221,82 @@ class TrendPlot(pg.GraphicsLayoutWidget):
         self.pv_curve.setData(t, list(self.pv))
         self.sp_curve.setData(t, list(self.sp))
         self.cv_curve.setData(t, list(self.cv))
+        if self.y_mode == "sp":  # follow setpoint changes
+            self._apply_y()
+
+
+class TrendScaleBar(QWidget):
+    """'PV scale' controls for a :class:`TrendPlot`. The choice is remembered
+    between sessions under ``name``."""
+
+    MODES = (("auto", "Zoom to data"), ("full", "Full PV range"),
+             ("sp", "Setpoint ±"), ("fixed", "Fixed min / max"))
+
+    def __init__(self, plot: TrendPlot, name: str, parent=None):
+        super().__init__(parent)
+        self.plot = plot
+        self.settings = QSettings("LogixPIDAutotuner", "trend")
+        self.name = name
+        h = QHBoxLayout(self)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.addWidget(QLabel("PV scale"))
+        self.mode = QComboBox()
+        for key, text in self.MODES:
+            self.mode.addItem(text, key)
+        self.mode.setToolTip("Zoom to data shows small changes close up. Full PV range, a "
+                             "band around setpoint or fixed limits give a broader view.")
+        h.addWidget(self.mode)
+        self.band = QDoubleSpinBox()
+        self.lo = QDoubleSpinBox()
+        self.hi = QDoubleSpinBox()
+        self.to = QLabel("to")
+        for sp in (self.band, self.lo, self.hi):
+            sp.setRange(-1e9, 1e9)
+            sp.setDecimals(2)
+            sp.setKeyboardTracking(False)
+            sp.setMinimumWidth(90)
+        self.band.setMinimum(0.0)
+        self.band.setPrefix("± ")
+        h.addWidget(self.band)
+        h.addWidget(self.lo)
+        h.addWidget(self.to)
+        h.addWidget(self.hi)
+        self.cv_full = QCheckBox("Output 0–100 %")
+        self.cv_full.setToolTip("Show the whole output range instead of zooming to it")
+        h.addSpacing(12)
+        h.addWidget(self.cv_full)
+        h.addStretch(1)
+        idx = self.mode.findData(self.settings.value(f"{name}/mode", "auto"))
+        self.mode.setCurrentIndex(max(idx, 0))
+        self.cv_full.setChecked(self.settings.value(f"{name}/cv_full", "false") == "true")
+        self.mode.currentIndexChanged.connect(self._changed)
+        self.cv_full.toggled.connect(self._changed)
+        for sp in (self.band, self.lo, self.hi):
+            sp.valueChanged.connect(self._changed)
+        self._changed()
+
+    def set_loop_range(self, lo: float, hi: float):
+        """Call when a loop is opened: sets sensible band / fixed values for it."""
+        span = hi - lo
+        for sp in (self.band, self.lo, self.hi):
+            sp.blockSignals(True)
+        self.band.setValue(round(0.05 * span, 2) if span > 0 else 1.0)
+        self.lo.setValue(lo)
+        self.hi.setValue(hi)
+        for sp in (self.band, self.lo, self.hi):
+            sp.blockSignals(False)
+        self.plot.set_pv_limits(lo, hi)
+        self._changed()
+
+    def _changed(self, *_):
+        mode = self.mode.currentData()
+        self.band.setVisible(mode == "sp")
+        for wdg in (self.lo, self.to, self.hi):
+            wdg.setVisible(mode == "fixed")
+        a, b = (self.band.value(), 0.0) if mode == "sp" else (self.lo.value(), self.hi.value())
+        self.plot.set_y_mode(mode, a, b, self.cv_full.isChecked())
+        self.settings.setValue(f"{self.name}/mode", mode)
+        self.settings.setValue(f"{self.name}/cv_full", "true" if self.cv_full.isChecked() else "false")
 
 
 class ComparePlot(pg.GraphicsLayoutWidget):
