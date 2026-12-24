@@ -5,6 +5,12 @@ whole application can be exercised without hardware. Each loop is an FOPDT
 process controlled by an emulation of the PIDE or ladder PID instruction
 (mode handling, gain forms, output limits). Simulated time can run faster than
 real time (``speed``) for quick demos and tests.
+
+There is also one loop whose PID is hidden inside an AOI-style structure
+(``Program:HTST.TIC420_Heat``) with an "AutoMode" bit, and whose gains live in
+separate HMI tags that the logic copies into the PID every scan - the case the
+"custom loop" and "gain tags" features are for. A few unrelated plant tags make
+the tag browser realistic.
 """
 
 from __future__ import annotations
@@ -17,7 +23,8 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
-from .tuning import INSTR_PID, INSTR_PIDE, from_logix
+from .logix import ControllerError
+from .tuning import GAIN_FORMATS, INSTR_PID, INSTR_PIDE, from_logix, gains_from_values
 
 CONTROL_DT = 0.1  # simulated controller task period, s
 
@@ -68,6 +75,10 @@ class SimulatedController:
         self._lock = threading.RLock()
         self._t = 0.0
         self.loops: dict[str, _SimLoop] = {}
+        # plain tags (not inside a PIDE/PID structure): name -> value / type
+        self.flat: dict[str, Any] = {}
+        self.flat_types: dict[str, str] = {}
+        self.custom: list[_SimLoop] = []
         self._build()
         # settle the loops before anyone looks at them
         for _ in range(int(60 / CONTROL_DT)):
@@ -103,6 +114,42 @@ class SimulatedController:
             dependent=True,
             direct=True,
         )
+        self._add_custom_aoi_loop()
+        for name, typ, val in (
+            ("Line1_Running", "BOOL", 1),
+            ("Tank1_Level", "REAL", 62.5),
+            ("Tank1_Level_SP", "REAL", 60.0),
+            ("Program:HTST.FlowDiversion", "BOOL", 0),
+            ("Program:HTST.HoldTubeTemp", "REAL", 163.2),
+            ("Program:CIP.SupplyTemp", "REAL", 158.0),
+            ("Program:CIP.ReturnTemp", "REAL", 151.4),
+            ("Program:CIP.Step", "DINT", 4),
+        ):
+            self.flat[name] = val
+            self.flat_types[name] = typ
+
+    def _add_custom_aoi_loop(self):
+        """HTST heating loop: PID inside an AOI, gains in HMI tags (Kc, Ti min, Td min)."""
+        base = "Program:HTST.TIC420_Heat"
+        proc = SimProcess(K=1.0, tau=20.0, theta=4.0, pv_bias=66.0, u_bias=40.0)
+        lo, hi = 0.0, 250.0
+        sp = lo + proc.pv_bias / 100 * (hi - lo)
+        tags = {
+            f"{base}.PV": ("REAL", sp),
+            f"{base}.SP": ("REAL", sp),
+            f"{base}.Out": ("REAL", proc.u_bias),
+            f"{base}.ManualOut": ("REAL", proc.u_bias),
+            f"{base}.AutoMode": ("BOOL", 1),  # 1 = auto, 0 = manual
+            f"{base}.Alarm": ("BOOL", 0),
+            "HMI_TIC420_Kc": ("REAL", 0.4),  # sluggish
+            "HMI_TIC420_Ti": ("REAL", 3.0),  # minutes
+            "HMI_TIC420_Td": ("REAL", 0.0),  # minutes
+        }
+        for k, (typ, v) in tags.items():
+            self.flat[k] = v
+            self.flat_types[k] = typ
+        lp = _SimLoop(base, "Custom", proc, {"base": base, "lo": lo, "hi": hi})
+        self.custom.append(lp)
 
     def _add_pide(self, name, proc, pv_range, gains, dependent):
         lo, hi = pv_range
@@ -150,6 +197,29 @@ class SimulatedController:
                 self._exec_pide(lp)
             else:
                 self._exec_pid(lp)
+        for lp in self.custom:
+            self._exec_custom(lp)
+
+    def _exec_custom(self, lp: _SimLoop):
+        f, b = self.flat, lp.m["base"]
+        lo, hi = lp.m["lo"], lp.m["hi"]
+        pv_pct = lp.proc.pv()
+        f[f"{b}.PV"] = lo + pv_pct / 100 * (hi - lo)
+        sp_pct = (f[f"{b}.SP"] - lo) / (hi - lo) * 100
+        if f[f"{b}.AutoMode"]:
+            # logic copies the HMI gain tags into the PID every scan
+            gains = gains_from_values(
+                f["HMI_TIC420_Kc"], f["HMI_TIC420_Ti"], f["HMI_TIC420_Td"], GAIN_FORMATS["DEP_MIN"]
+            )
+            out = f[f"{b}.Out"] + self._pid_increment(lp, gains, pv_pct, sp_pct, True)
+            f[f"{b}.ManualOut"] = min(max(out, 0.0), 100.0)  # tracks for bumpless transfer
+        else:
+            out = f[f"{b}.ManualOut"]
+            lp.e1 = sp_pct - pv_pct
+        out = min(max(out, 0.0), 100.0)
+        f[f"{b}.Out"] = out
+        lp.pv2, lp.pv1 = lp.pv1, pv_pct
+        lp.proc.step(out, CONTROL_DT)
 
     @staticmethod
     def _pid_increment(lp: _SimLoop, gains, pv_pct, sp_pct, reverse: bool) -> float:
@@ -223,35 +293,65 @@ class SimulatedController:
     def description(self) -> str:
         return f"Simulated controller ({self.speed:g}× speed)"
 
+    @property
+    def key(self) -> str:
+        return "simulator"
+
     def _split(self, tag: str) -> tuple[_SimLoop, str]:
         base, _, member = tag.partition(".")
         if base not in self.loops:
-            raise KeyError(f"Unknown tag {base}")
+            raise ControllerError(f"Read/write {tag} failed: tag does not exist")
         lp = self.loops[base]
         if member not in lp.m:
-            raise KeyError(f"Unknown member {tag}")
+            raise ControllerError(f"Read/write {tag} failed: member does not exist")
         return lp, member
 
     def read(self, tags: list[str]) -> dict[str, Any]:
         with self._lock:
             out = {}
             for tag in tags:
-                lp, member = self._split(tag)
-                out[tag] = lp.m[member]
+                if tag in self.flat:
+                    out[tag] = self.flat[tag]
+                else:
+                    lp, member = self._split(tag)
+                    out[tag] = lp.m[member]
             return out
 
     def write(self, values: dict[str, Any]) -> None:
         with self._lock:
+            for tag in values:  # check all first, like a real multi-write
+                if tag not in self.flat:
+                    self._split(tag)
             for tag, v in values.items():
-                lp, member = self._split(tag)
-                lp.m[member] = v
+                if tag in self.flat:
+                    self.flat[tag] = v
+                else:
+                    lp, member = self._split(tag)
+                    lp.m[member] = v
 
     def list_loops(self) -> list[tuple[str, str]]:
         return sorted((n, lp.instruction) for n, lp in self.loops.items())
 
+    _BOOL_MEMBERS = {
+        "DependIndepend", "ControlAction", "Manual", "Auto", "Cascade", "Override", "Hand",
+        "ProgOper", "ProgValueReset", "ProgProgReq", "ProgOperReq", "ProgAutoReq",
+        "ProgManualReq", "ProgCasRatReq", "SWM", "MO", "PE", "CA",
+    }
+
+    def browse_tags(self) -> list[tuple[str, str]]:
+        out = []
+        for name, lp in self.loops.items():
+            out.append((name, lp.instruction))
+            for m in lp.m:
+                out.append((f"{name}.{m}", "BOOL" if m in self._BOOL_MEMBERS else "REAL"))
+        out += list(self.flat_types.items())
+        return sorted(out, key=lambda x: x[0].lower())
+
     def tag_type(self, tag: str) -> str | None:
         lp = self.loops.get(tag)
-        return lp.instruction if lp else None
+        if lp:
+            return lp.instruction
+        return self.flat_types.get(tag)
 
     def now(self) -> float:
         with self._lock:

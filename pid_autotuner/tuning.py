@@ -686,6 +686,82 @@ def from_logix(values: dict[str, float], instruction: str, dependent: bool) -> P
 
 
 # --------------------------------------------------------------------------
+# Generic gain formats (for gains stored in ordinary tags)
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class GainFormat:
+    """How three numbers (P, I, D) stored somewhere represent PID gains.
+
+    ``dependent``: P = Kc, I and D are times (or repeats). Otherwise
+    ("independent"): P = Kc, I = Kc/Ti, D = Kc*Td.
+    ``time_unit_s``: seconds per time unit used by I and D (60 = minutes).
+    ``reset``: dependent form only - I is given as repeats per time unit
+    (1/Ti) instead of a time.
+    """
+
+    key: str
+    label: str
+    units: tuple[str, str, str]
+    dependent: bool
+    time_unit_s: float
+    reset: bool = False
+
+
+GAIN_FORMATS: dict[str, GainFormat] = {
+    f.key: f
+    for f in (
+        GainFormat("DEP_MIN", "Kc, Ti [min], Td [min] – dependent / ISA",
+                   ("", "min", "min"), True, 60.0),
+        GainFormat("DEP_SEC", "Kc, Ti [s], Td [s] – dependent / ISA",
+                   ("", "s", "s"), True, 1.0),
+        GainFormat("DEP_RPM", "Kc, reset [repeats/min], Td [min]",
+                   ("", "repeats/min", "min"), True, 60.0, reset=True),
+        GainFormat("IND_MIN", "Kp, Ki [1/min], Kd [min] – independent (like PIDE)",
+                   ("", "1/min", "min"), False, 60.0),
+        GainFormat("IND_SEC", "Kp, Ki [1/s], Kd [s] – independent (like ladder PID)",
+                   ("", "1/s", "s"), False, 1.0),
+    )
+}
+
+
+def logix_format(instruction: str, dependent: bool) -> GainFormat:
+    """The gain format a native PIDE / PID instruction uses (see :func:`to_logix`)."""
+    if instruction == INSTR_PIDE:
+        return GAIN_FORMATS["DEP_MIN" if dependent else "IND_MIN"]
+    if instruction == INSTR_PID:
+        return GAIN_FORMATS["DEP_MIN" if dependent else "IND_SEC"]
+    raise ValueError(f"Unknown instruction {instruction!r}")
+
+
+def gains_to_values(gains: PIDGains, fmt: GainFormat) -> tuple[float, float, float]:
+    """ISA gains (Kc, Ti s, Td s) -> the three stored numbers (P, I, D).
+    An I value of 0 means "no integral action" in every format."""
+    Kc, Ti, Td = gains.Kc, gains.Ti, gains.Td
+    no_i = math.isinf(Ti) or Ti <= 0
+    ti_u, td_u = Ti / fmt.time_unit_s, Td / fmt.time_unit_s
+    if fmt.dependent:
+        i = 0.0 if no_i else (1.0 / ti_u if fmt.reset else ti_u)
+        return Kc, i, td_u
+    return Kc, 0.0 if no_i else Kc / ti_u, Kc * td_u
+
+
+def gains_from_values(p: float, i: float, d: float, fmt: GainFormat) -> PIDGains:
+    """Inverse of :func:`gains_to_values`."""
+    u = fmt.time_unit_s
+    if fmt.dependent:
+        if i <= 0:
+            Ti = math.inf
+        else:
+            Ti = (1.0 / i if fmt.reset else i) * u
+        return PIDGains(Kc=p, Ti=Ti, Td=d * u)
+    Ti = math.inf if i <= 0 or p == 0 else p / i * u
+    Td = 0.0 if p == 0 else d / p * u
+    return PIDGains(Kc=p, Ti=Ti, Td=Td)
+
+
+# --------------------------------------------------------------------------
 # Closed-loop simulation (for previewing proposed gains)
 # --------------------------------------------------------------------------
 

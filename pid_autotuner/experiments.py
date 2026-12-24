@@ -124,9 +124,24 @@ class _Runner:
         self.t0 = 0.0
         self.cv_lo = max(loop.config.cv_min, 0.0)
         self.cv_hi = min(loop.config.cv_max, 100.0)
+        self._cmd: tuple[float, float] | None = None  # (commanded CV %, time)
 
     def clamp(self, cv: float) -> float:
         return min(max(cv, self.cv_lo), self.cv_hi)
+
+    # How long the output may take to reach a commanded value, and how close
+    # it must get. Catches a wrong manual bit / polarity / output tag, or logic
+    # that overrides the output, before the test can do anything misleading.
+    FOLLOW_TIMEOUT_S = 10.0
+    FOLLOW_TOL_PCT = 1.0
+
+    def take_manual(self, cv: float):
+        self.loop.take_manual(cv)
+        self._cmd = (cv, self.io.now())
+
+    def command(self, cv: float):
+        self.loop.set_cv(cv)
+        self._cmd = (cv, self.io.now())
 
     def sample(self, require_manual: bool = True):
         if self.stop.is_set():
@@ -145,6 +160,19 @@ class _Runner:
             )
         if require_manual and not st.in_manual:
             raise TestAborted(f"Loop was taken out of manual externally (mode: {st.mode}).")
+        if self._cmd is not None:
+            # Checked on every sample, not just once: a read right after a write
+            # can show the written value before the logic overwrites it.
+            want, t_cmd = self._cmd
+            late = self.io.now() - t_cmd > self.FOLLOW_TIMEOUT_S
+            if late and abs(st.cv_pct - want) > self.FOLLOW_TOL_PCT:
+                raise TestAborted(
+                    f"The output did not follow the value written: commanded {want:.1f} %, "
+                    f"output reads {st.cv_pct:.1f} %. The loop is probably not really in "
+                    "manual - check the manual tag, its polarity, the manual output tag and "
+                    "the output range, logic overriding the output, or an output rate "
+                    "limit slower than the test allows."
+                )
         # Skip samples with no new timestamp (controller/clock not updated yet)
         if not self.data.t or t > self.data.t[-1]:
             self.data.add(t, st.pv_pct, st.sp_pct, st.cv_pct)
@@ -235,13 +263,13 @@ def run_relay_test(
     r.on_status(f"Bias {bias:.1f} %, relay +{d_up:.1f}/−{d_dn:.1f} %, hysteresis {hyst:.2f} %PV")
 
     # 2. Relay experiment
-    loop.take_manual(bias)
+    r.take_manual(bias)
     outcome = TestOutcome("relay", r.data, baseline_end=baseline_end)
     cycle_start = baseline_end  # switches before this are not used for Ku/Pu
     try:
         # Kick the relay immediately so it starts even if PV is inside the hysteresis band
         cv = bias + d_up if sign * (sp - r.data.pv[-1]) >= 0 else bias - d_dn
-        loop.set_cv(cv)
+        r.command(cv)
         t_next = io.now()
         switches = 0
         needed = 2 * (params.cycles + 1)
@@ -289,7 +317,7 @@ def run_relay_test(
                                 )
                     cycle_t0 = t
                 cv = new
-                loop.set_cv(cv)
+                r.command(cv)
                 r.on_status(f"Relay switch {switches}/{needed} at t = {t:.1f} s")
             else:
                 # Stalled: the PV isn't crossing the setpoint, so the output on
@@ -308,7 +336,7 @@ def run_relay_test(
                     else:
                         d_dn = bias - r.clamp(bias - d_dn * 1.5)
                         cv = bias - d_dn
-                    loop.set_cv(cv)
+                    r.command(cv)
                     switches = 0  # count full cycles at the new levels
                     cycle_start = t
                     cycle_t0 = None
@@ -325,7 +353,7 @@ def run_relay_test(
                             "steady state)."
                         )
             t_next = r.next_tick(t_next, params.poll_s)
-        loop.set_cv(bias)
+        r.command(bias)
     finally:
         r.restore()
 
@@ -366,7 +394,7 @@ def run_step_test(
     if abs(cv1 - cv0) < 0.5:
         raise TestAborted("Output is too close to its limit to make this step.")
 
-    loop.take_manual(cv0)
+    r.take_manual(cv0)
     outcome = TestOutcome("step", r.data)
     try:
         r.on_status("Holding output steady (baseline)…")
@@ -377,7 +405,7 @@ def run_step_test(
             t_next = r.next_tick(t_next, params.poll_s)
         hold_steady = _is_steady(r.data, params.baseline_s, check_cv=False)
 
-        loop.set_cv(cv1)
+        r.command(cv1)
         t_next = io.now()
         step_time = io.now() - r.t0
         outcome.step_time = outcome.baseline_end = step_time
@@ -392,7 +420,7 @@ def run_step_test(
                 r.on_status(f"PV settled after {elapsed:.0f} s.")
                 break
             t_next = r.next_tick(t_next, params.poll_s)
-        loop.set_cv(cv0)
+        r.command(cv0)
     finally:
         r.restore()
 

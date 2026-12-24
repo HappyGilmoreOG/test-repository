@@ -45,7 +45,8 @@ from PySide6.QtWidgets import (
 )
 
 from ..experiments import RelayParams, SafetyLimits, StepParams, TestOutcome, suggest_limits
-from ..logix import LogixConnection, LoopAdapter, make_loop
+from .. import profiles
+from ..logix import CustomLoop, CustomLoopSpec, LogixConnection, LoopAdapter, make_loop
 from ..simulator import SimulatedController
 from ..tuning import (
     FOPDT,
@@ -55,7 +56,6 @@ from ..tuning import (
     lambda_from_speed,
     simulate_closed_loop,
     simulate_fopdt,
-    to_logix,
 )
 from .widgets import (
     ALT_COLOR,
@@ -70,6 +70,7 @@ from .widgets import (
     card,
     label,
 )
+from .tag_dialogs import CustomLoopDialog, GainLocationDialog, TagBrowserDialog, TagCatalog
 from .workers import CallWorker, StatusPoller, TestWorker
 
 STEPS = ["Connect", "Select loop", "Run test", "Tune && apply"]
@@ -81,6 +82,32 @@ def fmt(v: float, digits: int = 3) -> str:
     if math.isinf(v):
         return "∞ (off)"
     return f"{v:.{digits}g}" if abs(v) < 1e4 else f"{v:.0f}"
+
+
+def open_loop(io, kind: str, ident, typ: str | None, key: str):
+    """(background) Open a loop and read its gains, so problems with any of its
+    tags show up straight away. -> (loop, gain values)"""
+    if kind == "custom":
+        loop = CustomLoop(io, ident)
+    else:
+        loop = make_loop(io, ident, typ, profiles.gain_override(key, ident))
+    loop.read_status()
+    return loop, loop.gain_store.read_values()
+
+
+def write_and_read(loop: LoopAdapter, gains: PIDGains | None, values: dict | None = None):
+    """(background) Write gains (or raw values), then read back what's stored."""
+    if gains is not None:
+        loop.write_gains(gains)
+    else:
+        loop.write_native_gains(values)
+    return loop.gain_store.read_values()
+
+
+def short(tag: str) -> str:
+    """Member name for instruction members (Tag.KP -> KP), full name otherwise."""
+    return tag.rsplit(".", 1)[-1] if tag.count(".") and tag.rsplit(".", 1)[-1] in (
+        "PGain", "IGain", "DGain", "KP", "KI", "KD") else tag
 
 
 def page_widget() -> tuple[QWidget, QVBoxLayout]:
@@ -101,7 +128,11 @@ class MainWindow(QMainWindow):
 
         self.io = None
         self.loop: LoopAdapter | None = None
-        self.original_gains: dict[str, float] | None = None
+        self.original_gains: dict[str, float] | None = None  # stored values at open
+        self.cur_values: dict[str, float] = {}  # stored gain values, last read
+        self.cur_gains: PIDGains | None = None  # the same, in standard form
+        self.catalog: TagCatalog | None = None
+        self.custom_specs: dict[str, CustomLoopSpec] = {}
         self.outcome: TestOutcome | None = None
         self.proposals: list[TuningProposal] = []
         self.test_worker: TestWorker | None = None
@@ -262,6 +293,7 @@ class MainWindow(QMainWindow):
         self.btn_disconnect.setEnabled(True)
         self._set_msg(self.conn_msg, f"Connected to {io.description}.", "ok")
         self.conn_label.setText(f"● {io.description}")
+        self.catalog = TagCatalog(io.browse_tags())
         self._populate_loops()
         self.unlock(1)
         self.go(1)
@@ -303,19 +335,33 @@ class MainWindow(QMainWindow):
         self.loop_filter.textChanged.connect(self._filter_loops)
         ll.addWidget(self.loop_filter)
         self.loop_tree = QTreeWidget()
-        self.loop_tree.setHeaderLabels(["Tag", "Instruction"])
+        self.loop_tree.setHeaderLabels(["Loop", "Type"])
         self.loop_tree.setRootIsDecorated(False)
         self.loop_tree.header().setSectionResizeMode(0, QHeaderView.Stretch)
         self.loop_tree.itemSelectionChanged.connect(self._loop_selected)
         ll.addWidget(self.loop_tree, 1)
-        manual = QHBoxLayout()
-        self.manual_tag = QLineEdit()
-        self.manual_tag.setPlaceholderText("Or type a tag, e.g. Program:Boiler.FIC101")
-        b = QPushButton("Use tag")
-        b.clicked.connect(self._use_manual_tag)
-        manual.addWidget(self.manual_tag, 1)
-        manual.addWidget(b)
-        ll.addLayout(manual)
+        ll.addWidget(label(
+            "PID / PIDE instructions are found automatically, including ones inside UDTs "
+            "and AOIs. Loop not listed? Set it up from its tags:", "muted"))
+        crow = QHBoxLayout()
+        b = QPushButton("＋  New custom loop…")
+        b.setToolTip("Pick the PV, setpoint, output and manual tags of any loop")
+        b.clicked.connect(lambda: self._edit_custom(None))
+        self.btn_edit_custom = QPushButton("Edit…")
+        self.btn_edit_custom.clicked.connect(lambda: self._edit_custom(self._selected_custom()))
+        self.btn_del_custom = QPushButton("Delete")
+        self.btn_del_custom.clicked.connect(self._delete_custom)
+        for x in (b, self.btn_edit_custom, self.btn_del_custom):
+            crow.addWidget(x)
+        crow.addStretch(1)
+        ll.addLayout(crow)
+        brow = QHBoxLayout()
+        b2 = QPushButton("🔍  Browse all tags…")
+        b2.setToolTip("Look through every tag in the controller; choose a PID / PIDE to open it")
+        b2.clicked.connect(self._browse_all)
+        brow.addWidget(b2)
+        brow.addStretch(1)
+        ll.addLayout(brow)
         split.addWidget(left)
 
         right = QWidget()
@@ -333,6 +379,16 @@ class MainWindow(QMainWindow):
         info_card, icl = card()
         icl.addWidget(label("Loop configuration", "h2"))
         icl.addWidget(self.loop_info)
+        grow = QHBoxLayout()
+        self.btn_gain_loc = QPushButton("Change where gains are written…")
+        self.btn_gain_loc.setToolTip(
+            "Choose between the instruction's own gains and separate gain tags "
+            "(e.g. HMI tags your logic copies into the PID)")
+        self.btn_gain_loc.clicked.connect(self._change_gain_location)
+        self.btn_gain_loc.setEnabled(False)
+        grow.addWidget(self.btn_gain_loc)
+        grow.addStretch(1)
+        icl.addLayout(grow)
         rl.addWidget(info_card)
         self.live_trend = TrendPlot(max_points=600)
         rl.addWidget(self.live_trend, 1)
@@ -353,66 +409,195 @@ class MainWindow(QMainWindow):
         lay.addLayout(nav)
         return w
 
-    def _populate_loops(self):
+    def _populate_loops(self, select: tuple | None = None):
+        self.loop_tree.blockSignals(True)
         self.loop_tree.clear()
+        self.custom_specs = profiles.custom_loops(self.io.key)
+        for name, spec in sorted(self.custom_specs.items()):
+            it = QTreeWidgetItem(self.loop_tree, [name, "Custom"])
+            it.setData(0, Qt.UserRole, ("custom", name, None))
+            it.setToolTip(0, f"PV {spec.pv_tag}\nSP {spec.sp_tag}\nOutput {spec.cv_tag}")
         for name, typ in self.io.list_loops():
-            QTreeWidgetItem(self.loop_tree, [name, typ])
+            it = QTreeWidgetItem(self.loop_tree, [name, typ])
+            it.setData(0, Qt.UserRole, ("loop", name, typ))
         if self.loop_tree.topLevelItemCount() == 0:
-            QTreeWidgetItem(self.loop_tree, ["(no PIDE/PID tags found – type one below)", ""])
+            QTreeWidgetItem(self.loop_tree, ["(no PIDE/PID found – set up a custom loop below)", ""])
+        self.loop_tree.blockSignals(False)
+        self._update_custom_buttons()
+        if select:
+            for i in range(self.loop_tree.topLevelItemCount()):
+                it = self.loop_tree.topLevelItem(i)
+                d = it.data(0, Qt.UserRole)
+                if d and d[:2] == select:
+                    self.loop_tree.setCurrentItem(it)  # opens it
+                    break
 
     def _filter_loops(self, text: str):
-        text = text.lower()
+        words = text.lower().split()
         for i in range(self.loop_tree.topLevelItemCount()):
             it = self.loop_tree.topLevelItem(i)
-            it.setHidden(text not in it.text(0).lower())
+            it.setHidden(not all(w in it.text(0).lower() for w in words))
+
+    def _selected_custom(self) -> CustomLoopSpec | None:
+        items = self.loop_tree.selectedItems()
+        d = items[0].data(0, Qt.UserRole) if items else None
+        return self.custom_specs.get(d[1]) if d and d[0] == "custom" else None
+
+    def _update_custom_buttons(self):
+        ok = self._selected_custom() is not None
+        self.btn_edit_custom.setEnabled(ok)
+        self.btn_del_custom.setEnabled(ok)
 
     def _loop_selected(self):
+        self._update_custom_buttons()
         items = self.loop_tree.selectedItems()
-        if not items or not items[0].text(1):
+        d = items[0].data(0, Qt.UserRole) if items else None
+        if not d:
             return
-        self._open_loop(items[0].text(0), items[0].text(1))
+        kind, name, typ = d
+        if kind == "custom":
+            self._open_loop("custom", self.custom_specs[name], None)
+        else:
+            self._open_loop("loop", name, typ)
 
-    def _use_manual_tag(self):
-        tag = self.manual_tag.text().strip()
-        if tag:
-            self._open_loop(tag, None)
+    def _busy(self) -> bool:
+        if self.test_worker is not None and self.test_worker.isRunning():
+            QMessageBox.information(self, "Test running", "Abort the running test first.")
+            return True
+        return False
 
-    def _open_loop(self, tag: str, typ: str | None):
+    def _edit_custom(self, spec: CustomLoopSpec | None):
+        if self.io is None or self._busy():
+            return
+        dlg = CustomLoopDialog(self.io, self.catalog, spec, set(self.custom_specs), self)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        new = dlg.result_spec
+        profiles.save_custom_loop(self.io.key, new, spec.name if spec else None)
+        self.loop = None  # force re-open with the new settings
+        self._populate_loops(select=("custom", new.name))
+
+    def _delete_custom(self):
+        spec = self._selected_custom()
+        if spec is None or self._busy():
+            return
+        if QMessageBox.question(self, "Delete custom loop",
+                                f"Delete the saved setup for '{spec.name}'?\n\n"
+                                "Only the setup saved in this program is deleted – nothing "
+                                "in the PLC changes.") != QMessageBox.Yes:
+            return
+        profiles.delete_custom_loop(self.io.key, spec.name)
+        if self.loop is not None and self.loop.instruction == "Custom" \
+                and self.loop.tag == spec.name:
+            self.poller.set_loop(None)
+            self.loop = None
+            self.btn_to_test.setEnabled(False)
+            self.btn_gain_loc.setEnabled(False)
+            self.loop_info.setText("Select a loop on the left.")
+        self._populate_loops()
+
+    def _browse_all(self):
+        if self.catalog is None:
+            return
+        dlg = TagBrowserDialog(self.catalog, "all", "All controller tags", parent=self)
+        if dlg.exec() != QDialog.Accepted or not dlg.selected():
+            return
+        tag = dlg.selected()
+        typ = self.catalog.type_of(tag)
+        if typ in ("PIDE", "PID"):
+            self._open_loop("loop", tag, typ)
+            return
+        if QMessageBox.question(
+                self, "Not a PID instruction",
+                f"{tag} is a {typ}, not a PIDE or PID instruction.\n\n"
+                "Set up a custom loop using this tag as its process value?") == QMessageBox.Yes:
+            dlg2 = CustomLoopDialog(self.io, self.catalog, None, set(self.custom_specs), self)
+            dlg2.pv.setText(tag)
+            if dlg2.exec() == QDialog.Accepted:
+                profiles.save_custom_loop(self.io.key, dlg2.result_spec)
+                self.loop = None
+                self._populate_loops(select=("custom", dlg2.result_spec.name))
+
+    def _change_gain_location(self):
+        if self.loop is None or self._busy():
+            return
+        if self.loop.instruction == "Custom":
+            self._edit_custom(self.custom_specs.get(self.loop.tag))
+            return
+        tag = self.loop.tag
+        dlg = GainLocationDialog(self.io, self.catalog, tag, self.loop.gain_store.spec(), self)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        profiles.save_gain_override(self.io.key, tag, dlg.result_spec)
+        self._open_loop("loop", tag, self.loop.instruction)
+
+    def _open_loop(self, kind: str, ident, typ: str | None):
+        if self._busy():
+            return
+        name = ident.name if kind == "custom" else ident
         self.poller.set_loop(None)
         self.btn_to_test.setEnabled(False)
-        self.loop_info.setText(f"Reading {tag}…")
-        self._run_bg(make_loop, self._loop_opened,
-                     lambda m: self.loop_info.setText(f"⚠ Could not open {tag}: {m}"),
-                     self.io, tag, typ)
+        self.btn_gain_loc.setEnabled(False)
+        self.loop_info.setTextFormat(Qt.PlainText)
+        self.loop_info.setMinimumHeight(0)
+        self.loop_info.setText(f"Reading {name}…")
+        hint = (" Use 'Edit…' to correct the tags." if kind == "custom" else "")
+        self._run_bg(open_loop, self._loop_opened,
+                     lambda m: self.loop_info.setText(f"⚠ Could not open {name}: {m}{hint}"),
+                     self.io, kind, ident, typ, self.io.key)
 
-    def _loop_opened(self, loop: LoopAdapter):
+    def _set_gain_values(self, values: dict[str, float]):
+        self.cur_values = dict(values)
+        self.cur_gains = self.loop.gain_store.values_to_gains(values)
+
+    def _loop_opened(self, res):
+        loop, values = res
         self.loop = loop
         self.outcome = None
         self.reachable = min(self.reachable, 1)
-        self.original_gains = dict(loop.config.native_gains)
+        self._set_gain_values(values)
+        self.original_gains = dict(values)
         self.live_trend.clear_data()
         self.live_trend.set_pv_units("")
         self._show_loop_info()
         self.loop_label.setText(f"Loop: {loop.tag} ({loop.instruction})")
         self.btn_to_test.setEnabled(True)
+        self.btn_gain_loc.setEnabled(True)
+        self.btn_gain_loc.setText("Edit loop tags and gains…" if loop.instruction == "Custom"
+                                  else "Change where gains are written…")
         self.poller.set_loop(loop)
         self.stepper.set_state(self.stack.currentIndex(), self.reachable)
 
     def _show_loop_info(self):
-        c = self.loop.config
-        g = c.gains
-        native = "   ".join(f"{k} = {fmt(v, 4)}" for k, v in c.native_gains.items())
+        lp, c, g = self.loop, self.loop.config, self.cur_gains
+        store = lp.gain_store
+        units = store.units()
+        vals = "   ".join(f"{short(k)} = {fmt(v, 4)} {units.get(k, '')}".rstrip()
+                          for k, v in self.cur_values.items())
         action = "Reverse (E = SP − PV)" if c.reverse_acting else "Direct (E = PV − SP)"
+        if lp.instruction == "Custom":
+            sp = lp.spec
+            mode = f"{sp.manual_tag} = {sp.manual_value} means manual"
+            head = (f"<b>{lp.tag}</b> &nbsp;·&nbsp; custom loop &nbsp;·&nbsp; {action}<br>"
+                    f"PV {sp.pv_tag} ({c.pv_min:g} … {c.pv_max:g}) &nbsp;·&nbsp; "
+                    f"SP {sp.sp_tag}<br>Output {sp.cv_tag} ({sp.cv_min:g} … {sp.cv_max:g} = "
+                    f"0 … 100 %) &nbsp;·&nbsp; {mode}<br>")
+        else:
+            head = (f"<b>{lp.tag}</b> &nbsp;·&nbsp; {lp.instruction} instruction "
+                    f"&nbsp;·&nbsp; {action}<br>"
+                    f"PV range {c.pv_min:g} … {c.pv_max:g} &nbsp;·&nbsp; output limits "
+                    f"{c.cv_min:g} … {c.cv_max:g} %<br>")
         self.loop_info.setText(
-            f"<b>{self.loop.tag}</b> &nbsp;·&nbsp; {c.instruction} instruction &nbsp;·&nbsp; "
-            f"{c.form_name} gains &nbsp;·&nbsp; {action}<br>"
-            f"PV range {c.pv_min:g} … {c.pv_max:g} &nbsp;·&nbsp; output limits "
-            f"{c.cv_min:g} … {c.cv_max:g} %<br>"
-            f"Current gains: {native}<br>"
+            head
+            + f"Gains are read from and written to: <b>{store.describe()}</b><br>"
+            f"Current gains: {vals}<br>"
             f"<span style='color:#59636e'>Standard form: Kc = {fmt(g.Kc)}, "
             f"Ti = {fmt(g.Ti)} s, Td = {fmt(g.Td)} s</span>"
         )
         self.loop_info.setTextFormat(Qt.RichText)
+        # the stretching trend below would otherwise squeeze this to one line
+        lines = self.loop_info.text().count("<br>") + 2  # +1 spare for wrapping
+        self.loop_info.setMinimumHeight(self.loop_info.fontMetrics().lineSpacing() * lines)
 
     def _on_poll(self, t: float, st):
         if self.loop is None:
@@ -785,7 +970,7 @@ class MainWindow(QMainWindow):
 
         ll.addWidget(label("Proposed tunings – click a row to preview", "h2"))
         self.rules_table = QTableWidget(0, 5)
-        self.rules_table.setHorizontalHeaderLabels(["Method", "Kc", "Ti (s)", "Td (s)", "Logix values"])
+        self.rules_table.setHorizontalHeaderLabels(["Method", "Kc", "Ti (s)", "Td (s)", "Values to write"])
         self.rules_table.verticalHeader().setVisible(False)
         self.rules_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.rules_table.setSelectionMode(QAbstractItemView.SingleSelection)
@@ -946,13 +1131,13 @@ class MainWindow(QMainWindow):
         prev = self.rules_table.currentRow()
         self.rules_table.blockSignals(True)
         self.rules_table.setRowCount(len(self.proposals) + 1)
-        rows = [("Current (in controller)", self.loop.config.gains, False)]
+        rows = [("Current (in controller)", self.cur_gains, False)]
         rows += [(p.method, p.gains, p.recommended) for p in self.proposals]
         for r, (name, g, rec) in enumerate(rows):
-            native = to_logix(g, self.loop.instruction, self.loop.config.dependent)
+            native = self.loop.gain_store.to_values(g)
             cells = [
                 ("★ " if rec else "") + name, fmt(g.Kc), fmt(g.Ti), fmt(g.Td),
-                "  ".join(f"{k} {fmt(v, 4)}" for k, v in native.items()),
+                "  ".join(f"{short(k)} {fmt(v, 4)}" for k, v in native.items()),
             ]
             for c, text in enumerate(cells):
                 it = QTableWidgetItem(text)
@@ -975,7 +1160,7 @@ class MainWindow(QMainWindow):
         if r < 0:
             return
         if r == 0:
-            g = self.loop.config.gains
+            g = self.cur_gains
             self.rule_desc.setText("The gains currently in the controller.")
         else:
             p = self.proposals[r - 1]
@@ -996,20 +1181,12 @@ class MainWindow(QMainWindow):
         if self.loop is None:
             return
         g = self.final_gains()
-        native = to_logix(g, self.loop.instruction, self.loop.config.dependent)
-        units = self._native_units()
+        native = self.loop.gain_store.to_values(g)
+        units = self.loop.gain_store.units()
         self.native_label.setText(
-            "Will write: " + ",  ".join(f"{self.loop.tag}.{k} = {fmt(v, 5)} {units[k]}"
+            "Will write: " + ",  ".join(f"{k} = {fmt(v, 5)} {units[k]}".rstrip()
                                         for k, v in native.items()))
         self._preview(g)
-
-    def _native_units(self) -> dict[str, str]:
-        c = self.loop.config
-        if c.instruction == "PIDE":
-            return ({"PGain": "", "IGain": "min", "DGain": "min"} if c.dependent
-                    else {"PGain": "", "IGain": "1/min", "DGain": "min"})
-        return ({"KP": "", "KI": "min/repeat", "KD": "min"} if c.dependent
-                else {"KP": "", "KI": "1/s", "KD": "s"})
 
     def _preview(self, g: PIDGains):
         self.preview_plot.reset()
@@ -1022,7 +1199,7 @@ class MainWindow(QMainWindow):
         st = getattr(self, "_last_status", None)
         cv0 = st.cv_pct if st else 50.0
         dur = 12 * (m.tau + m.theta)
-        cur = simulate_closed_loop(m, self.loop.config.gains, cv0=cv0, duration=dur)
+        cur = simulate_closed_loop(m, self.cur_gains, cv0=cv0, duration=dur)
         new = simulate_closed_loop(m, g, cv0=cv0, duration=dur)
         self.preview_plot.plot_top(new.t, new.sp, "Setpoint", SP_COLOR, dash=True)
         self.preview_plot.plot_top(cur.t, cur.pv, "Current gains", ALT_COLOR)
@@ -1044,14 +1221,21 @@ class MainWindow(QMainWindow):
         if self.loop is None:
             return
         g = self.final_gains()
-        new = to_logix(g, self.loop.instruction, self.loop.config.dependent)
-        old = self.loop.read_config().native_gains
+        # read what's in the controller right now (not what it was at open)
+        self._run_bg(self.loop.gain_store.read_values, lambda old: self._confirm_write(g, old),
+                     lambda m: self._set_msg(self.apply_msg, f"Could not read gains: {m}",
+                                             "error"))
+
+    def _confirm_write(self, g: PIDGains, old: dict[str, float]):
+        self._set_gain_values(old)
+        new = self.loop.gain_store.to_values(g)
         dlg = QDialog(self)
         dlg.setWindowTitle("Confirm gain change")
         v = QVBoxLayout(dlg)
-        v.addWidget(label(f"Write new gains to <b>{self.loop.tag}</b>?", "h2"))
+        v.addWidget(label(f"Write new gains for <b>{self.loop.tag}</b>?", "h2"))
+        v.addWidget(label(f"Destination: {self.loop.gain_store.describe()}", "muted"))
         tbl = QTableWidget(len(new), 3)
-        tbl.setHorizontalHeaderLabels(["Member", "Current", "New"])
+        tbl.setHorizontalHeaderLabels(["Tag", "Current", "New"])
         tbl.verticalHeader().setVisible(False)
         for r, k in enumerate(new):
             for c, text in enumerate([k, fmt(old.get(k, float("nan")), 5), fmt(new[k], 5)]):
@@ -1071,10 +1255,12 @@ class MainWindow(QMainWindow):
         v.addWidget(bb)
         if dlg.exec() != QDialog.Accepted:
             return
-        self._run_bg(self.loop.write_gains, self._gains_written,
-                     lambda m: self._set_msg(self.apply_msg, f"Write failed: {m}", "error"), g)
+        self._run_bg(write_and_read, self._gains_written,
+                     lambda m: self._set_msg(self.apply_msg, f"Write failed: {m}", "error"),
+                     self.loop, g)
 
-    def _gains_written(self, native):
+    def _gains_written(self, values):
+        self._set_gain_values(values)
         self._set_msg(self.apply_msg,
                       f"✔ Gains written and verified at {datetime.now():%H:%M:%S}. "
                       "Monitor the loop on the 'Select loop' page.", "ok")
@@ -1089,11 +1275,12 @@ class MainWindow(QMainWindow):
                                 f"Write back the gains read when the loop was opened?\n\n{txt}"
                                 ) != QMessageBox.Yes:
             return
-        self._run_bg(self.loop.write_native_gains,
-                     lambda _: (self._set_msg(self.apply_msg, "Original gains restored.", "ok"),
-                                self._show_loop_info(), self._recompute()),
+        self._run_bg(write_and_read,
+                     lambda vals: (self._set_gain_values(vals),
+                                   self._set_msg(self.apply_msg, "Original gains restored.", "ok"),
+                                   self._show_loop_info(), self._recompute()),
                      lambda m: self._set_msg(self.apply_msg, f"Restore failed: {m}", "error"),
-                     dict(self.original_gains))
+                     self.loop, None, dict(self.original_gains))
 
     def _save_report(self):
         if self.outcome is None:
@@ -1107,7 +1294,8 @@ class MainWindow(QMainWindow):
         rep = {
             "tag": self.loop.tag,
             "instruction": self.loop.instruction,
-            "gain_form": self.loop.config.form_name,
+            "gains_location": self.loop.gain_store.describe(),
+            "gains_location_spec": self.loop.gain_store.spec(),
             "timestamp": datetime.now().isoformat(timespec="seconds"),
             "test": self.outcome.kind,
             "model": None if m is None else {"K": m.K, "tau_s": m.tau, "theta_s": m.theta,
@@ -1115,8 +1303,7 @@ class MainWindow(QMainWindow):
             "relay": None if self.outcome.relay is None else {
                 "Ku": self.outcome.relay.Ku, "period_s": self.outcome.relay.Pu},
             "original_gains": self.original_gains,
-            "selected_gains_logix": to_logix(self.final_gains(), self.loop.instruction,
-                                             self.loop.config.dependent),
+            "selected_gain_values": self.loop.gain_store.to_values(self.final_gains()),
             "proposals": [{"method": p.method, "Kc": p.gains.Kc,
                            "Ti_s": None if math.isinf(p.gains.Ti) else p.gains.Ti,
                            "Td_s": p.gains.Td} for p in self.proposals],

@@ -103,8 +103,9 @@ def test_pv_limit_aborts(sim):
 def test_write_gains(sim):
     loop = make_loop(sim, "PIC_300_Header_Press")
     native = loop.write_gains(PIDGains(Kc=1.5, Ti=30.0, Td=0.0))
-    assert native == pytest.approx({"KP": 1.5, "KI": 0.5, "KD": 0.0})
-    assert loop.config.gains.Ti == pytest.approx(30.0)
+    tag = "PIC_300_Header_Press"
+    assert native == pytest.approx({f"{tag}.KP": 1.5, f"{tag}.KI": 0.5, f"{tag}.KD": 0.0})
+    assert loop.gains().Ti == pytest.approx(30.0)
 
 
 def test_retest_right_after_writing_gains(sim):

@@ -6,10 +6,16 @@ Two layers:
   :class:`LogixConnection` talks to a real ControlLogix / CompactLogix over
   EtherNet/IP using pycomm3. :class:`~pid_autotuner.simulator.SimulatedController`
   implements the same interface for offline use.
-* A *loop adapter* (:class:`PIDELoop`, :class:`PIDLoop`) that knows the member
-  names and mode-switching rules of one Logix instruction type and exposes a
-  uniform API: read status, take manual control, drive the output, restore the
-  original state, read/write gains.
+* A *loop adapter* that exposes a uniform API: read status, take manual
+  control, drive the output, restore the original state.
+  :class:`PIDELoop` / :class:`PIDLoop` know the members and mode rules of the
+  Logix instructions. :class:`CustomLoop` works from tags the user picks
+  (PV, SP, output, manual bit...), for loops whose PID is hidden inside an
+  AOI or built some other way.
+* A *gain store* that says where the loop's gains live:
+  :class:`NativeGainStore` (the PIDE / PID instruction's own gain members) or
+  :class:`TagGainStore` (three ordinary tags, e.g. HMI / recipe tags that the
+  logic copies into the PID - writing to the PID itself would be overwritten).
 
 All PV / CV values returned by adapters are in **percent of span** so the
 tuning maths can work on a normalised basis. Engineering-unit values are kept
@@ -20,10 +26,21 @@ from __future__ import annotations
 
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Any, Protocol
 
-from .tuning import INSTR_PID, INSTR_PIDE, PIDGains, from_logix, to_logix
+from .tuning import (
+    GAIN_FORMATS,
+    INSTR_PID,
+    INSTR_PIDE,
+    GainFormat,
+    PIDGains,
+    gains_from_values,
+    gains_to_values,
+    logix_format,
+)
+
+LOOP_TYPES = (INSTR_PIDE, INSTR_PID)
 
 
 class ControllerError(RuntimeError):
@@ -34,12 +51,81 @@ class TagIO(Protocol):
     def read(self, tags: list[str]) -> dict[str, Any]: ...
     def write(self, values: dict[str, Any]) -> None: ...
     def list_loops(self) -> list[tuple[str, str]]: ...
+    def browse_tags(self) -> list[tuple[str, str]]: ...
     def tag_type(self, tag: str) -> str | None: ...
     def now(self) -> float: ...
     def sleep(self, seconds: float) -> None: ...
     def close(self) -> None: ...
     @property
     def description(self) -> str: ...
+    @property
+    def key(self) -> str: ...  # identifies the controller, for saved loop setups
+
+
+def _type_name(entry: dict) -> str:
+    dtype = entry.get("data_type_name") or entry.get("data_type")
+    if isinstance(dtype, dict):
+        dtype = dtype.get("name")
+    return str(dtype or "?")
+
+
+def flatten_tags(
+    tags: dict[str, dict], max_depth: int = 6, max_array: int = 32, limit: int = 200_000
+) -> list[tuple[str, str]]:
+    """Flatten pycomm3's tag database into (full tag path, data type) pairs.
+
+    Every readable *atomic* value is listed (REAL, DINT, BOOL, ...), including
+    members of UDTs and AOIs and program-scope tags (``Program:Name.Tag``).
+    PIDE / PID structures are listed themselves (so loops nested inside UDTs and
+    AOIs can be found) and also expanded. Small arrays are expanded element by
+    element; members whose names start with ``ZZZZ``/``__`` (hidden BOOL hosts)
+    and tags with no external access are skipped.
+    """
+    out: list[tuple[str, str]] = []
+
+    def visible(name: str) -> bool:
+        return not (name.startswith("ZZZZZZZZZZ") or name.startswith("__"))
+
+    def walk(path: str, entry: dict, depth: int):
+        if len(out) >= limit:
+            return
+        tname = _type_name(entry)
+        dtype = entry.get("data_type")
+        is_struct = entry.get("tag_type") == "struct" or isinstance(dtype, dict)
+        if not is_struct:
+            out.append((path, tname))
+            return
+        if tname in LOOP_TYPES:
+            out.append((path, tname))
+        if not isinstance(dtype, dict) or depth >= max_depth or dtype.get("string"):
+            if isinstance(dtype, dict) and dtype.get("string"):
+                out.append((path, tname))  # STRING-like: list, don't expand
+            return
+        members = dtype.get("internal_tags") or {}
+        public = dtype.get("attributes")
+        for mname, mentry in members.items():
+            if not visible(mname) or (public and mname not in public):
+                continue
+            n = int(mentry.get("array") or 0)
+            if n:
+                for i in range(min(n, max_array)):
+                    walk(f"{path}.{mname}[{i}]", mentry, depth + 1)
+            else:
+                walk(f"{path}.{mname}", mentry, depth + 1)
+
+    for name, entry in tags.items():
+        if entry.get("external_access") == "None" or not visible(name):
+            continue
+        dims = [d for d in (entry.get("dimensions") or [0]) if d]
+        if dims:
+            # expand the first elements of 1-D arrays only
+            if len(dims) == 1:
+                for i in range(min(dims[0], max_array)):
+                    walk(f"{name}[{i}]", entry, 1)
+            continue
+        walk(name, entry, 0)
+    out.sort(key=lambda x: x[0].lower())
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -67,27 +153,23 @@ class LogixConnection:
             raise ControllerError(f"Could not connect to controller at {path}")
         info = self._drv.info or {}
         self._desc = f"{info.get('product_name', 'Logix controller')} @ {path}"
-        self._types: dict[str, str] = {}
-        self._loops = self._discover()
+        self._all = flatten_tags(self._drv.tags or {})
+        self._types: dict[str, str] = dict(self._all)
+        self._loops = [(n, t) for n, t in self._all if t in LOOP_TYPES]
 
     @property
     def description(self) -> str:
         return self._desc
 
-    def _discover(self) -> list[tuple[str, str]]:
-        loops = []
-        for name, tag in (self._drv.tags or {}).items():
-            dtype = tag.get("data_type_name") or tag.get("data_type")
-            if isinstance(dtype, dict):
-                dtype = dtype.get("name")
-            if dtype in (INSTR_PIDE, INSTR_PID) and not tag.get("dimensions", [0])[0]:
-                loops.append((name, dtype))
-                self._types[name] = dtype
-        loops.sort()
-        return loops
+    @property
+    def key(self) -> str:
+        return f"logix:{self.path}"
 
     def list_loops(self) -> list[tuple[str, str]]:
         return list(self._loops)
+
+    def browse_tags(self) -> list[tuple[str, str]]:
+        return list(self._all)
 
     def tag_type(self, tag: str) -> str | None:
         if tag in self._types:
@@ -158,39 +240,176 @@ class LoopStatus:
 
 @dataclass
 class LoopConfig:
-    instruction: str
-    dependent: bool
+    kind: str  # "PIDE", "PID" or "Custom"
     reverse_acting: bool  # True: E = SP - PV (increasing CV raises PV)
     pv_min: float
     pv_max: float
     cv_min: float  # output clamp, %
     cv_max: float
-    native_gains: dict[str, float]
-
-    @property
-    def gains(self) -> PIDGains:
-        return from_logix(self.native_gains, self.instruction, self.dependent)
-
-    @property
-    def form_name(self) -> str:
-        return "Dependent (ISA)" if self.dependent else "Independent"
 
     @property
     def pv_span(self) -> float:
         return (self.pv_max - self.pv_min) or 100.0
 
 
+# --------------------------------------------------------------------------
+# Gain stores: where a loop's gains are read from and written to
+# --------------------------------------------------------------------------
+
+
+class GainStore:
+    """Base class. Subclasses provide :meth:`names` and :meth:`format`."""
+
+    def __init__(self, io: TagIO):
+        self.io = io
+
+    def names(self) -> list[str]:  # full tag paths, in P, I, D order
+        raise NotImplementedError
+
+    def format(self) -> GainFormat:
+        raise NotImplementedError
+
+    def describe(self) -> str:
+        raise NotImplementedError
+
+    def spec(self) -> dict:
+        raise NotImplementedError
+
+    def units(self) -> dict[str, str]:
+        return dict(zip(self.names(), self.format().units))
+
+    def refresh(self) -> None:
+        """Re-read anything cached from the controller (e.g. the gain form)."""
+
+    def read_values(self) -> dict[str, float]:
+        self.refresh()
+        names = self.names()
+        vals = self.io.read(names)
+        return {n: float(vals[n]) for n in names}
+
+    def read(self) -> PIDGains:
+        return self.values_to_gains(self.read_values())
+
+    def values_to_gains(self, values: dict[str, float]) -> PIDGains:
+        v = [float(values[n]) for n in self.names()]
+        v += [0.0] * (3 - len(v))  # optional D tag not configured
+        return gains_from_values(v[0], v[1], v[2], self.format())
+
+    def to_values(self, gains: PIDGains) -> dict[str, float]:
+        vals = gains_to_values(gains, self.format())
+        return dict(zip(self.names(), vals))
+
+    def write(self, gains: PIDGains) -> dict[str, float]:
+        self.refresh()  # convert using the form the controller has *now*
+        values = self.to_values(gains)
+        self.write_values(values)
+        return values
+
+    def write_values(self, values: dict[str, float]) -> None:
+        """Write and read back to verify."""
+        self.io.write({k: float(v) for k, v in values.items()})
+        back = self.io.read(list(values))
+        for k, v in values.items():
+            if abs(float(back[k]) - v) > 1e-4 * max(1.0, abs(v)):
+                raise ControllerError(f"{k} read back as {back[k]}, expected {v}")
+
+
+class NativeGainStore(GainStore):
+    """Gains of a PIDE / PID instruction (PGain/IGain/DGain or KP/KI/KD).
+    The gain form (dependent / independent) is read from the instruction."""
+
+    _members = {INSTR_PIDE: ("PGain", "IGain", "DGain"), INSTR_PID: ("KP", "KI", "KD")}
+
+    def __init__(self, io: TagIO, pid_tag: str, instruction: str | None = None):
+        super().__init__(io)
+        self.pid_tag = pid_tag
+        self.instruction = instruction or io.tag_type(pid_tag)
+        if self.instruction not in LOOP_TYPES:
+            raise ControllerError(f"{pid_tag} is not a PIDE or PID instruction tag.")
+        self._dep: bool | None = None
+
+    def names(self) -> list[str]:
+        return [f"{self.pid_tag}.{m}" for m in self._members[self.instruction]]
+
+    def refresh(self) -> None:
+        if self.instruction == INSTR_PIDE:
+            t = f"{self.pid_tag}.DependIndepend"
+            self._dep = bool(self.io.read([t])[t])
+        else:
+            t = f"{self.pid_tag}.PE"
+            self._dep = not bool(self.io.read([t])[t])
+
+    def dependent(self) -> bool:
+        """Gain form (cached; refreshed by every read and before every write)."""
+        if self._dep is None:
+            self.refresh()
+        return self._dep
+
+    def format(self) -> GainFormat:
+        return logix_format(self.instruction, self.dependent())
+
+    def describe(self) -> str:
+        form = "dependent" if self.dependent() else "independent"
+        return f"{self.instruction} instruction {self.pid_tag} ({form} gains)"
+
+    def spec(self) -> dict:
+        return {"kind": "native", "tag": self.pid_tag, "instruction": self.instruction}
+
+
+class TagGainStore(GainStore):
+    """Gains held in three ordinary tags (D optional), in a chosen format."""
+
+    def __init__(self, io: TagIO, p_tag: str, i_tag: str, d_tag: str = "", fmt: str = "DEP_MIN"):
+        super().__init__(io)
+        if not p_tag or not i_tag:
+            raise ControllerError("Proportional and integral gain tags are required.")
+        if fmt not in GAIN_FORMATS:
+            raise ControllerError(f"Unknown gain format {fmt!r}")
+        self.p_tag, self.i_tag, self.d_tag, self.fmt = p_tag, i_tag, d_tag, fmt
+
+    def names(self) -> list[str]:
+        return [self.p_tag, self.i_tag] + ([self.d_tag] if self.d_tag else [])
+
+    def format(self) -> GainFormat:
+        return GAIN_FORMATS[self.fmt]
+
+    def to_values(self, gains: PIDGains) -> dict[str, float]:
+        p, i, d = gains_to_values(gains, self.format())
+        out = {self.p_tag: p, self.i_tag: i}
+        if self.d_tag:
+            out[self.d_tag] = d
+        return out
+
+    def describe(self) -> str:
+        return f"gain tags {', '.join(self.names())} ({self.format().label})"
+
+    def spec(self) -> dict:
+        return {"kind": "tags", "p": self.p_tag, "i": self.i_tag, "d": self.d_tag, "format": self.fmt}
+
+
+def gain_store_from_spec(io: TagIO, spec: dict) -> GainStore:
+    if spec.get("kind") == "native":
+        return NativeGainStore(io, spec["tag"], spec.get("instruction"))
+    if spec.get("kind") == "tags":
+        return TagGainStore(io, spec["p"], spec["i"], spec.get("d", ""), spec.get("format", "DEP_MIN"))
+    raise ControllerError(f"Bad gain store spec: {spec!r}")
+
+
 class LoopAdapter:
-    """Common base for PIDE / PID adapters."""
+    """Common base for loop adapters."""
 
     instruction = ""
-    gain_members: tuple[str, str, str] = ("", "", "")
 
-    def __init__(self, io: TagIO, tag: str):
+    def __init__(self, io: TagIO, tag: str, gain_store: GainStore | None = None):
         self.io = io
         self.tag = tag
         self.config = self.read_config()
         self._snapshot: dict[str, Any] | None = None
+        self.gain_store = gain_store or self.default_gain_store()
+        self.gain_store.refresh()
+
+    def default_gain_store(self) -> GainStore:
+        return NativeGainStore(self.io, self.tag, self.instruction)
 
     # helpers
     def m(self, member: str) -> str:
@@ -225,19 +444,17 @@ class LoopAdapter:
     def restore(self) -> None:  # pragma: no cover - abstract
         raise NotImplementedError
 
-    def write_gains(self, gains: PIDGains) -> dict[str, float]:
-        native = to_logix(gains, self.instruction, self.config.dependent)
-        self._write(**native)
-        back = self._read(*native.keys())
-        for k, v in native.items():
-            if abs(float(back[k]) - v) > 1e-4 * max(1.0, abs(v)):
-                raise ControllerError(f"Gain {k} read back as {back[k]}, expected {v}")
-        self.config = self.read_config()
-        return native
+    # gains (delegated to the gain store)
+    def gains(self) -> PIDGains:
+        return self.gain_store.read()
 
-    def write_native_gains(self, native: dict[str, float]) -> None:
-        self._write(**native)
-        self.config = self.read_config()
+    def write_gains(self, gains: PIDGains) -> dict[str, float]:
+        """Write gains (ISA form) wherever this loop keeps them; verified."""
+        return self.gain_store.write(gains)
+
+    def write_native_gains(self, values: dict[str, float]) -> None:
+        """Write raw stored values back, e.g. to restore the original gains."""
+        self.gain_store.write_values(values)
 
     def _wait_for(self, predicate, timeout: float = 3.0) -> bool:
         end = self.io.now() + timeout
@@ -257,23 +474,17 @@ class PIDELoop(LoopAdapter):
     """
 
     instruction = INSTR_PIDE
-    gain_members = ("PGain", "IGain", "DGain")
     _req = ("ProgProgReq", "ProgOperReq", "ProgAutoReq", "ProgManualReq", "ProgCasRatReq")
 
     def read_config(self) -> LoopConfig:
-        v = self._read(
-            "PGain", "IGain", "DGain", "DependIndepend", "ControlAction",
-            "PVEUMax", "PVEUMin", "CVHLimit", "CVLLimit",
-        )
+        v = self._read("ControlAction", "PVEUMax", "PVEUMin", "CVHLimit", "CVLLimit")
         return LoopConfig(
-            instruction=self.instruction,
-            dependent=bool(v["DependIndepend"]),
+            kind=self.instruction,
             reverse_acting=not bool(v["ControlAction"]),
             pv_min=float(v["PVEUMin"]),
             pv_max=float(v["PVEUMax"]),
             cv_min=float(v["CVLLimit"]),
             cv_max=float(v["CVHLimit"]),
-            native_gains={k: float(v[k]) for k in self.gain_members},
         )
 
     def read_status(self) -> LoopStatus:
@@ -352,10 +563,9 @@ class PIDLoop(LoopAdapter):
     """
 
     instruction = INSTR_PID
-    gain_members = ("KP", "KI", "KD")
 
     def read_config(self) -> LoopConfig:
-        v = self._read("KP", "KI", "KD", "PE", "CA", "MAXS", "MINS", "MAXO", "MINO")
+        v = self._read("CA", "MAXS", "MINS", "MAXO", "MINO")
         pv_min, pv_max = float(v["MINS"]), float(v["MAXS"])
         if pv_max == pv_min:
             pv_min, pv_max = 0.0, 100.0
@@ -363,14 +573,12 @@ class PIDLoop(LoopAdapter):
         if cv_max <= cv_min:
             cv_min, cv_max = 0.0, 100.0
         return LoopConfig(
-            instruction=self.instruction,
-            dependent=not bool(v["PE"]),
+            kind=self.instruction,
             reverse_acting=not bool(v["CA"]),
             pv_min=pv_min,
             pv_max=pv_max,
             cv_min=cv_min,
             cv_max=cv_max,
-            native_gains={k: float(v[k]) for k in self.gain_members},
         )
 
     def read_status(self) -> LoopStatus:
@@ -413,10 +621,157 @@ class PIDLoop(LoopAdapter):
             self._snapshot = None
 
 
-def make_loop(io: TagIO, tag: str, instruction: str | None = None) -> LoopAdapter:
+@dataclass
+class CustomLoopSpec:
+    """A loop defined by tags the user picks (saved as JSON).
+
+    Output values are in engineering units; ``cv_min``/``cv_max`` are the
+    output values that correspond to 0 % and 100 % (e.g. 0/100, or 0/27648
+    for a raw analog output).
+    """
+
+    name: str
+    pv_tag: str
+    sp_tag: str
+    cv_tag: str  # where the loop's output can be read
+    manual_tag: str  # BOOL that puts the loop in manual
+    manual_value: int = 1  # value of manual_tag that means "manual" (0 for an "Auto" bit)
+    manual_cv_tag: str = ""  # where to write the output in manual ("" = cv_tag)
+    manual_status_tag: str = ""  # optional BOOL that confirms manual ("" = manual_tag)
+    pv_min: float = 0.0
+    pv_max: float = 100.0
+    cv_min: float = 0.0
+    cv_max: float = 100.0
+    reverse_acting: bool = True
+    gains: dict = field(default_factory=dict)  # gain store spec
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "CustomLoopSpec":
+        known = {f for f in cls.__dataclass_fields__}
+        return cls(**{k: v for k, v in d.items() if k in known})
+
+    def tags(self) -> list[str]:
+        """Every tag the loop uses (for checking they can be read)."""
+        out = [self.pv_tag, self.sp_tag, self.cv_tag, self.manual_tag]
+        out += [t for t in (self.manual_cv_tag, self.manual_status_tag) if t]
+        return out
+
+
+class CustomLoop(LoopAdapter):
+    """A loop made from user-chosen tags (PV, SP, output, manual bit...).
+
+    To test it, the tool sets the manual bit and writes the output tag
+    (``manual_cv_tag``, defaulting to the output tag itself); afterwards it
+    puts the manual bit back as it was. The user's logic must honour the
+    manual bit by holding the output at the value written.
+    """
+
+    instruction = "Custom"
+
+    def __init__(self, io: TagIO, spec: CustomLoopSpec, gain_store: GainStore | None = None):
+        if spec.pv_max == spec.pv_min:
+            raise ControllerError("PV range: maximum must differ from minimum.")
+        if spec.cv_max == spec.cv_min:
+            raise ControllerError("Output range: maximum must differ from minimum.")
+        self.spec = spec
+        super().__init__(io, spec.name, gain_store)
+
+    def default_gain_store(self) -> GainStore:
+        if not self.spec.gains:
+            raise ControllerError("No gain location configured for this loop.")
+        return gain_store_from_spec(self.io, self.spec.gains)
+
+    @property
+    def _out_tag(self) -> str:
+        return self.spec.manual_cv_tag or self.spec.cv_tag
+
+    @property
+    def _status_tag(self) -> str:
+        return self.spec.manual_status_tag or self.spec.manual_tag
+
+    def cv_to_pct(self, cv_eu: float) -> float:
+        s = self.spec
+        return (cv_eu - s.cv_min) / (s.cv_max - s.cv_min) * 100.0
+
+    def cv_to_eu(self, cv_pct: float) -> float:
+        s = self.spec
+        return s.cv_min + cv_pct / 100.0 * (s.cv_max - s.cv_min)
+
+    def read_config(self) -> LoopConfig:
+        s = self.spec
+        return LoopConfig(
+            kind="Custom",
+            reverse_acting=s.reverse_acting,
+            pv_min=float(s.pv_min),
+            pv_max=float(s.pv_max),
+            cv_min=0.0,
+            cv_max=100.0,
+        )
+
+    def read_status(self) -> LoopStatus:
+        s = self.spec
+        v = self.io.read([s.pv_tag, s.sp_tag, s.cv_tag, self._status_tag])
+        manual = bool(v[self._status_tag]) == bool(s.manual_value)
+        pv, sp = float(v[s.pv_tag]), float(v[s.sp_tag])
+        return LoopStatus(
+            pv_eu=pv,
+            sp_eu=sp,
+            cv_pct=self.cv_to_pct(float(v[s.cv_tag])),
+            pv_pct=self.to_pct(pv),
+            sp_pct=self.to_pct(sp),
+            mode="Manual" if manual else "Auto",
+            in_manual=manual,
+            extra={"Manual": manual},
+        )
+
+    def take_manual(self, cv_pct: float) -> None:
+        s = self.spec
+        snap = self.io.read([s.manual_tag, self._out_tag])
+        self._snapshot = snap
+        self.io.write({self._out_tag: float(self.cv_to_eu(cv_pct))})
+        self.io.write({s.manual_tag: int(s.manual_value)})
+        if not self._wait_for(lambda: self.read_status().in_manual):
+            self.restore()
+            raise ControllerError(
+                f"The loop did not switch to manual after writing {s.manual_tag} = "
+                f"{int(s.manual_value)}. Check the manual tag and its polarity."
+            )
+
+    def set_cv(self, cv_pct: float) -> None:
+        self.io.write({self._out_tag: float(self.cv_to_eu(cv_pct))})
+
+    def restore(self) -> None:
+        snap = self._snapshot
+        if snap is None:
+            return
+        s = self.spec
+        try:
+            was_manual = bool(snap[s.manual_tag]) == bool(s.manual_value)
+            if was_manual:
+                self.io.write({self._out_tag: snap[self._out_tag]})
+            else:
+                self.io.write({s.manual_tag: snap[s.manual_tag]})
+        finally:
+            self._snapshot = None
+
+
+def make_loop(
+    io: TagIO,
+    tag: str,
+    instruction: str | None = None,
+    gain_spec: dict | None = None,
+) -> LoopAdapter:
+    """Open a PIDE / PID loop. ``gain_spec`` overrides where gains are written."""
     instruction = instruction or io.tag_type(tag)
+    store = gain_store_from_spec(io, gain_spec) if gain_spec else None
     if instruction == INSTR_PIDE:
-        return PIDELoop(io, tag)
+        return PIDELoop(io, tag, store)
     if instruction == INSTR_PID:
-        return PIDLoop(io, tag)
-    raise ControllerError(f"{tag} is not a PIDE or PID tag (type: {instruction}).")
+        return PIDLoop(io, tag, store)
+    raise ControllerError(
+        f"{tag} is not a PIDE or PID tag (type: {instruction}). "
+        "Use 'New custom loop' to pick its tags instead."
+    )

@@ -35,7 +35,7 @@ IP address (and CPU slot for ControlLogix) to connect to a real PLC.
 | Step | What you do |
 |------|-------------|
 | **1. Connect** | IP address + slot, or the simulator. |
-| **2. Select loop** | All controller- and program-scope `PIDE` / `PID` tags are listed (or type a tag name). Live PV / SP / CV, mode, gain form, control action and current gains are shown. |
+| **2. Select loop** | All `PIDE` / `PID` instructions are listed – controller and program scope, and ones nested inside UDTs and AOIs – plus any custom loops you've set up. Live PV / SP / CV, mode, control action, where the gains are stored and the current gains are shown. **Browse all tags…** searches every tag in the controller. |
 | **3. Run test** | Pick a **relay test** (recommended; PV oscillates gently around SP) or a **step test** (one output bump; most accurate gain). Set PV safety limits. A plain-language "What will happen" summary is shown before you start, and the live trend runs while the test is in progress. |
 | **4. Tune & apply** | See the identified model (gain, lag, dead time, fit quality) with a measured-vs-model plot. Compare tuning rules in a table, drag the **Conservative ↔ Aggressive** slider, and preview the predicted setpoint and disturbance response of the *current* vs. *selected* gains. Fine-tune Kc / Ti / Td, then **Write gains** (confirmation shows old → new native values; gains are read back to verify). **Restore original gains** puts back what was there when you opened the loop. **Save report** writes a JSON summary and CSV of the test data. |
 
@@ -72,6 +72,69 @@ Gain conversions (internally the tool uses standard ISA form, Kc / Ti / Td in se
 * PID independent: `KP = Kc`, `KI = Kc/Ti` [1/s], `KD = Kc·Td` [s]
 * PID dependent: `KP = Kc`, `KI = Ti` [min/repeat], `KD = Td` [min]
 
+## Loops that aren't listed, and gains stored in other tags
+
+### Custom loops (pick the PV, SP and output tags yourself)
+
+If a loop's PID isn't in the list – e.g. it's inside an AOI whose members
+aren't accessible, or the control is built some other way – click
+**＋ New custom loop…** on the *Select loop* page and pick its tags. Each field
+autocompletes from every tag in the controller (type any part of the name),
+and **Browse…** opens a searchable list of all tags, filtered by type.
+
+| Field | What to pick |
+|---|---|
+| Process value, Setpoint, Output | The tags holding the PV, SP and the loop's output. |
+| PV range | The PV's engineering-unit span (used for percent-based tuning). |
+| Output range | The output values that mean 0 % and 100 % (e.g. 0 / 100, or 0 / 27648 for a raw analog output). |
+| Control action | Reverse (more output raises PV, e.g. heating) or Direct (e.g. cooling). |
+| Manual mode tag + Meaning | The BOOL that puts the loop in manual, and whether 1 or 0 means manual (pick "0 = Manual" for an *Auto* bit). |
+| Write output to | Where to write the output while in manual (e.g. the AOI's `ManualOut`). Leave empty to write the output tag itself. |
+| Mode feedback | Optional BOOL that confirms manual mode (defaults to the manual tag). |
+| Gains | See below. |
+
+**Check tags** reads every chosen tag once (nothing is written) so you can
+confirm they're right. Setups are saved per controller in
+`%USERPROFILE%\.logix_autotuner\loops.json` and appear in the loop list next
+time.
+
+During a test the tool writes the output value first, then sets the manual
+tag; afterwards it puts the manual tag back exactly as it was. If the output
+doesn't follow the values written within 10 s (wrong manual tag or polarity,
+wrong output tag, logic overriding it) the test is aborted and the loop
+restored.
+
+### Where gains are written
+
+Every loop has a gain location, shown on the *Select loop* page:
+
+* **The PIDE / PID instruction's own gains** (default for listed loops), in
+  whatever form the instruction is set to.
+* **Separate gain tags elsewhere in the PLC** – for when the logic copies HMI /
+  recipe gain tags into the PID each scan (gains written straight to the PID
+  would just be overwritten). Pick the P, I and (optional) D tags and their
+  units:
+
+  | Units choice | P | I | D |
+  |---|---|---|---|
+  | Kc, Ti [min], Td [min] – dependent / ISA | Kc | Ti, minutes | Td, minutes |
+  | Kc, Ti [s], Td [s] – dependent / ISA | Kc | Ti, seconds | Td, seconds |
+  | Kc, reset [repeats/min], Td [min] | Kc | 1/Ti, repeats per minute | Td, minutes |
+  | Kp, Ki [1/min], Kd [min] – independent (like PIDE) | Kc | Kc/Ti, per minute | Kc·Td, minutes |
+  | Kp, Ki [1/s], Kd [s] – independent (like ladder PID) | Kc | Kc/Ti, per second | Kc·Td, seconds |
+
+  An I value of 0 is written for "no integral action".
+
+For a listed PIDE / PID loop, use **Change where gains are written…** to
+switch; the choice is saved per controller. For a custom loop it's part of the
+loop setup. Writes are always read back and verified, and **Restore original
+gains** writes back the values read when the loop was opened, to the same tags.
+
+The simulator includes an example: `Program:HTST.TIC420_Heat` (an AOI-style
+structure with `PV`, `SP`, `Out`, `ManualOut` and an `AutoMode` bit where
+0 = manual) whose logic copies `HMI_TIC420_Kc` / `HMI_TIC420_Ti` /
+`HMI_TIC420_Td` (Kc, minutes, minutes) into its PID every scan.
+
 ## Safety
 
 Autotuning moves the output of a live process. The tool:
@@ -81,7 +144,9 @@ Autotuning moves the output of a live process. The tool:
 * aborts immediately and **restores the original mode** if the PV leaves your
   safety band, someone else changes the loop mode, communication fails, the
   time limit is reached, the window is closed, or you press **Abort**;
-* clamps the output to the instruction's own CV limits.
+* clamps the output to the instruction's own CV limits;
+* aborts if the output doesn't follow the values it writes (custom loops whose
+  manual tag doesn't really take control).
 
 It is **not a safety system**. Only test with operations' agreement, with the
 process steady, and with someone able to intervene.
@@ -108,16 +173,25 @@ process steady, and with someone able to intervene.
   Hand or Override mode are not tested.
 * Gains are written online. Upload the project in Studio 5000 afterwards so the
   offline file matches the controller.
+* Tag browsing reads the controller's tag database when you connect. Tags
+  with External Access "None" can't be seen, and only the first 32 elements of
+  arrays are listed (any element can still be typed in by name). Custom loops
+  assume the logic holds the output at the value written while the manual tag
+  is set; for a custom loop, if the loop's own logic leaves manual by itself
+  the test aborts and restores the manual tag.
 
 ## Project layout
 
 ```
 pid_autotuner/
   tuning.py        model identification, tuning rules, Logix gain conversion, closed-loop simulation
-  logix.py         EtherNet/IP connection (pycomm3) and PIDE / PID loop adapters
+  logix.py         EtherNet/IP connection (pycomm3), tag browsing, PIDE / PID / custom
+                   loop adapters and gain locations (instruction or separate tags)
+  profiles.py      saved custom loops and gain locations, per controller
   experiments.py   relay and step test runners with safety interlocks
-  simulator.py     simulated controller with three loops
-  gui/             PySide6 + pyqtgraph user interface
+  simulator.py     simulated controller: three PIDE/PID loops and one AOI-style loop
+  gui/             PySide6 + pyqtgraph user interface (tag_dialogs.py: tag browser,
+                   custom loop and gain location dialogs)
 tests/             unit tests and end-to-end tests against the simulator
 ```
 
