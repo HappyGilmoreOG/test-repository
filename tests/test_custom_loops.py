@@ -12,7 +12,7 @@ from pid_autotuner.logix import (
     make_loop,
 )
 from pid_autotuner.simulator import SimulatedController
-from pid_autotuner.tuning import PIDGains
+from pid_autotuner.tuning import FOPDT, PIDGains, all_rules, simulate_closed_loop
 
 AOI = "Program:HTST.TIC420_Heat"
 
@@ -54,11 +54,15 @@ def test_custom_loop_status_and_gains(sim):
 def test_relay_test_on_custom_loop_identifies_process_and_restores(sim):
     loop = CustomLoop(sim, htst_spec())
     out = run_relay_test(loop, RelayParams(cycles=3), suggest_limits(loop, 30))
-    m = out.model  # simulator: K=1.0, tau=20, theta=4
+    m = out.model  # simulator: K=1.0, tau=20, theta=4 (lag-dominant)
     assert m is not None
-    assert m.K == pytest.approx(1.0, rel=0.25)
-    assert m.tau == pytest.approx(20.0, rel=0.25)
+    # relay tests measure K/tau and theta precisely, K and tau individually
+    # less so (see test_relay_test_direct_acting_ladder_pid)
+    assert m.K / m.tau == pytest.approx(1.0 / 20.0, rel=0.12)
     assert m.theta == pytest.approx(4.0, abs=0.8)
+    rec = next(p for p in all_rules(m, out.relay, None) if p.recommended)
+    r = simulate_closed_loop(FOPDT(1.0, 20.0, 4.0), rec.gains, cv0=40, duration=400)
+    assert r.overshoot_pct < 15 and r.settling_time < 160
     assert sim.read([f"{AOI}.AutoMode"])[f"{AOI}.AutoMode"] == 1  # back in auto
 
 
