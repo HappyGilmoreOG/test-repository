@@ -63,5 +63,14 @@ jobs:
         run: |
           $notes = "Download **LogixPIDAutotuner-Setup-*.exe** below and run it. " +
                    "Already installed? Use 'Check for updates' in the app's status bar."
-          gh release create "${{ github.ref_name }}" (Get-ChildItem dist\*.exe).FullName `
-            --title "Logix PID Autotuner ${{ github.ref_name }}" --notes "$notes"
+          $files = (Get-ChildItem dist\*.exe).FullName
+          # The release may already exist (created on GitHub's website or API,
+          # which also creates the tag): then just attach the installer.
+          gh release view "${{ github.ref_name }}" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "${{ github.ref_name }}" $files --clobber
+          } else {
+            gh release create "${{ github.ref_name }}" $files `
+              --title "Logix PID Autotuner ${{ github.ref_name }}" --notes "$notes"
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Publishing the release failed" }

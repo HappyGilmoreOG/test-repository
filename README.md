@@ -32,11 +32,15 @@ kept.
 
 1. Change `__version__` in `pid_autotuner/__init__.py` (e.g. `1.1.0` → `1.2.0`)
    and commit it.
-2. Push a tag with the same number: `git tag v1.2.0` then `git push origin v1.2.0`.
+2. Publish a release with the same number, either way:
+   * **On the website:** the repository's **Releases → Draft a new release →
+     Choose a tag →** type `v1.2.0` → **Create new tag** → pick the branch with
+     your changes as the target → **Publish release**; or
+   * **With git:** `git tag v1.2.0` then `git push origin v1.2.0`.
 
 GitHub Actions (`.github/workflows/build-installer.yml`) then runs the tests,
 builds the installer on Windows, starts the built program once to check it
-works, and publishes it as a release. Installed copies then see the update.
+works, and attaches it to the release (about 5 minutes). Installed copies then see the update.
 Every ordinary push also builds the installer and attaches it to the Actions
 run (without publishing), so problems show up before a release.
 
