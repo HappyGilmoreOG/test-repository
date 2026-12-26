@@ -31,6 +31,10 @@ If it doesn't load from another PC:
 3. Give the plant PC a **fixed IP address** (or a DNS name from IT), so the address doesn't change
    after a restart.
 
+**As an app:** people can install the dashboards as an app with its own icon. On a PC, use Edge or
+Chrome's "Install" button in the address bar. On a phone, use "Add to Home Screen". See "Installing
+the dashboards as an app" in the README. The full install needs an `https://` address (section 4).
+
 **Wall displays and TVs:** open the floor view (`http://<address>:8080/`) in full-screen browser mode
 (F11), signed in as a view-only user. It refreshes itself every few seconds.
 

@@ -1,0 +1,98 @@
+# Builds the Windows installer (PlantMonitor-Setup-<version>.exe) on a Windows machine at GitHub.
+#
+# When it runs:
+#   - every pull request and every push to main: build + test, installer downloadable from the run page
+#     (Actions tab > the run > "Artifacts" at the bottom)
+#   - when you publish a Release on GitHub: the installer is attached to that release
+#   - by hand: Actions tab > "Windows installer" > "Run workflow"
+name: Windows installer
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed only to attach the installer to a release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Plant Monitor and the build tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install ".[dev]" pyinstaller
+
+      - name: Run the tests on Windows
+        run: pytest -q
+
+      - name: Build the program folder (PyInstaller)
+        run: pyinstaller --noconfirm packaging/windows/plantmon.spec
+
+      - name: Check the built program actually works
+        shell: pwsh
+        run: |
+          $exe = ".\dist\PlantMonitor\plantmon.exe"
+          & $exe check-config config\demo-plant.yaml
+          if ($LASTEXITCODE -ne 0) { throw "check-config failed" }
+          # Start the packaged server on the demo plant, sign in, and read live machine data.
+          $env:PLANTMON_ADMIN_PASSWORD = "build-check-pw"
+          $server = Start-Process -FilePath $exe -PassThru -NoNewWindow -ArgumentList @(
+            "plant", "--config", "config\demo-plant.yaml", "--db", "$env:RUNNER_TEMP\check.db", "--port", "8099")
+          try {
+            $up = $false
+            foreach ($i in 1..30) {
+              Start-Sleep -Seconds 2
+              try { if ((Invoke-WebRequest "http://localhost:8099/login" -UseBasicParsing).StatusCode -eq 200) { $up = $true; break } } catch {}
+            }
+            if (-not $up) { throw "The packaged server did not start" }
+            Invoke-RestMethod "http://localhost:8099/api/login" -Method Post -ContentType "application/json" `
+              -Body '{"username":"admin","password":"build-check-pw"}' -SessionVariable s | Out-Null
+            Start-Sleep -Seconds 5
+            $live = Invoke-RestMethod "http://localhost:8099/api/live" -WebSession $s
+            $running = @($live.equipment | Where-Object { $_.state -ne "offline" }).Count
+            Write-Host "Machines reporting: $running of $(@($live.equipment).Count)"
+            if ($running -lt 1) { throw "The packaged server is not collecting data" }
+            $m = Invoke-RestMethod "http://localhost:8099/manifest.webmanifest"
+            if ($m.name -ne "Plant Monitor") { throw "Installable-app manifest missing" }
+          } finally {
+            Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Build the installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw "Could not install Inno Setup" }
+          }
+          & $iscc "/DAppVersion=$version" packaging\windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          Get-ChildItem dist\installer
+
+      - name: Make the installer downloadable from this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlantMonitor-Setup
+          path: dist/installer/*.exe
+          if-no-files-found: error
+
+      - name: Attach the installer to the release
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" (Get-ChildItem dist\installer\*.exe).FullName --clobber

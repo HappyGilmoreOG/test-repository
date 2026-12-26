@@ -50,7 +50,7 @@ def main(argv=None):
     if a.cmd == "gui":
         from .launcher import main as gui_main
 
-        gui_main()
+        gui_main([])
         return 0
 
     if a.cmd == "check-config":
@@ -75,6 +75,8 @@ def main(argv=None):
         return 0
 
     logging.basicConfig(level=a.log_level.upper(), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    if os.environ.get("PLANTMON_EXIT_WITH_PARENT") == "1":
+        _exit_with_parent()
     import uvicorn
 
     admin_pw = os.environ.get("PLANTMON_ADMIN_PASSWORD")
@@ -88,6 +90,24 @@ def main(argv=None):
         app = create_corporate_app(Path(a.db), admin_pw, secure_cookies=a.secure_cookies)
     uvicorn.run(app, host=a.host, port=a.port, log_level=a.log_level.lower())
     return 0
+
+
+def _exit_with_parent():
+    """Started by the control panel: stop when the panel goes away. The panel holds our stdin open;
+    when it exits for any reason the pipe closes, the read below returns, and we stop."""
+    import threading
+
+    def watch():
+        try:
+            while sys.stdin.read(1024):
+                pass
+        except Exception:
+            pass
+        logging.getLogger("plantmon").warning("Control panel closed: stopping.")
+        os._exit(0)  # data is saved every poll; an open stop is closed properly at the next start
+
+    if sys.stdin is not None:
+        threading.Thread(target=watch, daemon=True, name="parent-watch").start()
 
 
 if __name__ == "__main__":

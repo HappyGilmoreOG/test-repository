@@ -194,7 +194,7 @@ def parse_config(text: str) -> PlantConfig:
 
 
 def load_config(path: Path) -> PlantConfig:
-    return parse_config(Path(path).read_text())
+    return parse_config(Path(path).read_text(encoding="utf-8"))  # utf-8: Windows defaults to another encoding
 
 
 def config_to_yaml(cfg: PlantConfig) -> str:

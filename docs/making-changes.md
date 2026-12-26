@@ -48,6 +48,7 @@ plantmon/
   auth.py            users, roles, sign-in
   db.py              the database tables
   launcher.py        the desktop control panel window
+  pwa.py             installable-app support (app name, icons, offline page)
   drivers/ab.py      Allen-Bradley communication (read-only)
   web/plant/*.html   plant pages (Floor, Machine, Reports, History, Setup, Admin)
   web/corporate/     corporate pages
@@ -58,6 +59,10 @@ plantmon/
 
 ### Change colors or the font
 `plantmon/web/static/app.css`: the guide at the top lists each color setting.
+
+### Change the app icon
+Edit the colors or shapes in `tools/make_icons.py`, then run `python tools/make_icons.py`. This
+rewrites the browser, installable-app and Windows icons.
 
 ### Change how often a page refreshes
 - Floor view: `REFRESH_SECONDS` near the top of the script in `web/plant/index.html`.
@@ -112,6 +117,26 @@ In `plant_app.py`, find that address (e.g. `@app.put("/api/admin/config/form")`)
         if user["role"] not in ("supervisor", "admin"):
             raise HTTPException(403, "Supervisors and admins only")
 ```
+
+## Building the Windows installer
+
+GitHub builds it automatically (see the README). To build it on your own Windows PC, install
+Python 3.12 and [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run these from the project
+folder:
+
+```powershell
+pip install . pyinstaller
+```
+```powershell
+pyinstaller --noconfirm packaging/windows/plantmon.spec
+```
+```powershell
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.0 packaging\windows\installer.iss
+```
+
+The installer appears in `dist\installer\`. What it installs, and its shortcut and firewall options,
+are set in `packaging/windows/installer.iss`. What goes into the program is set in
+`packaging/windows/plantmon.spec`.
 
 ## Looking at the raw data
 

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can't reach Plant Monitor</title>
+<meta name="theme-color" content="#10243e">
+<link rel="icon" href="/static/icons/favicon.png">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <div class="card login" style="text-align:center">
+    <img src="/static/icons/icon-192.png" alt="" width="72" height="72">
+    <h1 style="margin:12px 0">Can't reach Plant Monitor</h1>
+    <p class="muted">This device can't connect to the Plant Monitor server right now.</p>
+    <ul class="muted" style="text-align:left;line-height:1.6">
+      <li>Check this device is on the plant network, or connected to the company VPN.</li>
+      <li>Check the Plant Monitor PC is switched on and the app is running.</li>
+    </ul>
+    <button onclick="location.href='/'">Try again</button>
+  </div>
+</main>
+<script>
+  // Try again automatically as soon as the network comes back.
+  window.addEventListener("online", () => (location.href = "/"));
+  setInterval(() => fetch("/manifest.webmanifest", { cache: "no-store" }).then((r) => { if (r.ok) location.href = "/"; }).catch(() => {}), 15000);
+</script>
+</body>
+</html>

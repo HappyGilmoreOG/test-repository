@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 import textwrap
 
 import pytest
@@ -22,7 +23,7 @@ CFG = textwrap.dedent("""
         signals: { running: M1.Running, good_count: M1.GoodCount, reject_count: M1.RejectCount, fault_code: M1.FaultCode, planned_stop: M1.PlannedStop }
         fault_codes: { 1: Jam, 2: Starved }
         tags:
-          - { name: Temp, address: M1.Temp, units: F, high: 50, deadband: 0.5 }
+          - { name: Temp, address: M1.Temp, units: "°F", high: 50, deadband: 0.5 }  # non-ASCII on purpose: catches encoding bugs on Windows
       - id: m2
         name: Machine 2
         line: Line B

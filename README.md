@@ -26,6 +26,44 @@ its own copy, and an optional corporate server shows every plant side by side.
 | **Easy setup** | Admins set up PLCs, lines, machines, tags, fault reasons and shifts on the **Setup** page, using forms. A **Test** button reads the PLC and shows each tag's live value next to its field. Every save keeps a backup of the previous settings. Advanced users can also edit the settings as a text file. |
 | **Control panel** | A small desktop window (`plantmon-gui`) to start and stop the app, see the web addresses to use, and read the log. No command line needed. |
 
+## Installing on Windows (no Python needed)
+
+1. Download **PlantMonitor-Setup-<version>.exe**. It's on the repository's **Releases** page, or
+   under **Actions › Windows installer › latest run › Artifacts** for the newest build.
+2. Run it and click through. You can tick options for a desktop shortcut, for letting other PCs
+   through Windows Firewall, and for starting Plant Monitor when you sign in.
+3. Open **Plant Monitor** from the Start menu. The first time, it offers to create a configuration
+   (the demo plant or the example for real PLCs) and asks for the admin password. Click **Start**,
+   then **Open**.
+
+The program installs to `C:\Program Files\Plant Monitor`. Settings and history are kept in
+`C:\ProgramData\PlantMonitor`, which survives uninstalling and upgrading. To upgrade, run a newer
+installer over the old one.
+
+Windows may say the installer is from an "unknown publisher", because it isn't digitally signed.
+Choose **More info › Run anyway**, or ask IT to sign it with the company's code-signing certificate.
+
+**Publishing a new installer:** on GitHub, go to **Releases › Draft a new release**, create a tag
+such as `v0.1.0` and click **Publish**. The installer is built and attached to the release
+automatically, which takes about 10 minutes. Bump `version` in `pyproject.toml` first so the
+installer's version number matches.
+
+## Installing the dashboards as an app (phones, tablets, PCs)
+
+Viewers can install the dashboards as an app with its own icon and window. Nothing is downloaded or
+updated separately; it is always the live site.
+
+- **Windows PC (Edge or Chrome):** open the Plant Monitor address, then click the **Install** icon
+  at the right end of the address bar. In Edge it's also under **⋯ › Apps › Install this site as an
+  app**.
+- **Android (Chrome):** **⋮ › Add to Home screen › Install**.
+- **iPhone or iPad (Safari):** **Share › Add to Home Screen**.
+
+Browsers offer the install button only on a secure address: `https://...`, or `http://localhost` on
+the Plant Monitor PC itself. On a plain `http://` plant address, the page still works in the browser,
+and phones can add a home-screen shortcut, but the full app install needs HTTPS (see
+[docs/remote-access.md](docs/remote-access.md)).
+
 ## Opening it from other computers
 
 It's a website. Other PCs, tablets and wall screens on the plant network open
@@ -177,11 +215,15 @@ plantmon/
   corporate_app.py  corporate web app and API
   sync.py           plant → corporate push
   launcher.py       desktop control panel (start/stop, addresses, log)
+  pwa.py            installable-app support (manifest, service worker)
   auth.py           users, roles, sessions, audit log
   web/              dashboards (plain HTML/JS, no internet access needed)
 config/             example and demo plant configurations
 docs/               PLC setup, remote access, making changes
 deploy/             Docker compose files and a Windows service installer
+packaging/windows/  Windows installer recipe (PyInstaller + Inno Setup)
+.github/workflows/  builds the Windows installer on GitHub
+tools/              icon generator
 tests/              pytest suite
 ```
 

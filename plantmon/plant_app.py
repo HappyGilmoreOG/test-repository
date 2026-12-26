@@ -43,6 +43,7 @@ from .collector import Collector, purge_old
 from .config import PlantConfig, config_to_yaml, load_config, parse_config
 from .db import PLANT_SCHEMA, Database
 from .drivers import DriverError, make_driver
+from .pwa import add_pwa_routes
 from .shifts import current_or_last_shift, day_bounds, shift_at
 from .sync import CorporateSync
 
@@ -161,6 +162,7 @@ def create_plant_app(config_path: Path, db_path: Path, admin_password: Optional[
 
     # ------------------------------------------------------------------ pages
     app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
+    add_pwa_routes(app, "Plant Monitor", "Plant Monitor", "Live OEE, downtime and production for the plant floor")
     for page in ("login", "index", "equipment", "reports", "history", "setup", "admin"):
         app.add_api_route(f"/{page}" if page != "index" else "/", _page("plant", page), include_in_schema=False)
 
@@ -269,7 +271,7 @@ def create_plant_app(config_path: Path, db_path: Path, admin_password: Optional[
     # ------------------------------------------------------------------ admin
     @app.get("/api/admin/config", response_class=PlainTextResponse)
     def get_config(user: dict = admin):
-        return state.config_path.read_text()
+        return state.config_path.read_text(encoding="utf-8")
 
     @app.post("/api/admin/config/validate")
     def validate_config(body: ConfigText, user: dict = admin):

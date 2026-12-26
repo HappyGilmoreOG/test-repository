@@ -12,7 +12,7 @@ from plantmon.sync import build_payload
 @pytest.fixture
 def plant(tmp_path, cfg_text):
     p = tmp_path / "plant.yaml"
-    p.write_text(cfg_text)
+    p.write_text(cfg_text, encoding="utf-8")
     app = create_plant_app(p, tmp_path / "plant.db", admin_password="admin-pass-1", start_collector=False)
     c = TestClient(app)
     return app, c, p
@@ -58,7 +58,7 @@ def test_config_validate_and_save(plant):
     good = text.replace("Machine 1", "Filler One")
     r = c.put("/api/admin/config", json={"text": good})
     assert r.status_code == 200
-    assert "Filler One" in path.read_text()
+    assert "Filler One" in path.read_text(encoding="utf-8")
     assert list(path.parent.glob("*.bak"))
     assert app.state.plant.cfg.equipment[0].name == "Filler One"
     assert c.get("/api/audit").json()[0]["action"] == "save_config"
@@ -149,7 +149,7 @@ def test_setup_form_round_trip(plant):
     r = c.put("/api/admin/config/form", json={"config": form})
     assert r.status_code == 200, r.text
     assert app.state.plant.cfg.equipment_by_id("new-1").fault_codes == {7: "Low air"}
-    assert "New One" in path.read_text() and "Saved from the Setup page" in path.read_text()
+    assert "New One" in path.read_text(encoding="utf-8") and "Saved from the Setup page" in path.read_text(encoding="utf-8")
     # what was written reads back identically
     from plantmon.config import load_config
     assert load_config(path) == app.state.plant.cfg
@@ -161,3 +161,18 @@ def test_setup_form_round_trip(plant):
     r = c.post("/api/admin/test-connection", json={"connection_id": "sim", "config": c.get("/api/admin/config/form").json()}).json()
     assert r["ok"]
     assert c.get("/api/admin/status").json()["addresses"] is not None
+
+
+def test_installable_app_routes(plant, tmp_path):
+    _, c, _ = plant  # not signed in: the browser fetches these before anyone logs in
+    m = c.get("/manifest.webmanifest")
+    assert m.status_code == 200 and m.headers["content-type"].startswith("application/manifest+json")
+    j = m.json()
+    assert j["display"] == "standalone" and {i["sizes"] for i in j["icons"]} >= {"192x192", "512x512"}
+    for icon in j["icons"]:
+        assert c.get(icon["src"]).status_code == 200
+    sw = c.get("/sw.js")
+    assert sw.status_code == 200 and "__VERSION__" not in sw.text and "/api/" in sw.text
+    assert c.get("/offline").status_code == 200 and c.get("/favicon.ico").status_code == 200
+    corp = TestClient(create_corporate_app(tmp_path / "corp.db", admin_password="corp-pass-1"))
+    assert corp.get("/manifest.webmanifest").json()["name"] == "Plant Monitor Corporate"

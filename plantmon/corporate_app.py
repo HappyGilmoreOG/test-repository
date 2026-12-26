@@ -32,6 +32,7 @@ from .auth import Auth, sha
 from .db import CORPORATE_SCHEMA, Database
 from .oee import metrics, sum_rows
 from .plant_app import WEB, _page
+from .pwa import add_pwa_routes
 
 log = logging.getLogger(__name__)
 STALE_S = 300  # a plant not heard from in 5 minutes is shown as offline
@@ -57,6 +58,7 @@ def create_corporate_app(db_path: Path, admin_password: Optional[str] = None, se
     admin = Depends(auth.admin_user)
 
     app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
+    add_pwa_routes(app, "Plant Monitor Corporate", "Plants", "OEE, downtime and production across all plants")
     for page in ("login", "index", "plant", "reports", "admin"):
         app.add_api_route(f"/{page}" if page != "index" else "/", _page("corporate", page), include_in_schema=False)
 

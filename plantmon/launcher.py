@@ -26,17 +26,27 @@ import webbrowser
 from pathlib import Path
 
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
 # Where the window remembers your choices between runs.
 SETTINGS_FILE = Path.home() / ".plantmon" / "launcher.json"
 PACKAGE_DIR = Path(__file__).parent
-REPO_CONFIG = PACKAGE_DIR.parent / "config"  # present when running from the project folder
+# Example configs: in the project's config/ folder, or bundled next to the package in the installed app.
+REPO_CONFIG = PACKAGE_DIR.parent / "config"
+
+# FROZEN = running from the Windows installer's program (built with PyInstaller), not from Python.
+FROZEN = getattr(sys, "frozen", False)
+if FROZEN:
+    # Program Files is read-only, so the installed app keeps settings and history in
+    # C:\ProgramData\PlantMonitor (shared by every Windows user; kept if the app is uninstalled).
+    HOME_DIR = Path(os.environ.get("PROGRAMDATA") or Path.home()) / "PlantMonitor"
+else:
+    HOME_DIR = Path.cwd()  # running from the project folder
 
 DEFAULTS = {
     "mode": "plant",  # "plant" or "corporate"
-    "config": str(Path.cwd() / "config" / "plant.yaml"),
-    "data_dir": str(Path.cwd() / "data"),
+    "config": str(HOME_DIR / "config" / "plant.yaml"),
+    "data_dir": str(HOME_DIR / "data"),
     "port": 8080,
     "autostart": False,
 }
@@ -44,14 +54,14 @@ DEFAULTS = {
 
 def load_settings() -> dict:
     try:
-        return {**DEFAULTS, **json.loads(SETTINGS_FILE.read_text())}
+        return {**DEFAULTS, **json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))}
     except Exception:
         return dict(DEFAULTS)
 
 
 def save_settings(s: dict) -> None:
     SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    SETTINGS_FILE.write_text(json.dumps(s, indent=2))
+    SETTINGS_FILE.write_text(json.dumps(s, indent=2), encoding="utf-8")
 
 
 def find_example(name: str) -> Path | None:
@@ -87,6 +97,15 @@ class ControlPanel:
         self.root.after(200, self._pump_log)
         if self.autostart.get():
             self.root.after(500, self.start)
+        elif self.mode.get() == "plant" and not Path(self.config.get()).exists():
+            self.root.after(400, self._welcome)
+
+    def _welcome(self):
+        """First run (e.g. just installed): offer to create a configuration in the usual place."""
+        if messagebox.askyesno("Welcome to Plant Monitor",
+                               "There is no plant configuration yet.\n\nCreate one now? You can try the demo plant "
+                               "first, or start from the example for real PLCs and fill it in on the Setup page."):
+            self.new_config(dest=self.config.get())
 
     # ------------------------------------------------------------------ layout
     def _build(self):
@@ -194,7 +213,7 @@ class ControlPanel:
         if d:
             self.data_dir.set(d)
 
-    def new_config(self):
+    def new_config(self, dest: str | None = None):
         """Start a new configuration from the example (real PLCs) or the demo (simulator)."""
         demo = messagebox.askyesnocancel(
             "New configuration",
@@ -206,9 +225,10 @@ class ControlPanel:
         if not src:
             messagebox.showerror("Not found", "Could not find the example files (config/ folder of the project).")
             return
-        dest = filedialog.asksaveasfilename(title="Save the new configuration as", defaultextension=".yaml",
-                                            initialfile="plant.yaml", filetypes=[("YAML", "*.yaml")])
+        dest = dest or filedialog.asksaveasfilename(title="Save the new configuration as", defaultextension=".yaml",
+                                                    initialfile="plant.yaml", filetypes=[("YAML", "*.yaml")])
         if dest:
+            Path(dest).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, dest)
             self.config.set(dest)
             self.write_log(f"Created {dest} from {src.name}. Start the app, then use the Setup page to edit it.\n")
@@ -226,11 +246,22 @@ class ControlPanel:
 
     # ------------------------------------------------------------------ start / stop
     def _command(self) -> list[str]:
+        """The command that runs the web app in the background."""
         data = Path(self.data_dir.get())
+        if FROZEN:
+            # Installed app: the server is the console program next to this one (plantmon.exe).
+            exe = Path(sys.executable)
+            base = [str(exe.with_name("plantmon" + exe.suffix))]
+        else:
+            base = [sys.executable, "-m", "plantmon"]
         if self.mode.get() == "plant":
-            return [sys.executable, "-m", "plantmon", "plant", "--config", self.config.get(),
-                    "--db", str(data / "plant.db"), "--port", str(self.port.get())]
-        return [sys.executable, "-m", "plantmon", "corporate", "--db", str(data / "corporate.db"), "--port", str(self.port.get())]
+            return base + ["plant", "--config", self.config.get(), "--db", str(data / "plant.db"), "--port", str(self.port.get())]
+        return base + ["corporate", "--db", str(data / "corporate.db"), "--port", str(self.port.get())]
+
+    def _first_start(self) -> bool:
+        """True if this data folder has no database yet, i.e. the 'admin' user is about to be created."""
+        name = "plant.db" if self.mode.get() == "plant" else "corporate.db"
+        return not (Path(self.data_dir.get()) / name).exists()
 
     def start(self):
         if self.proc and self.proc.poll() is None:
@@ -238,6 +269,16 @@ class ControlPanel:
         if self.mode.get() == "plant" and not Path(self.config.get()).exists():
             messagebox.showerror("No configuration", "Choose a configuration file first (or click New...).")
             return
+        if self._first_start() and not self.password.get():
+            # Without a password the app would make up a random one; ask for one instead.
+            pw = simpledialog.askstring("First start", "This is the first start. Choose a password for the user 'admin'\n"
+                                        "(at least 8 characters). You sign in to the web pages with it.", show="•", parent=self.root)
+            if not pw:
+                return
+            if len(pw) < 8:
+                messagebox.showerror("Password too short", "Use at least 8 characters.")
+                return
+            self.password.set(pw)
         Path(self.data_dir.get()).mkdir(parents=True, exist_ok=True)
         self._remember()
         env = dict(os.environ)
@@ -249,10 +290,14 @@ class ControlPanel:
         if exe.name.lower() == "pythonw.exe" and (exe.parent / "python.exe").exists():
             cmd[0] = str(exe.parent / "python.exe")
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        self.write_log("Starting: " + " ".join(cmd[2:]) + "\n")
+        self.write_log("Starting: plantmon " + " ".join(cmd[cmd.index(self.mode.get()):]) + "\n")
         try:
-            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
-                                         env=env, creationflags=flags)
+            env["PYTHONIOENCODING"] = "utf-8"  # the log is read back as utf-8 below
+            # If this window disappears without a clean Stop (crash, Task Manager), the server notices that
+            # its stdin pipe closed and shuts down, so it never keeps the port busy on its own.
+            env["PLANTMON_EXIT_WITH_PARENT"] = "1"
+            self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+                                         encoding="utf-8", errors="replace", env=env, creationflags=flags)
         except OSError as e:
             messagebox.showerror("Could not start", str(e))
             return
@@ -341,13 +386,28 @@ class ControlPanel:
         self.root.destroy()
 
 
-def main():
+def main(argv: list[str] | None = None):
+    """Open the window. Options (used by the "Start with Windows" shortcut):
+        --start      start the web app straight away
+        --minimized  open the window minimized to the taskbar
+    """
+    args = sys.argv[1:] if argv is None else argv
     root = tk.Tk()
     try:
         ttk.Style().theme_use("vista" if sys.platform == "win32" else "clam")
     except tk.TclError:
         pass
-    ControlPanel(root)
+    icon = PACKAGE_DIR / "web" / "static" / "icons" / "icon-192.png"
+    if icon.exists():
+        try:
+            root.iconphoto(True, tk.PhotoImage(file=str(icon)))
+        except tk.TclError:
+            pass
+    panel = ControlPanel(root)
+    if "--start" in args and not panel.autostart.get():
+        root.after(500, panel.start)
+    if "--minimized" in args:
+        root.iconify()
     root.mainloop()
 
 

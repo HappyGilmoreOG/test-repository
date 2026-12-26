@@ -143,3 +143,8 @@ function table(cols, rows) {
       return el("td", { class: c.num ? "num" : null }, c.fmt ? c.fmt(v, r) : v);
     }))))));
 }
+
+// Installable app: register the service worker (see plantmon/pwa.py). Harmless where unsupported.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
