@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup · Plant Monitor</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#10243e">
+<link rel="icon" href="/static/icons/favicon.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  /* Layout for this page only: a section list on the left, the form on the right. */
+  .setup { display: grid; grid-template-columns: 240px 1fr; gap: 16px; align-items: start; }
+  .side { position: sticky; top: 12px; padding: 8px; }
+  .side button { display: block; width: 100%; text-align: left; background: none; color: var(--ink); border-radius: 6px; padding: 8px 10px; font-weight: 500; }
+  .side button.active { background: var(--surface-2); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+  .side .group { margin: 12px 10px 4px; font-size: 11px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+  .side .add { color: var(--accent); }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px 16px; }
+  .help { font-weight: 400; color: var(--ink-2); font-size: 12px; line-height: 1.35; }
+  .field input, .field select { width: 100%; }
+  .field .req::after { content: " *"; color: var(--critical); }
+  .readout { font-weight: 600; font-size: 12px; margin-top: 2px; }
+  .readout.ok { color: var(--good-text); } .readout.bad { color: var(--critical); }
+  .edit-table td { padding: 4px 6px; vertical-align: top; }
+  .edit-table input, .edit-table select { width: 100%; min-width: 70px; }
+  .savebar { position: sticky; top: 0; z-index: 5; background: var(--page); padding: 10px 0; display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .dirty { color: var(--serious); font-weight: 700; }
+  .days label { flex-direction: row; align-items: center; gap: 3px; font-weight: 500; }
+  fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin: 0 0 16px; }
+  legend { font-weight: 700; padding: 0 6px; }
+  @media (max-width: 800px) { .setup { grid-template-columns: 1fr; } .side { position: static; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="savebar">
+    <h1 style="flex:1">Setup</h1>
+    <span id="dirty" class="muted">No unsaved changes</span>
+    <button class="secondary" id="check">Check for problems</button>
+    <button id="save">Save &amp; apply</button>
+  </div>
+  <div id="msg" class="hidden"></div>
+  <div class="setup">
+    <div class="card side" id="side"></div>
+    <div class="card" id="panel"></div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+/*
+  SETUP PAGE: edit the plant configuration with forms instead of a text file.
+
+  How it works:
+    - On load we fetch the configuration as plain data (GET /api/admin/config/form) into `cfg`.
+    - Every input on the page writes straight into `cfg` as you type.
+    - "Check for problems" asks the server to validate `cfg`; "Save & apply" saves it
+      (the server keeps a backup of the old file) and restarts data collection.
+  To add a new option to a form, add one more field(...) call in the matching show...() function.
+*/
+let cfg = null;          // the configuration being edited
+let current = "plant";   // which section is on screen ("plant", "connections", "eq:<index>", ...)
+let dirty = false;       // true when there are unsaved changes
+let readings = {};       // last "Test" results: PLC address -> value (or null if it could not be read)
+
+const CONN_TYPES = {
+  ab_logix: "Allen-Bradley ControlLogix / CompactLogix / Micro800",
+  ab_slc: "Allen-Bradley SLC 500 / MicroLogix / PLC-5",
+  simulator: "Simulator (demo data, no PLC)",
+};
+const TIMEZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles",
+  "America/Anchorage", "Pacific/Honolulu", "America/Indiana/Indianapolis", "America/Kentucky/Louisville", "UTC"];
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const SIGNALS = [
+  ["running", "Running bit", "BOOL that is ON while the machine is producing. Drives Availability.", true],
+  ["good_count", "Good count", "Counter (DINT) of good parts. Only counts up; resets are handled."],
+  ["reject_count", "Reject count", "Counter of rejected parts (optional)."],
+  ["total_count", "Total count", "Use instead of Good count if the PLC counts every part (good = total − rejects)."],
+  ["fault_code", "Fault code", "Number that is non-zero while faulted. Mapped to a reason in the table below."],
+  ["planned_stop", "Planned stop bit", "BOOL that is ON during CIP, changeover or breaks, so it is not downtime."],
+];
+
+function markDirty() {
+  dirty = true;
+  $("#dirty").textContent = "Unsaved changes";
+  $("#dirty").className = "dirty";
+}
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+/*
+  field(): one labelled input bound to obj[key].
+    opts.type: "text" | "number" | "time" | "select" | "password"
+    opts.optional: empty input removes the value (instead of saving an empty string)
+    opts.help: grey explanation under the label
+    opts.readout: a PLC address whose last test value is shown under the input
+*/
+function field(label, obj, key, opts = {}) {
+  const type = opts.type || "text";
+  let input;
+  if (type === "select") {
+    input = el("select", {}, Object.entries(opts.options).map(([v, t]) => el("option", { value: v }, t)));
+  } else {
+    input = el("input", { type, step: opts.step, min: opts.min, placeholder: opts.placeholder || "", list: opts.list });
+  }
+  if (obj[key] != null) input.value = obj[key];
+  if (opts.readonly) input.disabled = true;
+  const readout = el("div", { class: "readout" });
+  const showReadout = () => {
+    const addr = obj[key];
+    if (!opts.readout || !addr || !(addr in readings)) { readout.textContent = ""; return; }
+    const v = readings[addr];
+    readout.className = "readout " + (v == null ? "bad" : "ok");
+    readout.textContent = v == null ? "✕ Not found in the PLC" : `✓ Reads ${v}`;
+  };
+  showReadout();
+  input.addEventListener("input", () => {
+    let v = input.value;
+    if (type === "number") v = v === "" ? null : Number(v);
+    if ((v === "" || v === null) && opts.optional) delete obj[key];
+    else obj[key] = v;
+    markDirty();
+    if (opts.onchange) opts.onchange(v);
+  });
+  return el("label", { class: "field" },
+    el("span", { class: opts.required ? "req" : null }, label),
+    input,
+    opts.help ? el("span", { class: "help" }, opts.help) : null,
+    opts.readout ? readout : null);
+}
+
+// Turns "Case Packer 2" into "case-packer-2" for new ids.
+function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item"; }
+function uniqueId(base, existing) { let id = base, n = 2; while (existing.includes(id)) id = `${base}-${n++}`; return id; }
+
+// ─────────────────────────────── left-hand section list ───────────────────────────────
+function renderSide() {
+  const side = clear($("#side"));
+  const item = (key, label, cls) => el("button", { class: (current === key ? "active " : "") + (cls || ""), onclick: () => { current = key; render(); } }, label);
+  side.append(
+    el("div", { class: "group" }, "Plant"),
+    item("plant", "Plant & time zone"),
+    item("connections", `PLCs (${cfg.connections.length})`),
+    item("shifts", `Shifts (${cfg.shifts.length || "24/7"})`),
+    el("div", { class: "group" }, "Equipment"));
+  const lines = [...new Set(cfg.equipment.map((e) => e.line))];
+  for (const line of lines) {
+    side.append(el("div", { class: "help", style: { margin: "6px 10px 0" } }, line));
+    cfg.equipment.forEach((e, i) => { if (e.line === line) side.append(item("eq:" + i, e.name || "(no name)")); });
+  }
+  side.append(el("button", { class: "add", onclick: addMachine }, "+ Add a machine"),
+    el("div", { class: "group" }, "Other"),
+    item("corporate", "Corporate link"),
+    item("retention", "History retention"));
+}
+
+// ─────────────────────────────── sections ───────────────────────────────
+function showPlant(p) {
+  p.append(el("h2", {}, "Plant"),
+    el("div", { class: "form-grid" },
+      field("Plant name", cfg, "plant_name", { required: true, help: "Shown at the top of every page and on the corporate overview." }),
+      field("Plant id", cfg, "plant_id", { readonly: true, help: "Fixed once data is collected: all history is stored under this id." }),
+      field("Time zone", cfg, "timezone", { type: "select", options: Object.fromEntries([...new Set([cfg.timezone, ...TIMEZONES])].map((z) => [z, z])),
+        help: "Used for shift times and for which day a report counts something in." })));
+}
+
+function showConnections(p) {
+  p.append(el("h2", {}, "PLC connections"),
+    el("p", { class: "help" }, "One row per PLC. Plant Monitor only reads from PLCs; it never writes. Use the Test button on a machine to check its tags."));
+  const rows = cfg.connections.map((c, i) => { let prev = c.id; return el("fieldset", {},
+    el("legend", {}, c.id),
+    el("div", { class: "form-grid" },
+      field("Name / id", c, "id", { required: true, help: "Short name used by machines, e.g. line1-plc.", onchange: (v) => {
+        // machines on this PLC follow the rename
+        cfg.equipment.forEach((e) => { if (e.connection === prev) e.connection = v; });
+        prev = v; renderSide();
+      } }),
+      field("PLC type", c, "type", { type: "select", options: CONN_TYPES }),
+      field("IP address", c, "host", { placeholder: "10.1.20.15", help: "The PLC's IP, or its Ethernet module's (EN2T/ENBT)." }),
+      field("Processor slot", c, "slot", { type: "number", min: 0, help: "ControlLogix: slot of the CPU. CompactLogix: 0." }),
+      field("Route (advanced)", c, "route", { optional: true, placeholder: "e.g. 1/0", help: "Only for PLCs behind a bridge. Leave blank normally." }),
+      field("Read every (ms)", c, "poll_ms", { type: "number", min: 100, step: 100, help: "1000 = once a second. Raise for older SLC/MicroLogix." })),
+    el("div", { style: { marginTop: "10px" } },
+      el("button", { class: "danger", onclick: () => {
+        const users = cfg.equipment.filter((e) => e.connection === c.id).map((e) => e.name);
+        if (users.length) return alert(`Still used by: ${users.join(", ")}. Move those machines to another PLC first.`);
+        cfg.connections.splice(i, 1); markDirty(); render();
+      } }, "Remove this PLC"))); });
+  p.append(...rows, el("button", { class: "secondary", onclick: () => {
+    cfg.connections.push({ id: uniqueId("plc", cfg.connections.map((c) => c.id)), type: "ab_logix", host: "", slot: 0, poll_ms: 1000, timeout_s: 5 });
+    markDirty(); render();
+  } }, "+ Add a PLC"));
+}
+
+function showShifts(p) {
+  p.append(el("h2", {}, "Shifts"),
+    el("p", { class: "help" }, "Time outside every shift is 'not scheduled' and does not count against OEE. With no shifts, every hour counts. A shift that ends after midnight (22:00 → 06:00) belongs to the day it starts."));
+  const tbl = el("table", { class: "edit-table" },
+    el("thead", {}, el("tr", {}, el("th", {}, "Name"), el("th", {}, "Start"), el("th", {}, "End"), el("th", {}, "Days it starts on"), el("th", {}, ""))),
+    el("tbody", {}, cfg.shifts.map((s, i) => el("tr", {},
+      el("td", {}, field("", s, "name")), el("td", {}, field("", s, "start", { type: "time" })), el("td", {}, field("", s, "end", { type: "time" })),
+      el("td", {}, el("div", { class: "row days", style: { gap: "8px" } }, DAYS.map((d, di) => {
+        const cb = el("input", { type: "checkbox" });
+        cb.checked = s.days.includes(di);
+        cb.addEventListener("change", () => { s.days = cb.checked ? [...new Set([...s.days, di])].sort() : s.days.filter((x) => x !== di); markDirty(); });
+        return el("label", {}, cb, d);
+      }))),
+      el("td", {}, el("button", { class: "secondary", onclick: () => { cfg.shifts.splice(i, 1); markDirty(); render(); } }, "Remove"))))));
+  p.append(tbl, el("div", { class: "row section" },
+    el("button", { class: "secondary", onclick: () => { cfg.shifts.push({ name: `Shift ${cfg.shifts.length + 1}`, start: "06:00", end: "14:00", days: [0, 1, 2, 3, 4] }); markDirty(); render(); } }, "+ Add a shift"),
+    cfg.shifts.length ? null : el("span", { class: "help" }, "Currently: scheduled 24/7.")));
+}
+
+function showMachine(p, i) {
+  const e = cfg.equipment[i];
+  const lineList = el("datalist", { id: "lines" }, [...new Set(cfg.equipment.map((x) => x.line))].map((l) => el("option", { value: l })));
+  const testBox = el("div");
+  p.append(lineList,
+    el("div", { class: "row spread" }, el("h2", {}, e.name || "New machine"),
+      el("div", { class: "row" },
+        el("button", { class: "secondary", onclick: () => testConnection(e.connection, testBox) }, "Test: read this PLC now"),
+        el("button", { class: "secondary", onclick: () => {
+          const copy = JSON.parse(JSON.stringify(e));
+          copy.name = e.name + " (copy)"; copy.id = uniqueId(slug(copy.name), cfg.equipment.map((x) => x.id));
+          cfg.equipment.splice(i + 1, 0, copy); current = "eq:" + (i + 1); markDirty(); render();
+        } }, "Duplicate"),
+        el("button", { class: "danger", onclick: () => {
+          if (!confirm(`Remove ${e.name}? Its history stays in the database but it will no longer be collected or shown.`)) return;
+          cfg.equipment.splice(i, 1); current = "plant"; markDirty(); render();
+        } }, "Remove"))),
+    testBox,
+    el("fieldset", {}, el("legend", {}, "General"), el("div", { class: "form-grid" },
+      field("Machine name", e, "name", { required: true, onchange: () => renderSide() }),
+      field("Line", e, "line", { list: "lines", help: "Machines with the same line name are grouped together.", onchange: () => renderSide() }),
+      field("PLC", e, "connection", { type: "select", options: Object.fromEntries(cfg.connections.map((c) => [c.id, `${c.id} (${c.host || c.type})`])) }),
+      field("Ideal rate (units per minute)", e, "ideal_rate", { type: "number", step: "any", min: 0, required: true,
+        help: "Rated speed. Drives Performance: if Performance sits at 100%, this is set too low." }),
+      field("Unit name", e, "unit_name", { help: "What is counted, e.g. bottles, cases, gallons." }),
+      field("Minor stop under (seconds)", e, "minor_stop_seconds", { type: "number", min: 0, help: "Shorter stops are logged as 'Minor stop' instead of their fault. 0 = off." }),
+      field("Machine id", e, "id", { readonly: true, help: e._new ? "Made from the name when you save. Fixed after that." : "Fixed: this machine's history is stored under this id." }))),
+    el("fieldset", {}, el("legend", {}, "PLC signals"),
+      el("p", { class: "help", style: { marginTop: 0 } }, "Type the PLC tag names (ControlLogix: Filler1_Running or Program:Filler.Running; SLC/MicroLogix: B3:0/1, N7:10). Running and one counter are required."),
+      el("div", { class: "form-grid" }, SIGNALS.map(([key, label, help, req]) =>
+        field(label, e.signals, key, { optional: !req, required: req, help, readout: true, placeholder: req ? "required" : "optional" })))),
+    faultTable(e),
+    tagTable(e));
+}
+
+function faultTable(e) {
+  const rows = Object.entries(e.fault_codes || {}).map(([code, reason]) => ({ code, reason }));
+  const write = () => { e.fault_codes = Object.fromEntries(rows.filter((r) => r.code !== "" && r.reason).map((r) => [r.code, r.reason])); markDirty(); };
+  const body = el("tbody");
+  const drawRow = (r) => {
+    const tr = el("tr", {},
+      el("td", { style: { width: "110px" } }, (() => { const i = el("input", { type: "number", value: r.code }); i.addEventListener("input", () => { r.code = i.value; write(); }); return i; })()),
+      el("td", {}, (() => { const i = el("input", { value: r.reason, placeholder: "e.g. Infeed jam" }); i.addEventListener("input", () => { r.reason = i.value; write(); }); return i; })()),
+      el("td", { style: { width: "90px" } }, el("button", { class: "secondary", onclick: () => { rows.splice(rows.indexOf(r), 1); tr.remove(); write(); } }, "Remove")));
+    body.append(tr);
+  };
+  rows.forEach(drawRow);
+  return el("fieldset", {}, el("legend", {}, "Downtime reasons (fault codes)"),
+    el("p", { class: "help", style: { marginTop: 0 } }, "When the machine stops, the first non-zero fault code picks the reason. Codes not listed show as 'Fault <number>'."),
+    el("table", { class: "edit-table" }, el("thead", {}, el("tr", {}, el("th", {}, "Code"), el("th", {}, "Reason shown in reports"), el("th", {}, ""))), body),
+    el("button", { class: "secondary", style: { marginTop: "8px" }, onclick: () => { const r = { code: String(rows.length ? Math.max(...rows.map((x) => +x.code || 0)) + 1 : 1), reason: "" }; rows.push(r); drawRow(r); } }, "+ Add a reason"));
+}
+
+function tagTable(e) {
+  const body = el("tbody");
+  const drawRow = (t) => {
+    const tr = el("tr", {},
+      el("td", {}, field("", t, "name", { placeholder: "Product Temp" })),
+      el("td", {}, field("", t, "address", { placeholder: "Filler1_ProductTemp", readout: true })),
+      el("td", { style: { width: "80px" } }, field("", t, "units", { placeholder: "°F" })),
+      el("td", { style: { width: "90px" } }, field("", t, "low", { type: "number", step: "any", optional: true })),
+      el("td", { style: { width: "90px" } }, field("", t, "high", { type: "number", step: "any", optional: true })),
+      el("td", { style: { width: "90px" } }, field("", t, "deadband", { type: "number", step: "any", min: 0 })),
+      el("td", { style: { width: "90px" } }, el("button", { class: "secondary", onclick: () => { e.tags.splice(e.tags.indexOf(t), 1); tr.remove(); markDirty(); } }, "Remove")));
+    body.append(tr);
+  };
+  e.tags.forEach(drawRow);
+  return el("fieldset", {}, el("legend", {}, "Process values to show and record"),
+    el("p", { class: "help", style: { marginTop: 0 } }, "Temperatures, levels, pressures, speeds… shown live, alarmed against Low/High, and kept in history. Deadband: only record a new value when it moves more than this (0 = every change)."),
+    el("table", { class: "edit-table" }, el("thead", {}, el("tr", {}, ["Name", "PLC tag", "Units", "Low alarm", "High alarm", "Deadband", ""].map((h) => el("th", {}, h)))), body),
+    el("button", { class: "secondary", style: { marginTop: "8px" }, onclick: () => { const t = { name: "", address: "", units: "", deadband: 0 }; e.tags.push(t); drawRow(t); markDirty(); } }, "+ Add a value"));
+}
+
+function showCorporate(p) {
+  const on = !!cfg.corporate;
+  const cb = el("input", { type: "checkbox" });
+  cb.checked = on;
+  cb.addEventListener("change", () => { cfg.corporate = cb.checked ? { url: "", plant_key: "", interval_s: 60, verify_tls: true } : null; markDirty(); render(); });
+  p.append(el("h2", {}, "Corporate link"),
+    el("p", { class: "help" }, "Sends this plant's live status and daily totals to the corporate overview. The plant connects out to corporate; nothing connects in. Get the key from the corporate server: Admin › Plants."),
+    el("label", { style: { flexDirection: "row", alignItems: "center", gap: "8px", marginBottom: "12px" } }, cb, "Send data to a corporate server"));
+  if (on) p.append(el("div", { class: "form-grid" },
+    field("Corporate server address", cfg.corporate, "url", { placeholder: "https://plant-overview.yourcompany.com" }),
+    field("Plant key", cfg.corporate, "plant_key", { type: "password", placeholder: "pk_…" }),
+    field("Send every (seconds)", cfg.corporate, "interval_s", { type: "number", min: 10 })));
+}
+
+function showRetention(p) {
+  p.append(el("h2", {}, "History retention"),
+    el("p", { class: "help" }, "How long data is kept before it is deleted automatically. Older data is checked once an hour."),
+    el("div", { class: "form-grid" },
+      field("Process values (days)", cfg.retention, "tag_samples_days", { type: "number", min: 1, help: "Raw temperatures, levels etc. These take the most space. Default 90." }),
+      field("Production & downtime (days)", cfg.retention, "production_days", { type: "number", min: 1, help: "Counts, OEE and downtime events. Small; default 1825 (5 years)." })));
+}
+
+// ─────────────────────────────── actions ───────────────────────────────
+function addMachine() {
+  const name = `Machine ${cfg.equipment.length + 1}`;
+  cfg.equipment.push({
+    _new: true, id: uniqueId(slug(name), cfg.equipment.map((e) => e.id)), name,
+    line: cfg.equipment.at(-1)?.line || "Line 1", connection: cfg.connections[0]?.id || "",
+    ideal_rate: 60, unit_name: "units", minor_stop_seconds: 0,
+    signals: { running: "" }, fault_codes: {}, tags: [],
+  });
+  current = "eq:" + (cfg.equipment.length - 1);
+  markDirty(); render();
+}
+
+// Data sent to the server: drop helper flags and keep new machine ids in step with their names.
+function payload() {
+  const c = JSON.parse(JSON.stringify(cfg));
+  const taken = [];
+  for (const e of c.equipment) {
+    if (e._new) e.id = uniqueId(slug(e.name), taken.concat(cfg.equipment.filter((x) => !x._new).map((x) => x.id)));
+    taken.push(e.id);
+    delete e._new;
+    for (const [k, v] of Object.entries(e.signals)) if (!v) delete e.signals[k];
+  }
+  if (!c.corporate) delete c.corporate;
+  return c;
+}
+
+async function testConnection(connId, box) {
+  clear(box).append(el("div", { class: "msg" }, "Reading tags from the PLC…"));
+  try {
+    const r = await api("/api/admin/test-connection", { method: "POST", body: { connection_id: connId, config: payload() } });
+    if (!r.ok) { clear(box).append(el("div", { class: "msg err" }, r.error)); return; }
+    readings = Object.fromEntries(r.results.map((x) => [x.address, x.value == null ? null : String(x.value)]));
+    const bad = r.results.filter((x) => !x.ok).length;
+    render();
+    showMsg($("#msg"), bad ? `Read the PLC in ${r.ms} ms, but ${bad} tag(s) were not found. They are marked ✕ below.` : `All ${r.results.length} tags read OK (${r.ms} ms). Values are shown under each field.`, !bad);
+  } catch (err) { clear(box).append(el("div", { class: "msg err" }, err.message)); }
+}
+
+async function check() {
+  const r = await api("/api/admin/config/form/validate", { method: "POST", body: { config: payload() } });
+  showMsg($("#msg"), r.ok ? "No problems found." : "Please fix:\n" + r.error, r.ok);
+  return r.ok;
+}
+
+async function save() {
+  if (!(await check())) return;
+  if (!confirm("Save and apply? Data collection restarts for a few seconds.")) return;
+  try {
+    const r = await api("/api/admin/config/form", { method: "PUT", body: { config: payload() } });
+    cfg = await api("/api/admin/config/form");
+    dirty = false;
+    $("#dirty").textContent = "Saved"; $("#dirty").className = "muted";
+    showMsg($("#msg"), `Saved and applied. The previous settings were kept as ${r.backup}.`, true);
+    render();
+  } catch (e) { showMsg($("#msg"), e.message); }
+}
+
+function render() {
+  renderSide();
+  const p = clear($("#panel"));
+  if (current === "plant") showPlant(p);
+  else if (current === "connections") showConnections(p);
+  else if (current === "shifts") showShifts(p);
+  else if (current === "corporate") showCorporate(p);
+  else if (current === "retention") showRetention(p);
+  else if (current.startsWith("eq:") && cfg.equipment[+current.slice(3)]) showMachine(p, +current.slice(3));
+  else { current = "plant"; showPlant(p); }
+}
+
+(async () => {
+  const me = await shell("Plant Monitor", PLANT_LINKS, "/setup");
+  if (me.role !== "admin") { clear($("main")).append(el("div", { class: "card" }, "Only admins can change the setup.")); return; }
+  cfg = await api("/api/admin/config/form");
+  $("#check").addEventListener("click", check);
+  $("#save").addEventListener("click", save);
+  render();
+})();
+</script>
+</body>
+</html>

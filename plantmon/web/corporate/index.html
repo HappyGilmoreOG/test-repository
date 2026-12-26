@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All plants · Plant Monitor</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#10243e">
+<link rel="icon" href="/static/icons/favicon.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <div class="row spread">
+    <div><h1>All plants</h1><div class="muted">Live status from each plant, refreshed every minute by the plants themselves.</div></div>
+    <div class="muted small" id="updated"></div>
+  </div>
+  <div class="kpis section" id="kpis"></div>
+  <div class="machines section" id="plants"></div>
+  <div class="card section">
+    <h2>Last 7 days by plant</h2>
+    <div class="chart" id="chart"></div>
+    <div id="table"></div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script src="/static/charts.js"></script>
+<script>
+/*
+  ALL PLANTS: one card per plant plus 7-day OEE. Data: /api/overview (corporate_app.py).
+*/
+function kpi(label, value, sub) {
+  return el("div", { class: "kpi" }, el("div", { class: "label" }, label), el("div", { class: "value" }, value), sub ? el("div", { class: "sub" }, sub) : null);
+}
+function plantCard(p) {
+  const st = p.online ? (p.state_counts.down ? "down" : "running") : "offline";
+  const s = p.shift_total || {};
+  const c = p.state_counts;
+  return el("a", { class: `machine ${st}`, href: `/plant?id=${encodeURIComponent(p.plant_id)}` },
+    el("div", { class: "row spread" }, el("span", { class: "name" }, p.plant_name),
+      p.online ? badge(c.down ? "down" : "running", c.down ? `${c.down} down` : "All running") : badge("offline", "Not reporting")),
+    el("div", { class: "reason muted" }, p.online ? `${p.shift ? "Shift " + p.shift.name : ""} · ${p.equipment_count} machines · ${c.running || 0} running, ${c.planned_stop || 0} planned stop` : `Last report ${fmt.ago(p.last_seen_ts)}`),
+    el("div", { class: "stats" },
+      el("div", {}, el("b", {}, fmt.pct(s.oee)), el("span", { class: "muted" }, "OEE this shift")),
+      el("div", {}, el("b", {}, fmt.pct(p.week.oee)), el("span", { class: "muted" }, "OEE 7 days")),
+      el("div", {}, el("b", {}, fmt.num(s.good)), el("span", { class: "muted" }, "good this shift"))));
+}
+async function refresh() {
+  try {
+    const d = await api("/api/overview");
+    const t = d.week_total;
+    const online = d.plants.filter((p) => p.online).length;
+    clear($("#kpis")).append(
+      kpi("Plants reporting", `${online} / ${d.plants.length}`),
+      kpi("OEE, 7 days", fmt.pct(t.oee)), kpi("Availability", fmt.pct(t.availability)),
+      kpi("Performance", fmt.pct(t.performance)), kpi("Quality", fmt.pct(t.quality)),
+      kpi("Good units, 7 days", fmt.num(t.good)));
+    clear($("#plants")).append(...(d.plants.length ? d.plants.map(plantCard) : [ el("div", { class: "card muted" }, "No plants yet. An admin adds them under Admin › Plants.")]));
+    barChart($("#chart"), { labels: d.plants.map((p) => p.plant_name), height: 200,
+      series: [{ name: "OEE %", color: cssVar("--series-1"), decimals: 1, values: d.plants.map((p) => (p.week.oee || 0) * 100) }] });
+    clear($("#table")).append(table([
+      { label: "Plant", key: "plant_name" }, { label: "OEE", get: (p) => p.week.oee, num: true, fmt: (v) => fmt.pct(v) },
+      { label: "Avail.", get: (p) => p.week.availability, num: true, fmt: (v) => fmt.pct(v) },
+      { label: "Perf.", get: (p) => p.week.performance, num: true, fmt: (v) => fmt.pct(v) },
+      { label: "Quality", get: (p) => p.week.quality, num: true, fmt: (v) => fmt.pct(v) },
+      { label: "Good", get: (p) => p.week.good, num: true, fmt: (v) => fmt.num(v) },
+      { label: "Downtime", get: (p) => p.week.down_seconds, num: true, fmt: fmt.dur },
+    ], d.plants));
+    $("#updated").textContent = "Updated " + new Date().toLocaleTimeString();
+  } catch (e) { $("#updated").textContent = "Connection lost: " + e.message; }
+}
+(async () => { await shell("Plant Monitor · Corporate", CORP_LINKS, "/"); await refresh(); setInterval(refresh, 30000 /* refresh every 30 s */); })();
+</script>
+</body>
+</html>

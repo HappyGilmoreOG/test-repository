@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reports · Plant Monitor</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#10243e">
+<link rel="icon" href="/static/icons/favicon.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <h1>Reports</h1>
+  <div class="card section">
+    <div class="row" style="align-items:flex-end">
+      <label>Range
+        <select id="preset">
+          <option value="0">Today</option>
+          <option value="1">Yesterday</option>
+          <option value="7" selected>Last 7 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="mtd">Month to date</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </label>
+      <label>From <input type="date" id="from"></label>
+      <label>To <input type="date" id="to"></label>
+      <label>Group by
+        <select id="group"><option value="shift">Shift</option><option value="day" selected>Day</option><option value="hour">Hour</option></select>
+      </label>
+      <label>Line <select id="line"><option value="">All lines</option></select></label>
+      <label>Equipment <select id="eq"><option value="">All equipment</option></select></label>
+      <button id="run">Run report</button>
+    </div>
+  </div>
+
+  <div class="tabs section">
+    <button data-tab="production" class="active">Production &amp; OEE</button>
+    <button data-tab="downtime">Downtime</button>
+  </div>
+
+  <div id="tab-production">
+    <div class="kpis" id="kpis"></div>
+    <div class="card section">
+      <h2>OEE by line</h2>
+      <div id="lines"></div>
+    </div>
+    <div class="card section">
+      <div class="row spread"><h2>Good units per period</h2></div>
+      <div class="chart" id="chart"></div>
+    </div>
+    <div class="card section">
+      <div class="row spread"><h2>Detail</h2><button class="secondary" id="csv-prod">Download CSV</button></div>
+      <div id="prod-table"></div>
+    </div>
+  </div>
+
+  <div id="tab-downtime" class="hidden">
+    <div class="row" style="margin-bottom:12px">
+      <label style="flex-direction:row;align-items:center"><input type="checkbox" id="planned"> Include planned stops</label>
+      <label style="flex-direction:row;align-items:center">Ignore stops shorter than <input type="number" id="minsec" value="0" min="0" style="width:80px"> s</label>
+    </div>
+    <div class="grid cols-2">
+      <div class="card"><h2>Downtime by reason (Pareto)</h2><div id="pareto"></div></div>
+      <div class="card"><h2>Downtime by machine</h2><div id="by-machine"></div></div>
+    </div>
+    <div class="card section">
+      <div class="row spread"><h2 id="events-title">Events</h2><button class="secondary" id="csv-dt">Download CSV</button></div>
+      <div id="events"></div>
+    </div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script src="/static/charts.js"></script>
+<script>
+/*
+  REPORTS: production/OEE and downtime for a date range, with CSV export.
+  Data: /api/reports/summary, /api/reports/production, /api/reports/downtime (see reports.py).
+  To add a column, add it to the table([...]) list in runProduction() or runDowntime().
+*/
+let plant, tab = "production";
+
+function setPreset() {
+  const p = $("#preset").value;
+  if (p === "custom") return;
+  if (p === "mtd") { $("#to").value = plantDate(); $("#from").value = plantDate().slice(0, 8) + "01"; return; }
+  const n = +p;
+  if (n === 1) { $("#from").value = $("#to").value = plantDate(-1); return; }
+  $("#to").value = plantDate();
+  $("#from").value = plantDate(n ? -(n - 1) : 0);
+}
+function eqParam() {
+  if ($("#eq").value) return $("#eq").value;
+  if ($("#line").value) return plant.equipment.filter((e) => e.line === $("#line").value).map((e) => e.id).join(",");
+  return "";
+}
+function query(extra = {}) {
+  const q = new URLSearchParams({ from: $("#from").value, to: $("#to").value, ...extra });
+  const e = eqParam(); if (e) q.set("equipment", e);
+  return q.toString();
+}
+function kpi(label, value, sub) {
+  return el("div", { class: "kpi" }, el("div", { class: "label" }, label), el("div", { class: "value" }, value), sub ? el("div", { class: "sub" }, sub) : null);
+}
+const pctCol = (label, key) => ({ label, key, num: true, fmt: (v) => fmt.pct(v) });
+
+async function runProduction() {
+  const group = $("#group").value;
+  const [sum, rows] = await Promise.all([api("/api/reports/summary?" + query()), api("/api/reports/production?" + query({ group }))]);
+  const t = sum.total;
+  clear($("#kpis")).append(
+    kpi("OEE", fmt.pct(t.oee)), kpi("Availability", fmt.pct(t.availability)), kpi("Performance", fmt.pct(t.performance)),
+    kpi("Quality", fmt.pct(t.quality)), kpi("Good units", fmt.num(t.good), `${fmt.num(t.reject)} rejects`),
+    kpi("Downtime", fmt.dur(t.down_seconds), `of ${fmt.dur(t.planned_seconds)} planned`));
+  clear($("#lines")).append(table([
+    { label: "Line", key: "line" }, pctCol("OEE", "oee"), pctCol("Avail.", "availability"), pctCol("Perf.", "performance"), pctCol("Quality", "quality"),
+    { label: "Good", key: "good", num: true, fmt: (v) => fmt.num(v) }, { label: "Downtime", key: "down_seconds", num: true, fmt: fmt.dur },
+  ], sum.lines));
+  const periods = [...new Set(rows.map((r) => r.period))];
+  const good = periods.map((p) => rows.filter((r) => r.period === p).reduce((a, r) => a + r.good, 0));
+  const rej = periods.map((p) => rows.filter((r) => r.period === p).reduce((a, r) => a + r.reject, 0));
+  barChart($("#chart"), { labels: periods.map((p) => (group === "hour" ? p.slice(5) : p)), tipTitle: (i) => periods[i],
+    series: [{ name: "Good", color: cssVar("--series-1"), values: good }, { name: "Rejects", color: cssVar("--series-2"), values: rej }] });
+  clear($("#prod-table")).append(rows.length ? table([
+    { label: "Period", key: "period" }, { label: "Line", key: "line" }, { label: "Equipment", key: "equipment" },
+    { label: "Good", key: "good", num: true, fmt: (v) => fmt.num(v) }, { label: "Rejects", key: "reject", num: true, fmt: (v) => fmt.num(v) },
+    { label: "Run", key: "run_seconds", num: true, fmt: fmt.dur }, { label: "Down", key: "down_seconds", num: true, fmt: fmt.dur },
+    { label: "Planned stop", key: "planned_stop_seconds", num: true, fmt: fmt.dur },
+    pctCol("Avail.", "availability"), pctCol("Perf.", "performance"), pctCol("Quality", "quality"), pctCol("OEE", "oee"),
+  ], rows) : el("div", { class: "muted" }, "No production recorded in this range."));
+}
+
+async function runDowntime() {
+  const extra = { min_seconds: $("#minsec").value || 0 };
+  if ($("#planned").checked) extra.include_planned = "true";
+  const d = await api("/api/reports/downtime?" + query(extra));
+  paretoList($("#pareto"), d.pareto, 12);
+  const byEq = {};
+  for (const e of d.events) { const a = byEq[e.equipment] ||= { equipment: e.equipment, line: e.line, count: 0, duration_s: 0 }; a.count++; a.duration_s += e.duration_s; }
+  clear($("#by-machine")).append(table([
+    { label: "Equipment", key: "equipment" }, { label: "Line", key: "line" },
+    { label: "Stops", key: "count", num: true }, { label: "Downtime", key: "duration_s", num: true, fmt: fmt.dur },
+  ], Object.values(byEq).sort((a, b) => b.duration_s - a.duration_s)));
+  $("#events-title").textContent = `Events (${d.event_count}${d.event_count > d.events.length ? ", showing latest " + d.events.length : ""})`;
+  clear($("#events")).append(table([
+    { label: "Start", key: "start_ts", fmt: fmt.datetime }, { label: "End", key: "end_ts", fmt: (v) => (v ? fmt.datetime(v) : "ongoing") },
+    { label: "Line", key: "line" }, { label: "Equipment", key: "equipment" }, { label: "Type", key: "state", fmt: (v) => STATE_LABEL[v] || v },
+    { label: "Duration", key: "duration_s", num: true, fmt: fmt.dur }, { label: "Reason", key: "reason" }, { label: "Code", key: "fault_code", num: true, fmt: (v) => v ?? "" },
+  ], d.events.slice().reverse()));
+}
+
+async function run() {
+  $("#run").disabled = true;
+  try { await (tab === "production" ? runProduction() : runDowntime()); }
+  catch (e) { alert(e.message); }
+  finally { $("#run").disabled = false; }
+}
+
+(async () => {
+  await shell("Plant Monitor", PLANT_LINKS, "/reports");
+  plant = await api("/api/plant");
+  PM.tz = plant.timezone;
+  for (const l of plant.lines) $("#line").append(el("option", { value: l }, l));
+  const fillEq = () => {
+    const sel = clear($("#eq")); sel.append(el("option", { value: "" }, "All equipment"));
+    for (const e of plant.equipment.filter((e) => !$("#line").value || e.line === $("#line").value)) sel.append(el("option", { value: e.id }, e.name));
+  };
+  fillEq();
+  $("#line").addEventListener("change", fillEq);
+  setPreset();
+  $("#preset").addEventListener("change", () => { setPreset(); run(); });
+  for (const i of ["#from", "#to"]) $(i).addEventListener("change", () => ($("#preset").value = "custom"));
+  $("#run").addEventListener("click", run);
+  $("#csv-prod").addEventListener("click", () => download("/api/reports/production?" + query({ group: $("#group").value, format: "csv" })));
+  $("#csv-dt").addEventListener("click", () => download("/api/reports/downtime?" + query({ format: "csv", min_seconds: $("#minsec").value || 0, ...($("#planned").checked ? { include_planned: "true" } : {}) })));
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+    tab = b.dataset.tab;
+    document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
+    $("#tab-production").classList.toggle("hidden", tab !== "production");
+    $("#tab-downtime").classList.toggle("hidden", tab !== "downtime");
+    run();
+  }));
+  run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equipment · Plant Monitor</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#10243e">
+<link rel="icon" href="/static/icons/favicon.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <div class="row spread">
+    <div>
+      <div class="muted small"><a href="/">Floor</a> › <span id="line"></span></div>
+      <div class="row"><h1 id="name">Equipment</h1><span id="badge"></span></div>
+      <div class="muted" id="status"></div>
+    </div>
+    <div class="row">
+      <label>Period
+        <select id="period">
+          <option value="shift">This shift</option>
+          <option value="today">Today</option>
+          <option value="day">Pick a day…</option>
+        </select>
+      </label>
+      <label id="day-wrap" class="hidden">Day <input type="date" id="day"></label>
+    </div>
+  </div>
+
+  <div class="kpis section" id="kpis"></div>
+
+  <div class="card section">
+    <h2>Machine state</h2>
+    <div class="chart" id="timeline"></div>
+  </div>
+
+  <div class="grid cols-2 section">
+    <div class="card">
+      <h2>Production by hour</h2>
+      <div class="chart" id="hourly"></div>
+    </div>
+    <div class="card">
+      <h2>Downtime by reason</h2>
+      <div id="pareto"></div>
+    </div>
+  </div>
+
+  <div class="grid cols-2 section">
+    <div class="card">
+      <h2>Downtime events</h2>
+      <div id="events"></div>
+    </div>
+    <div class="card">
+      <div class="row spread"><h2>Process values</h2><span class="muted small">live</span></div>
+      <div id="tags"></div>
+      <div class="section" id="trend-wrap">
+        <h3 id="trend-title"></h3>
+        <div class="chart" id="trend"></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script src="/static/charts.js"></script>
+<script>
+/*
+  MACHINE PAGE: one machine's KPIs, state timeline, hourly production, downtime and process values.
+  Live parts (state badge, process values) refresh every LIVE_SECONDS; the charts every CHART_SECONDS.
+*/
+const LIVE_SECONDS = 3;
+const CHART_SECONDS = 30;
+const id = new URLSearchParams(location.search).get("id");
+let eq, plant, trendTag = null, periodQ = "";
+
+function rangeQuery() {
+  const p = $("#period").value;
+  if (p === "today") return `from=${plantDate()}&to=${plantDate()}`;
+  if (p === "day" && $("#day").value) return `from=${$("#day").value}&to=${$("#day").value}`;
+  return "";
+}
+function kpi(label, value, sub) {
+  return el("div", { class: "kpi" }, el("div", { class: "label" }, label), el("div", { class: "value" }, value), sub ? el("div", { class: "sub" }, sub) : null);
+}
+
+async function loadLive() {
+  const d = await api("/api/live");
+  const m = d.equipment.find((x) => x.id === id);
+  if (!m) return;
+  clear($("#badge")).append(badge(m.state));
+  const now = Date.now() / 1000;
+  $("#status").textContent = m.state === "down" ? `${m.reason || "Unassigned"} · down for ${fmt.dur(now - m.since)}`
+    : m.state === "offline" ? (m.error || "Waiting for data") : m.since ? `${STATE_LABEL[m.state]} for ${fmt.dur(now - m.since)}` : "";
+  const box = clear($("#tags"));
+  if (!m.tags.length) { box.append(el("div", { class: "muted" }, "No process values configured for this machine.")); $("#trend-wrap").classList.add("hidden"); return; }
+  box.append(table([
+    { label: "Value", get: (t) => t.name, fmt: (v, t) => el("a", { href: "#", onclick: (e) => { e.preventDefault(); trendTag = t.name; loadTrend(); } }, v) },
+    { label: "Now", num: true, get: (t) => t, fmt: (t) => el("span", { class: t.alarm ? "alarm" : null }, `${fmt.num(t.value, 2)} ${t.units}`) },
+    { label: "Low", num: true, key: "low", fmt: (v) => (v == null ? "" : v) },
+    { label: "High", num: true, key: "high", fmt: (v) => (v == null ? "" : v) },
+  ], m.tags));
+  if (!trendTag) { trendTag = m.tags[0].name; loadTrend(); }
+}
+
+async function loadTrend() {
+  const t = eq.tags.find((x) => x.name === trendTag);
+  const d = await api(`/api/equipment/${encodeURIComponent(id)}/trend?tag=${encodeURIComponent(trendTag)}${periodQ ? "&" + periodQ : ""}`);
+  $("#trend-title").textContent = `${t.name} (${t.units || "value"}) · click a value above to trend it`;
+  lineChart($("#trend"), { points: d.points, start: d.start, end: d.end, units: t.units, low: t.low, high: t.high, name: t.name });
+}
+
+async function loadPeriod() {
+  const q0 = rangeQuery();
+  const sum = await api(`/api/reports/summary?equipment=${encodeURIComponent(id)}${q0 ? "&" + q0 : ""}`);
+  const q = `start=${sum.start}&end=${sum.end}`;
+  const [tl, hourly, dt] = await Promise.all([
+    api(`/api/equipment/${encodeURIComponent(id)}/timeline?${q}`),
+    api(`/api/equipment/${encodeURIComponent(id)}/hourly?${q}`),
+    api(`/api/reports/downtime?equipment=${encodeURIComponent(id)}&${q}`),
+  ]);
+  periodQ = q;
+  const s = sum.equipment[0];
+  clear($("#kpis")).append(
+    kpi("OEE", fmt.pct(s.oee)),
+    kpi("Availability", fmt.pct(s.availability), `${fmt.dur(s.run_seconds)} run of ${fmt.dur(s.planned_seconds)} planned`),
+    kpi("Performance", fmt.pct(s.performance), `ideal ${fmt.num(eq.ideal_rate, 1)} ${eq.unit_name}/min`),
+    kpi("Quality", fmt.pct(s.quality), `${fmt.num(s.reject)} rejects`),
+    kpi(`Good ${eq.unit_name}`, fmt.num(s.good)),
+    kpi("Downtime", fmt.dur(s.down_seconds), `planned stops ${fmt.dur(s.planned_stop_seconds)}`));
+  timelineChart($("#timeline"), tl);
+  barChart($("#hourly"), {
+    labels: hourly.map((h) => fmt.time(h.hour)),
+    tipTitle: (i) => `${fmt.time(hourly[i].hour)} – ${fmt.time(hourly[i].hour + 3600)}`,
+    series: [
+      { name: `Good ${eq.unit_name}`, color: cssVar("--series-1"), values: hourly.map((h) => h.good) },
+      { name: "Rejects", color: cssVar("--series-2"), values: hourly.map((h) => h.reject) },
+    ],
+  });
+  paretoList($("#pareto"), dt.pareto);
+  const evs = dt.events.slice().reverse();
+  clear($("#events")).append(evs.length ? table([
+    { label: "Start", key: "start_ts", fmt: fmt.datetime },
+    { label: "Duration", key: "duration_s", num: true, fmt: (v, r) => fmt.dur(v) + (r.open ? " (ongoing)" : "") },
+    { label: "Reason", key: "reason" },
+    { label: "Code", key: "fault_code", num: true, fmt: (v) => v ?? "" },
+  ], evs) : el("div", { class: "muted" }, "No downtime in this period."));
+  if (trendTag) loadTrend();
+}
+
+(async () => {
+  await shell("Plant Monitor", PLANT_LINKS, "/");
+  plant = await api("/api/plant");
+  PM.tz = plant.timezone;
+  eq = plant.equipment.find((e) => e.id === id);
+  if (!eq) { $("main").textContent = "Unknown equipment."; return; }
+  $("#name").textContent = eq.name;
+  $("#line").textContent = eq.line;
+  document.title = `${eq.name} · ${plant.plant_name}`;
+  $("#day").value = plantDate();
+  $("#period").addEventListener("change", () => { $("#day-wrap").classList.toggle("hidden", $("#period").value !== "day"); loadPeriod(); });
+  $("#day").addEventListener("change", loadPeriod);
+  await loadLive();
+  await loadPeriod();
+  setInterval(loadLive, LIVE_SECONDS * 1000);
+  setInterval(() => { if ($("#period").value !== "day") loadPeriod(); }, CHART_SECONDS * 1000);
+})();
+</script>
+</body>
+</html>

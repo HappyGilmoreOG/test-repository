@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Plant Monitor</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#10243e">
+<link rel="icon" href="/static/icons/favicon.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <div class="card login">
+    <h1 style="margin-bottom:16px">Plant Monitor</h1>
+    <form id="f">
+      <label>Username <input name="username" autocomplete="username" required autofocus></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign in</button>
+      <div id="msg" class="hidden"></div>
+    </form>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    await api("/api/login", { method: "POST", body: { username: f.get("username"), password: f.get("password") } });
+    const next = new URLSearchParams(location.search).get("next") || "/";
+    location.href = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  } catch (err) { showMsg($("#msg"), err.message); }
+});
+</script>
+</body>
+</html>

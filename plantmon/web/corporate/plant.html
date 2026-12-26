@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant · Plant Monitor</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#10243e">
+<link rel="icon" href="/static/icons/favicon.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <div class="row spread">
+    <div>
+      <div class="muted small"><a href="/">All plants</a></div>
+      <div class="row"><h1 id="name">Plant</h1><span id="badge"></span></div>
+      <div class="muted" id="sub"></div>
+    </div>
+    <div class="row">
+      <label>History <select id="days"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select></label>
+      <a class="btn secondary hidden" id="open" target="_blank" rel="noopener">Open plant dashboard ↗</a>
+    </div>
+  </div>
+  <div class="kpis section" id="kpis"></div>
+  <div class="card section"><h2>Now: current shift by machine</h2><div id="live"></div></div>
+  <div class="card section"><h2>OEE by day</h2><div class="chart" id="chart"></div></div>
+  <div class="grid cols-2 section">
+    <div class="card"><h2>Machines over the period</h2><div id="eqs"></div></div>
+    <div class="card"><h2>Top downtime reasons</h2><div id="pareto"></div></div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script src="/static/charts.js"></script>
+<script>
+/*
+  ONE PLANT (corporate view): its live machines, daily OEE, machines and downtime reasons.
+*/
+const id = new URLSearchParams(location.search).get("id");
+const pc = (label, key) => ({ label, key, num: true, fmt: (v) => fmt.pct(v) });
+function kpi(label, value, sub) {
+  return el("div", { class: "kpi" }, el("div", { class: "label" }, label), el("div", { class: "value" }, value), sub ? el("div", { class: "sub" }, sub) : null);
+}
+async function load() {
+  const d = await api(`/api/plants/${encodeURIComponent(id)}?days=${$("#days").value}`);
+  PM.tz = d.status?.timezone;
+  $("#name").textContent = d.plant_name;
+  document.title = d.plant_name;
+  clear($("#badge")).append(d.online ? badge("ok", "Reporting") : badge("offline", "Not reporting"));
+  $("#sub").textContent = `Last report ${fmt.ago(d.last_seen_ts)}` + (d.status ? ` · shift ${d.status.shift.name} · version ${d.status.version}` : "");
+  if (d.url) { $("#open").href = d.url; $("#open").classList.remove("hidden"); }
+  const t = d.total;
+  clear($("#kpis")).append(kpi("OEE", fmt.pct(t.oee)), kpi("Availability", fmt.pct(t.availability)), kpi("Performance", fmt.pct(t.performance)),
+    kpi("Quality", fmt.pct(t.quality)), kpi("Good units", fmt.num(t.good)), kpi("Downtime", fmt.dur(t.down_seconds)));
+  const eqs = d.status?.equipment || [];
+  clear($("#live")).append(eqs.length ? table([
+    { label: "Line", key: "line" }, { label: "Machine", key: "name" },
+    { label: "State", get: (e) => e, fmt: (e) => badge(d.online ? e.state : "offline") },
+    { label: "Reason", key: "reason", fmt: (v, e) => (e.state === "down" ? v || "Unassigned" : "") },
+    pc("OEE", "oee_s"), { label: "Good", get: (e) => e.shift.good, num: true, fmt: (v) => fmt.num(v) },
+    { label: "Downtime", get: (e) => e.shift.down_seconds, num: true, fmt: fmt.dur },
+  ], eqs.map((e) => ({ ...e, oee_s: e.shift.oee }))) : el("div", { class: "muted" }, "No live data yet."));
+  barChart($("#chart"), { labels: d.days.map((x) => x.day.slice(5)), tipTitle: (i) => d.days[i].day,
+    series: [{ name: "OEE %", color: cssVar("--series-1"), decimals: 1, values: d.days.map((x) => (x.oee || 0) * 100) }] });
+  clear($("#eqs")).append(table([
+    { label: "Line", key: "line" }, { label: "Machine", key: "name" }, pc("OEE", "oee"), pc("Avail.", "availability"),
+    pc("Perf.", "performance"), pc("Quality", "quality"), { label: "Good", key: "good", num: true, fmt: (v) => fmt.num(v) },
+    { label: "Downtime", key: "down_seconds", num: true, fmt: fmt.dur },
+  ], d.equipment));
+  const total = d.top_reasons.reduce((a, r) => a + r.duration_s, 0) || 1;
+  paretoList($("#pareto"), d.top_reasons.map((r) => ({ ...r, share: r.duration_s / total })));
+}
+(async () => {
+  await shell("Plant Monitor · Corporate", CORP_LINKS, "/");
+  $("#days").addEventListener("change", load);
+  await load();
+  setInterval(load, 60000);
+})();
+</script>
+</body>
+</html>

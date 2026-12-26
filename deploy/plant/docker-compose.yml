@@ -1,0 +1,15 @@
+# One plant. Put this folder on the plant's monitoring server, with config/plant.yaml beside it.
+#   docker compose up -d
+# The server needs a route to the PLC network (EtherNet/IP, TCP 44818) - nothing else on the PLC side.
+services:
+  plant:
+    image: plantmon:latest        # or build: ../..
+    command: ["plantmon", "plant", "--config", "/config/plant.yaml", "--db", "/data/plant.db", "--port", "8080"]
+    environment:
+      PLANTMON_ADMIN_PASSWORD: ${PLANTMON_ADMIN_PASSWORD:?set an initial admin password}
+      # PLANTMON_SECURE_COOKIES: "1"   # when served over HTTPS
+    ports: ["8080:8080"]
+    volumes:
+      - ./config:/config          # plant.yaml (admins can edit it from the browser; backups land here too)
+      - ./data:/data              # the historian database - back this folder up
+    restart: unless-stopped

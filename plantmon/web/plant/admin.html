@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Plant Monitor</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#10243e">
+<link rel="icon" href="/static/icons/favicon.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <h1>Admin</h1>
+  <div class="tabs section">
+    <button data-tab="config" class="active">Configuration file (advanced)</button>
+    <button data-tab="users">Users</button>
+    <button data-tab="status">System status</button>
+    <button data-tab="audit">Audit log</button>
+  </div>
+
+  <section id="tab-config">
+    <div class="card">
+      <p class="msg ok" style="margin-top:0">Most changes are easier on the <a href="/setup">Setup</a> page, which uses forms. This tab edits the same settings as a text file, for bulk changes or copying a setup between plants.</p>
+      <p class="muted">PLC connections, lines, equipment, tags, shifts and the corporate link for this plant. Changes are validated before they are saved; the previous file is kept as a backup. Saving restarts data collection (a few seconds). All PLC access is read-only.</p>
+      <div class="row" style="margin-bottom:10px">
+        <button class="secondary" id="validate">Validate</button>
+        <label style="flex-direction:row;align-items:center;gap:8px">Test connection <select id="conn"></select></label>
+        <button class="secondary" id="test">Read tags now</button>
+        <span style="flex:1"></span>
+        <button id="save">Save &amp; apply</button>
+      </div>
+      <div id="cfg-msg" class="hidden"></div>
+      <div id="test-result"></div>
+      <textarea id="yaml" rows="34" spellcheck="false"></textarea>
+    </div>
+  </section>
+
+  <section id="tab-users" class="hidden">
+    <div class="grid cols-2">
+      <div class="card"><h2>Users</h2><div id="users"></div></div>
+      <div class="card">
+        <h2>Add or update a user</h2>
+        <form id="user-form" class="grid" style="gap:10px">
+          <label>Username <input name="username" required pattern="[A-Za-z0-9_.@-]+"></label>
+          <label>Display name <input name="display_name"></label>
+          <label>Role
+            <select name="role">
+              <option value="operator">Operator (view only)</option>
+              <option value="supervisor">Supervisor (view only)</option>
+              <option value="admin">Admin (configure)</option>
+            </select>
+          </label>
+          <label>Password <input name="password" type="password" minlength="8" placeholder="Leave blank to keep the current password"></label>
+          <button type="submit">Save user</button>
+          <div id="user-msg" class="hidden"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-status" class="hidden">
+    <div class="grid cols-2">
+      <div class="card"><h2>PLC connections</h2><div id="conns"></div></div>
+      <div class="card"><h2>Historian &amp; corporate link</h2><div id="sys"></div></div>
+    </div>
+  </section>
+
+  <section id="tab-audit" class="hidden">
+    <div class="card"><div id="audit"></div></div>
+  </section>
+</main>
+<script src="/static/common.js"></script>
+<script>
+/*
+  ADMIN: configuration file (advanced), users, system status and audit log. Admins only.
+  Most settings are easier to change on the Setup page (setup.html).
+*/
+const TABS = ["config", "users", "status", "audit"];
+
+async function fillConns() {
+  const r = await api("/api/admin/config/validate", { method: "POST", body: { text: $("#yaml").value } });
+  const sel = clear($("#conn"));
+  for (const id of r.connection_ids || []) sel.append(el("option", { value: id }, id));
+  return r;
+}
+
+async function loadConfig() {
+  $("#yaml").value = await api("/api/admin/config");
+  fillConns();
+}
+
+async function loadUsers() {
+  const us = await api("/api/users");
+  clear($("#users")).append(table([
+    { label: "Username", key: "username" }, { label: "Name", key: "display_name" }, { label: "Role", key: "role" },
+    { label: "", get: (u) => u, fmt: (u) => el("span", {},
+      el("button", { class: "secondary", onclick: () => editUser(u) }, "Edit"), " ",
+      u.username === PM.user.username ? null : el("button", { class: "danger", onclick: () => delUser(u.username) }, "Delete")) },
+  ], us));
+}
+function editUser(u) {
+  const f = $("#user-form");
+  f.username.value = u.username; f.display_name.value = u.display_name; f.role.value = u.role; f.password.value = "";
+}
+async function delUser(name) {
+  if (!confirm(`Delete user ${name}?`)) return;
+  try { await api(`/api/users/${encodeURIComponent(name)}`, { method: "DELETE" }); loadUsers(); } catch (e) { alert(e.message); }
+}
+
+async function loadStatus() {
+  const s = await api("/api/admin/status");
+  const conns = Object.entries(s.connections).map(([id, c]) => ({ id, ...c }));
+  clear($("#conns")).append(conns.length ? table([
+    { label: "Connection", key: "id" }, { label: "Type", key: "type" }, { label: "Host", key: "host" },
+    { label: "Status", get: (c) => c, fmt: (c) => badge(c.ok ? "ok" : "bad", c.ok ? "Connected" : "Error") },
+    { label: "Last poll", key: "ts", fmt: fmt.ago }, { label: "Error", key: "error", fmt: (v) => v || "" },
+  ], conns) : el("div", { class: "muted" }, "No connections polling yet."));
+  const c = s.corporate;
+  clear($("#sys")).append(table([{ label: "Item", key: "k" }, { label: "Value", key: "v" }], [
+    { k: "Web addresses (other PCs)", v: (s.addresses || []).join("   ") || "–" },
+    { k: "Version", v: s.version },
+    { k: "Database", v: s.db_path },
+    { k: "Database size", v: fmt.bytes(s.db_bytes) },
+    { k: "Process samples", v: fmt.num(s.rows.tag_samples) },
+    { k: "Production minutes", v: fmt.num(s.rows.production_minutes) },
+    { k: "State events", v: fmt.num(s.rows.state_events) },
+    { k: "Keep process history", v: `${s.retention.tag_samples_days} days` },
+    { k: "Keep production history", v: `${s.retention.production_days} days` },
+    { k: "Corporate link", v: c.configured ? c.url : "not configured" },
+    { k: "Last corporate push", v: c.configured ? (c.ok === false ? `failed: ${c.error}` : fmt.ago(c.last_ok)) : "–" },
+  ]));
+}
+
+async function loadAudit() {
+  const rows = await api("/api/audit");
+  clear($("#audit")).append(rows.length ? table([
+    { label: "When", key: "ts", fmt: (v) => new Date(v * 1000).toLocaleString() }, { label: "User", key: "username" },
+    { label: "Action", key: "action" }, { label: "Detail", key: "detail" },
+  ], rows) : el("div", { class: "muted" }, "Nothing yet."));
+}
+
+(async () => {
+  const me = await shell("Plant Monitor", PLANT_LINKS, "/admin");
+  if (me.role !== "admin") { clear($("main")).append(el("div", { class: "card" }, "Admins only. Ask an admin for access.")); return; }
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
+    for (const t of TABS) $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+    ({ config: loadConfig, users: loadUsers, status: loadStatus, audit: loadAudit })[b.dataset.tab]();
+  }));
+  $("#yaml").addEventListener("change", fillConns);
+  $("#validate").addEventListener("click", async () => {
+    const r = await fillConns();
+    showMsg($("#cfg-msg"), r.ok ? `Valid: ${r.connections} connection(s), ${r.equipment} machine(s).` : r.error, r.ok);
+  });
+  $("#test").addEventListener("click", async () => {
+    const box = clear($("#test-result"));
+    box.append(el("div", { class: "muted" }, "Reading…"));
+    try {
+      const r = await api("/api/admin/test-connection", { method: "POST", body: { text: $("#yaml").value, connection_id: $("#conn").value } });
+      clear(box);
+      if (!r.ok) { showMsg($("#cfg-msg"), r.error); return; }
+      const bad = r.results.filter((x) => !x.ok).length;
+      showMsg($("#cfg-msg"), `Read ${r.results.length} tag(s) in ${r.ms} ms. ${bad ? bad + " could not be read - check the names below." : "All tags OK."}`, !bad);
+      box.append(el("div", { class: "section" }, table([
+        { label: "Equipment", key: "equipment" }, { label: "Signal", key: "signal" }, { label: "Tag / address", key: "address" },
+        { label: "Value", key: "value", fmt: (v) => (v == null ? "" : String(v)) },
+        { label: "", key: "ok", fmt: (v) => badge(v ? "ok" : "bad", v ? "OK" : "Not found") },
+      ], r.results)));
+    } catch (e) { clear(box); showMsg($("#cfg-msg"), e.message); }
+  });
+  $("#save").addEventListener("click", async () => {
+    if (!confirm("Save this configuration and restart data collection?")) return;
+    try {
+      const r = await api("/api/admin/config", { method: "PUT", body: { text: $("#yaml").value } });
+      showMsg($("#cfg-msg"), `Saved and applied. Previous version kept as ${r.backup}.`, true);
+    } catch (e) { showMsg($("#cfg-msg"), e.message); }
+  });
+  $("#user-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await api("/api/users", { method: "POST", body: { username: f.username.value, display_name: f.display_name.value, role: f.role.value, password: f.password.value || null } });
+      showMsg($("#user-msg"), `Saved ${f.username.value}.`, true);
+      f.reset(); loadUsers();
+    } catch (err) { showMsg($("#user-msg"), err.message); }
+  });
+  loadConfig();
+})();
+</script>
+</body>
+</html>
