@@ -227,6 +227,16 @@ untick it to enter your own limit. While waiting, the status line shows each
 check, its measured value and its limit (✔ / ✖), so you can see what's holding
 the test up.
 
+## Tuning history
+
+The *Connect* page lists **Recent tuning**: every time gains are written (or
+the original gains restored) the app records when, which loop and controller,
+the gains before → after, the tuning method and the process model.
+**Details…** shows the exact tag values; **Open loop** (or double-click)
+connects to that controller if needed and opens the loop. The history is
+kept on this PC in `C:\Users\<you>\.logix_autotuner\history.json` (last
+500 entries); **Clear history…** deletes it.
+
 ## Trend scale
 
 Above the trends on the *Select loop* and *Run test* pages, **PV scale**
@@ -314,20 +324,26 @@ process steady, and with someone able to intervene.
 
 ## Project layout
 
+The source code is on GitHub: https://github.com/happygilmoreog/test-repository
+(branch `claude/cool-faraday-qs84fm`). **[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)**
+explains how the code is organized, what happens during a test, and where to
+change common things.
+
 ```
 pid_autotuner/
-  tuning.py        model identification, tuning rules, Logix gain conversion, closed-loop simulation
   logix.py         EtherNet/IP connection (pycomm3), tag browsing, PIDE / PID / custom
-                   loop adapters and gain locations (instruction or separate tags)
-  profiles.py      saved custom loops and gain locations, per controller
+                   loop adapters, gain locations, manual control
+  experiments.py   relay and step tests: start conditions, safety interlocks, restore
+  tuning.py        model fitting, tuning rules, Logix gain units, preview, margins
+  simulator.py     simulated controller with practice loops
+  profiles.py      saved per-loop settings, per controller (loops.json)
+  history.py       tuning history (history.json)
   updates.py       update check / download / install from GitHub Releases
-  experiments.py   relay and step test runners with safety interlocks
-  simulator.py     simulated controller: three PIDE/PID loops and one AOI-style loop
-  gui/             PySide6 + pyqtgraph user interface (tag_dialogs.py: tag browser,
-                   custom loop and gain location dialogs)
+  gui/             PySide6 + pyqtgraph user interface
 tests/             unit tests and end-to-end tests against the simulator
 packaging/         Windows installer build (PyInstaller + Inno Setup)
-.github/workflows/ builds the installer; publishes releases on version tags
+.github/workflows/ builds the installer and attaches it to releases
+docs/              developer guide
 ```
 
 ## Running the tests

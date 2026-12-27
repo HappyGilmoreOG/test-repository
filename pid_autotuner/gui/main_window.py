@@ -52,7 +52,7 @@ from ..experiments import (
     TestOutcome,
     suggest_limits,
 )
-from .. import __version__, profiles, updates
+from .. import __version__, history, profiles, updates
 from ..logix import CustomLoop, CustomLoopSpec, LogixConnection, LoopAdapter, make_loop
 from ..simulator import SimulatedController
 from ..tuning import (
@@ -290,8 +290,9 @@ class MainWindow(QMainWindow):
         self.rb_sim.setObjectName("choice")
         l2.addWidget(self.rb_sim)
         l2.addWidget(label(
-            "Three simulated loops – a slow temperature loop that oscillates, a sluggish "
-            "flow loop, and a direct-acting pressure loop on a ladder PID.", "muted"))
+            "Simulated PIDE and PID loops to practise on – fast and slow, noisy, long dead "
+            "time, a loop that blocks manual, a wired CVProg and a custom AOI loop.",
+            "muted"))
         f2 = QFormLayout()
         self.sim_speed = QComboBox()
         self.sim_speed.addItems(["1× (real time)", "5×", "20×"])
@@ -307,6 +308,42 @@ class MainWindow(QMainWindow):
         row.addWidget(c1, 1)
         row.addWidget(c2, 1)
         lay.addLayout(row)
+
+        hc, hl = card()
+        hrow = QHBoxLayout()
+        hrow.addWidget(label("Recent tuning", "h2", wrap=False))
+        hrow.addStretch(1)
+        self.btn_hist_open = QPushButton("Open loop")
+        self.btn_hist_open.setToolTip("Connect to that controller (if needed) and open the loop")
+        self.btn_hist_open.clicked.connect(self._history_open)
+        self.btn_hist_details = QPushButton("Details…")
+        self.btn_hist_details.clicked.connect(self._history_details)
+        self.btn_hist_clear = QPushButton("Clear history…")
+        self.btn_hist_clear.clicked.connect(self._history_clear)
+        for b in (self.btn_hist_open, self.btn_hist_details, self.btn_hist_clear):
+            hrow.addWidget(b)
+        hl.addLayout(hrow)
+        self.hist_table = QTableWidget(0, 5)
+        self.hist_table.setHorizontalHeaderLabels(
+            ["When", "Loop", "Controller", "Gains (before → after)", "Process model"])
+        self.hist_table.verticalHeader().setVisible(False)
+        self.hist_table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.hist_table.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.hist_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.hist_table.setAlternatingRowColors(True)
+        hh = self.hist_table.horizontalHeader()
+        for col in (0, 1, 2):
+            hh.setSectionResizeMode(col, QHeaderView.ResizeToContents)
+        hh.setSectionResizeMode(3, QHeaderView.Stretch)
+        hh.setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        self.hist_table.setMinimumHeight(170)
+        self.hist_table.doubleClicked.connect(lambda _i: self._history_open())
+        self.hist_table.itemSelectionChanged.connect(self._history_buttons)
+        hl.addWidget(self.hist_table, 1)
+        self.hist_empty = label("No tuning yet. Each time you write gains to a loop it's "
+                                "listed here.", "muted")
+        hl.addWidget(self.hist_empty)
+        lay.addWidget(hc, 1)
 
         safety, sl = card()
         sl.addWidget(label("⚠  Safety", "h2"))
@@ -330,9 +367,152 @@ class MainWindow(QMainWindow):
         btns.addWidget(self.btn_disconnect)
         btns.addWidget(self.btn_connect)
         lay.addLayout(btns)
-
-        lay.addStretch(1)
+        self._history_refresh()
         return w
+
+    # ---- tuning history --------------------------------------------------
+    def _history_refresh(self):
+        self.hist_entries = history.entries()
+        t = self.hist_table
+        t.setRowCount(len(self.hist_entries))
+        for r, e in enumerate(self.hist_entries):
+            try:
+                when = datetime.fromisoformat(e.get("time", "")).strftime("%Y-%m-%d %H:%M")
+            except ValueError:
+                when = e.get("time", "?")
+            loop = e.get("loop", "?")
+            loop = loop[len("custom:"):] + " (custom)" if loop.startswith("custom:") else loop
+            if e.get("action") == "restored":
+                change = "Original gains restored: " + history.describe_gains(e.get("after"))
+            else:
+                change = (f"{history.describe_gains(e.get('before'))}  →  "
+                          f"{history.describe_gains(e.get('after'))}")
+                if e.get("method"):
+                    change += f"   [{e['method']}]"
+            m = e.get("model") or {}
+            model = (f"K {m['K']:.3g} · τ {m['tau_s']:.3g} s · θ {m['theta_s']:.3g} s"
+                     if {"K", "tau_s", "theta_s"} <= m.keys() else "")
+            for c, text in enumerate([when, loop, history.controller_name(e), change, model]):
+                it = QTableWidgetItem(text)
+                it.setToolTip(text)
+                t.setItem(r, c, it)
+        t.setVisible(bool(self.hist_entries))
+        self.hist_empty.setVisible(not self.hist_entries)
+        self.btn_hist_clear.setEnabled(bool(self.hist_entries))
+        self._history_buttons()
+
+    def _history_selected(self) -> dict | None:
+        r = self.hist_table.currentRow()
+        if r < 0 or not self.hist_table.selectedItems() or r >= len(self.hist_entries):
+            return None
+        return self.hist_entries[r]
+
+    def _history_buttons(self):
+        sel = self._history_selected() is not None
+        self.btn_hist_open.setEnabled(sel)
+        self.btn_hist_details.setEnabled(sel)
+
+    def _record_history(self, action: str, before_values: dict, after_values: dict):
+        lp = self.loop
+        store = lp.gain_store
+        entry = {
+            "action": action,
+            "controller": self.io.key,
+            "controller_desc": self.io.description,
+            "loop": loop_id(lp),
+            "instruction": lp.instruction,
+            "gains_location": store.describe(),
+            "before": history.gains_dict(store.values_to_gains(before_values)),
+            "after": history.gains_dict(store.values_to_gains(after_values)),
+            "before_values": before_values,
+            "after_values": after_values,
+        }
+        if action == "tuned" and self.outcome is not None:
+            entry["test"] = self.outcome.kind
+            m = self.model
+            if m is not None:
+                entry["model"] = {"K": m.K, "tau_s": m.tau, "theta_s": m.theta}
+            r = self.rules_table.currentRow()
+            if r > 0 and r - 1 < len(self.proposals):
+                p = self.proposals[r - 1]
+                g = self.final_gains()
+                same = (math.isclose(g.Kc, p.gains.Kc, rel_tol=1e-3)
+                        and math.isclose(g.Td, p.gains.Td, rel_tol=1e-3, abs_tol=1e-6)
+                        and (math.isinf(g.Ti) and math.isinf(p.gains.Ti)
+                             or math.isclose(g.Ti, p.gains.Ti, rel_tol=1e-3)))
+                entry["method"] = p.method + ("" if same else ", adjusted")
+            else:
+                entry["method"] = "manual entry"
+        try:
+            history.add(entry)
+        except OSError as exc:  # history is a convenience: never block the write
+            self._set_msg(self.apply_msg, f"Gains written, but history not saved: {exc}",
+                          "error")
+        self._history_refresh()
+
+    def _history_details(self):
+        e = self._history_selected()
+        if e is None:
+            return
+        lines = [f"<b>{e.get('loop')}</b> ({e.get('instruction', '?')}) on "
+                 f"{e.get('controller_desc') or history.controller_name(e)}",
+                 f"When: {e.get('time', '?').replace('T', ' ')}",
+                 f"Gains location: {e.get('gains_location', '?')}"]
+        if e.get("action") == "restored":
+            lines.append("Original gains were restored.")
+        else:
+            if e.get("test"):
+                lines.append(f"Test: {e['test']}")
+            if e.get("method"):
+                lines.append(f"Tuning: {e['method']}")
+            m = e.get("model")
+            if m:
+                lines.append(f"Model: K = {m['K']:.4g} %/%, τ = {m['tau_s']:.4g} s, "
+                             f"θ = {m['theta_s']:.4g} s")
+        lines.append(f"Before: {history.describe_gains(e.get('before'))}")
+        lines.append(f"After: {history.describe_gains(e.get('after'))}")
+        bv, av = e.get("before_values") or {}, e.get("after_values") or {}
+        if av:
+            rows = "".join(
+                f"<tr><td>{k}</td><td align=right>{fmt(bv.get(k, float('nan')), 5)}</td>"
+                f"<td align=right>{fmt(v, 5)}</td></tr>" for k, v in av.items())
+            lines.append("<table cellspacing=6><tr><th align=left>Tag</th><th>Before</th>"
+                         f"<th>After</th></tr>{rows}</table>")
+        box = QMessageBox(self)
+        box.setWindowTitle("Tuning history")
+        box.setTextFormat(Qt.RichText)
+        box.setText("<br>".join(lines))
+        box.exec()
+
+    def _history_clear(self):
+        if QMessageBox.question(self, "Clear history",
+                                "Delete the whole tuning history on this PC?") != QMessageBox.Yes:
+            return
+        history.clear()
+        self._history_refresh()
+
+    def _history_open(self):
+        """Open the entry's loop: right away if connected to its controller,
+        otherwise fill in the connection and connect first."""
+        e = self._history_selected()
+        if e is None:
+            return
+        lid = e.get("loop", "")
+        target = ("custom", lid[len("custom:"):]) if lid.startswith("custom:") else ("loop", lid)
+        key = e.get("controller", "")
+        if self.io is not None and self.io.key == key:
+            self.go(1)
+            self._populate_loops(select=target)
+            return
+        if key == "simulator":
+            self.rb_sim.setChecked(True)
+        elif key.startswith("logix:"):
+            self.rb_plc.setChecked(True)
+            self.ip_edit.setText(key[len("logix:"):])  # full path, slot included
+        else:
+            return
+        self._pending_open = target
+        self._connect()
 
     def _connect(self):
         self._disconnect()
@@ -356,11 +536,13 @@ class MainWindow(QMainWindow):
         self._set_msg(self.conn_msg, f"Connected to {io.description}.", "ok")
         self.conn_label.setText(f"● {io.description}")
         self.catalog = TagCatalog(io.browse_tags())
-        self._populate_loops()
+        self._populate_loops(select=getattr(self, "_pending_open", None))
+        self._pending_open = None
         self.unlock(1)
         self.go(1)
 
     def _connect_failed(self, msg):
+        self._pending_open = None
         self.btn_connect.setEnabled(True)
         self._set_msg(self.conn_msg, f"Could not connect: {msg}", "error")
 
@@ -372,6 +554,8 @@ class MainWindow(QMainWindow):
         self.loop = None
         self.reachable = 0
         self.btn_disconnect.setEnabled(False)
+        self.conn_msg.setText("")
+        self.conn_msg.setStyleSheet("")
         self.conn_label.setText("Not connected")
         self.loop_label.setText("")
         self.stepper.set_state(0, 0)
@@ -1627,11 +1811,13 @@ class MainWindow(QMainWindow):
         v.addWidget(bb)
         if dlg.exec() != QDialog.Accepted:
             return
-        self._run_bg(write_and_read, self._gains_written,
+        self._run_bg(write_and_read, lambda vals: self._gains_written(vals, dict(old)),
                      lambda m: self._set_msg(self.apply_msg, f"Write failed: {m}", "error"),
                      self.loop, g)
 
-    def _gains_written(self, values):
+    def _gains_written(self, values, before=None):
+        if before is not None:
+            self._record_history("tuned", before, dict(values))
         self._set_gain_values(values)
         self._set_msg(self.apply_msg,
                       f"✔ Gains written and verified at {datetime.now():%H:%M:%S}. "
@@ -1647,8 +1833,11 @@ class MainWindow(QMainWindow):
                                 f"Write back the gains read when the loop was opened?\n\n{txt}"
                                 ) != QMessageBox.Yes:
             return
+        before = dict(self.cur_values) if getattr(self, "cur_values", None) else None
         self._run_bg(write_and_read,
-                     lambda vals: (self._set_gain_values(vals),
+                     lambda vals: (before is not None
+                                   and self._record_history("restored", before, dict(vals)),
+                                   self._set_gain_values(vals),
                                    self._set_msg(self.apply_msg, "Original gains restored.", "ok"),
                                    self._show_loop_info(), self._recompute()),
                      lambda m: self._set_msg(self.apply_msg, f"Restore failed: {m}", "error"),
