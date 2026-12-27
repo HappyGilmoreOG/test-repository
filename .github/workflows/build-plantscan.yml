@@ -1,0 +1,39 @@
+# Tests the scanner and builds PlantNetworkScanner.exe. Download it from the
+# "Artifacts" section of the finished run.
+name: Build Plant Network Scanner
+
+on:
+  push:
+    paths: ["plantscan/**", "tests/**", "packaging/**", "pyproject.toml", ".github/workflows/build-plantscan.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install . pytest pyinstaller
+      - run: python -m pytest -q
+      - name: Build
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile --windowed
+          --name PlantNetworkScanner --paths .
+          --add-data "plantscan/data;plantscan/data"
+          packaging/run_plantscan.py
+      - name: Check that the built program starts
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\PlantNetworkScanner.exe -ArgumentList "--self-test" -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "The program did not finish its self-test" }
+          if ($p.ExitCode -ne 0) { throw "Self-test failed with code $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlantNetworkScanner
+          path: dist/PlantNetworkScanner.exe
+          if-no-files-found: error

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plant-network-scanner"
+dynamic = ["version"]
+description = "Finds devices on a plant network and identifies PLCs, projects, servers and more"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["PySide6-Essentials>=6.5", "pycomm3>=1.2"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.gui-scripts]
+plantscan = "plantscan.gui:main"
+
+[tool.setuptools]
+packages = ["plantscan"]
+package-data = { plantscan = ["data/*"] }
+
+[tool.setuptools.dynamic]
+version = { attr = "plantscan.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]

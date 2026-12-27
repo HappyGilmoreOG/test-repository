@@ -1,1 +1,64 @@
-# test-repository
+# Plant Network Scanner
+
+Scans a network like Advanced IP Scanner, but tells you **what each device
+is**: PLC model and project name, server names, drives, HMIs, switches,
+printers.
+
+## Run it (Windows)
+
+Download `PlantNetworkScanner.exe` from the latest successful
+[build](../../actions/workflows/build-plantscan.yml) (open the run, then
+**Artifacts**) and double-click it. Nothing to install. It is not code-signed,
+so Windows may say *"Windows protected your PC"*: **More info → Run anyway**.
+
+Your own network is filled in already. Press **Scan**. Click a device for
+everything it said, right-click for its web page or Remote Desktop, and
+**Export** saves the list for Excel.
+
+From source: `pip install .` then `python -m plantscan` (Python 3.10+).
+
+## What it can identify
+
+| Device | Model, firmware | Project name |
+|---|---|---|
+| ControlLogix, CompactLogix | Yes, plus serial and every module in a ControlLogix chassis | **Yes**, the controller name |
+| MicroLogix, SLC 5/05, PLC-5 (EtherNet/IP) | Yes | No |
+| Other EtherNet/IP: PowerFlex, PanelView, Point I/O, Stratix | Yes | n/a |
+| Modicon M340, M580, Unity Quantum / Premium | Yes | **Yes**, with last-modified date |
+| Older Modicon (984, Concept Quantum) | Often only "Modbus device" | No |
+| Siemens S7-300 / 400 | Yes, plus serial | Station name |
+| Siemens S7-1200 / 1500 | Order number, usually | Rarely |
+| Mitsubishi Q, L, iQ-R, FX5 | CPU model | No, not offered by the protocol used |
+| Windows PCs and servers | Computer name, domain, Windows version | n/a |
+| Ignition, SQL Server | Version | Gateway / instance name |
+| Switches, printers, UPSes | From SNMP or their web page | n/a |
+
+Anything else still shows its network card's maker, DNS name and web page title.
+
+**Mitsubishi:** the scanner asks on port 5007 (the programming port) and, on
+hardware made by Mitsubishi, on common SLMP ports: 5000-5003, 5006, 5010, 1025,
+2000. SLMP has no standard port, so a PLC set to another one shows only as a
+Mitsubishi "Industrial device". Add the port to `SLMP_PORTS` in
+`plantscan/industrial.py`.
+
+**Through a router**, network card makers are not visible, and a device that
+blocks everything will not appear.
+
+## Safety on a control network
+
+- It only reads identification data. It never writes, changes a mode or logs in.
+- It talks to each device one question at a time, and leaves a PLC alone once it
+  has identified itself.
+- Use **Gentle** on control networks, and try one known, non-critical device
+  first. Very old or fragile Ethernet cards can misbehave under any scan.
+- IT security tools may flag a scan. Tell them first.
+
+## For developers
+
+`plantscan/industrial.py` holds the PLC protocols, `office.py` computers and
+network gear, `engine.py` runs the scan, `gui.py` is the window. Run the tests
+with `pip install .[test]` then `pytest`; they use simulated devices.
+
+MAC maker names come from the IEEE list as packaged by
+[oui-data](https://github.com/silverwind/oui-data) (BSD licence, in
+`plantscan/data`).

@@ -1,0 +1,215 @@
+import csv
+import os
+import struct
+import sys
+import threading
+
+import pytest
+from fakes import http, identity, logix, mitsubishi, modicon, nbstat, serve_tcp, serve_udp, siemens
+
+from plantscan import engine, industrial, net, office
+from plantscan.model import PLC, SERVER, Device
+
+T = 0.5
+
+
+def dev():
+    return Device("127.0.0.1")
+
+
+# ------------------------------------------------------------- addresses
+
+def test_target_ranges():
+    assert net.parse_targets("10.0.0.0/30") == ["10.0.0.1", "10.0.0.2"]
+    assert net.parse_targets("10.0.0.5 - 7, 10.0.0.6") == ["10.0.0.5", "10.0.0.6", "10.0.0.7"]
+    assert net.parse_targets("10.0.0.255-10.0.1.1")[-1] == "10.0.1.1"
+    assert len(net.parse_targets("10.0.0.0/22")) == 1022
+
+
+@pytest.mark.parametrize("bad", ["", "plc", "10.0.0.9-2", "10.0.0.0/8", "10.0.0.300"])
+def test_bad_ranges(bad):
+    with pytest.raises(ValueError):
+        net.parse_targets(bad)
+
+
+def test_arp_and_mac_vendor():
+    table = net.parse_arp("  192.168.1.9    00-00-bc-12-34-56   dynamic\n  224.0.0.22  01-00-5e-00-00-16 static\n"
+                          "192.168.1.8 0x1 0x0 00:00:00:00:00:00 * eth0")
+    assert table == {"192.168.1.9": "00:00:BC:12:34:56"}
+    assert "Rockwell" in net.mac_vendor("00:00:BC:12:34:56")
+
+
+# ------------------------------------------------------------- Rockwell
+
+def test_compactlogix_project():
+    port = serve_tcp(logix(identity("1769-L33ER/A LOGIX5333ER", 14), name="Filler_Line_2"))
+    d = dev()
+    assert industrial.ethernet_ip(d, T, port)
+    assert (d.kind, d.model, d.project) == (PLC, "1769-L33ER/A LOGIX5333ER", "Filler_Line_2")
+    assert (d.firmware, d.serial) == ("33.011", "00C0FFEE")
+
+
+def test_compactlogix_project_through_backplane():
+    cpu = identity("5069-L320ER/A", 14)
+    d = dev()
+    industrial.ethernet_ip(d, T, serve_tcp(logix(cpu, {0: (cpu, "Palletizer")})))
+    assert d.project == "Palletizer"
+
+
+def test_controllogix_chassis_is_named_after_its_cpu():
+    seen = []
+    port = serve_tcp(logix(identity("1756-EN2T/D", 12), {
+        0: (identity("1756-L83E/B", 14, serial=0xABC), "HTST_Pasteurizer"),
+        2: (identity("1756-EN2T/D", 12), ""), 4: (identity("1756-IF8/A", 10), "")}, seen=seen))
+    d = dev()
+    industrial.ethernet_ip(d, T, port)
+    assert (d.kind, d.model, d.project, d.serial) == (PLC, "1756-L83E/B", "HTST_Pasteurizer", "00000ABC")
+    assert [k for k, _ in d.details if k.startswith("Slot")] == ["Slot 0", "Slot 2", "Slot 4"]
+    # Read-only: Unconnected Send, Get_Attributes_All, nothing else.
+    assert {service for service, _ in seen} <= {0x52, 0x01}
+
+
+def test_chassis_without_cpu_is_remote_io():
+    d = dev()
+    industrial.ethernet_ip(d, T, serve_tcp(logix(identity("1756-EN2T/D", 12), {1: (identity("1756-IB16", 7), "")})))
+    assert d.kind == "Remote I/O rack"
+
+
+def test_micrologix():
+    d = dev()
+    port = serve_tcp(logix(identity("1763-L16BWA B/10.00", 12), pccc="1763-LEC"))
+    industrial.ethernet_ip(d, T, port)
+    assert d.kind == PLC and ("Processor reports", "1763-LEC") in d.details
+
+
+# --------------------------------------------------------------- Modicon
+
+def test_modicon_unity_project():
+    d = dev()
+    port = serve_tcp(modicon({0: "Schneider Electric", 1: "BMX NOE 0100", 2: "V2.60"}, "BMX P34 2020", "CIP_SKID"))
+    assert industrial.modbus(d, T, port)
+    assert (d.kind, d.model, d.project) == (PLC, "BMX P34 2020", "CIP_SKID")
+    assert ("Project last modified", "2021-03-09 14:30:05") in d.details
+    assert ("Network module", "BMX NOE 0100") in d.details
+
+
+def test_modicon_commands_are_never_sent_to_other_brands():
+    seen = []
+    d = dev()
+    industrial.modbus(d, T, serve_tcp(modicon({}, seen=seen)))
+    assert d.kind == "Modbus device" and 0x5A not in seen
+    assert any("POWERMTR" in v for _, v in d.details)
+
+
+def test_old_modicon_that_refuses_everything():
+    d = Device("127.0.0.1", mac_vendor="Schneider Electric")
+    assert industrial.modbus(d, T, serve_tcp(modicon({}, exception=1)))
+    assert d.kind == "Modbus device" and not d.ot_identified
+
+
+# --------------------------------------------------------------- Siemens
+
+def test_siemens():
+    d = dev()
+    assert industrial.siemens_s7(d, T, serve_tcp(siemens("CIP_Station", "CPU 315-2 PN/DP", "6ES7 315-2EH14-0AB0")))
+    assert (d.kind, d.model, d.project, d.firmware, d.serial) == (
+        PLC, "CPU 315-2 PN/DP 6ES7 315-2EH14-0AB0", "CIP_Station", "V3.3.12", "S C-X4U421302009")
+
+
+# ------------------------------------------------------------ Mitsubishi
+
+@pytest.mark.parametrize("cpu, mode", [("Q03UDECPU", "melsoft"), ("R04CPU", "binary"), ("FX5U-32MT/ES", "ascii")])
+def test_mitsubishi(cpu, mode):
+    d = dev()
+    assert industrial.melsec(d, T, (serve_tcp(mitsubishi(cpu, mode)),))
+    assert (d.kind, d.model, d.vendor) == (PLC, cpu, "Mitsubishi Electric")
+
+
+def test_silent_mitsubishi_is_still_recognised_by_its_network_card():
+    d = Device("127.0.0.1", mac_vendor="Mitsubishi Electric Corporation")
+    office.classify(d)
+    assert d.kind == "Industrial device"
+
+
+# ------------------------------------------------------- computers, SNMP
+
+def test_netbios_domain_controller():
+    d = dev()
+    office.netbios(d, T, serve_udp(nbstat("PLANTDC01", "DAIRY", dc=True)))
+    assert (d.kind, d.name, d.mac) == (SERVER, "PLANTDC01", "00:14:22:AA:BB:CC")
+
+
+def test_ntlm_challenge():
+    pairs = b"".join(struct.pack("<HH", k, len(v) * 2) + v.encode("utf-16-le")
+                     for k, v in ((2, "DAIRY"), (1, "HISTORIAN"), (3, "historian.dairy.local"))) + b"\0" * 4
+    msg = (b"NTLMSSP\0" + struct.pack("<IHHII8s8sHHIBBHI", 2, 0, 0, 56, 0x02000000, b"", b"",
+                                      len(pairs), len(pairs), 56, 10, 0, 20348, 15) + pairs)
+    info = office.parse_ntlm_challenge(b"junk" + msg)
+    assert info["name"] == "HISTORIAN" and info["version"] == (10, 0, 20348)
+
+
+def test_snmp_switch():
+    def answer(query):
+        def binding(n, text):
+            return office._ber(0x30, office._ber(6, bytes((0x2B, 6, 1, 2, 1, 1, n, 0))) + office._ber(4, text))
+        pdu = office._ber(0xA2, office._ber(2, b"\x50") + office._ber(2, b"\0") * 2 + office._ber(
+            0x30, binding(1, b"Cisco IOS Software, Stratix 5700 " + b"x" * 120) + binding(5, b"SW-PACKAGING")))
+        return office._ber(0x30, office._ber(2, b"\1") + office._ber(4, b"public") + pdu)
+    d = dev()
+    office.snmp(d, T, "public", serve_udp(answer))
+    office.classify(d)
+    assert (d.kind, d.name) == ("Network switch", "SW-PACKAGING") and "Stratix 5700" in d.model
+
+
+def test_ignition_and_web_title():
+    d = dev()
+    port = serve_tcp(http({"/system/gwinfo": "ContextStatus=RUNNING;Version=8.1.44;PlatformName=Ignition-Plant1",
+                           "/": "<html><title>Line &amp; Fill</title>"}))
+    office.ignition(d, T, port)
+    office.web(d, T, port)
+    assert d.kind == SERVER and d.project == "Ignition-Plant1"
+    assert ("Web page title", "Line & Fill") in d.details
+
+
+def test_garbage_replies_do_not_crash(monkeypatch):
+    port = serve_tcp(lambda s: (s.recv(100), s.sendall(os.urandom(400))))
+    for probe in (industrial.ethernet_ip, industrial.modbus, industrial.siemens_s7):
+        probe(dev(), 0.2, port)
+    industrial.melsec(dev(), 0.2, (port,))
+
+
+# --------------------------------------------------------- whole program
+
+@pytest.mark.skipif(sys.platform != "linux" or os.geteuid() != 0, reason="needs real ports on 127.0.0.x")
+def test_whole_scan_and_window(tmp_path):
+    serve_tcp(logix(identity("1769-L33ER/A", 14), name="Filler"), "127.0.0.21", 44818)
+    serve_tcp(modicon({0: "Schneider Electric", 1: "BMX NOE"}, "BMX P34 2020", "SKID"), "127.0.0.22", 502)
+    serve_udp(nbstat("SQLSRV01", "DAIRY"), "127.0.0.23", 137)
+
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    from PySide6.QtCore import QEventLoop, QSettings
+    from PySide6.QtWidgets import QApplication
+
+    from plantscan.gui import MainWindow
+    QSettings.setPath(QSettings.Format.NativeFormat, QSettings.Scope.UserScope, str(tmp_path))
+    QApplication.instance() or QApplication([])
+    window = MainWindow()
+    window.range.setEditText("127.0.0.21-23")
+    window.start()
+    loop = QEventLoop()
+    window.thread.finished.connect(loop.quit)
+    loop.exec()
+    window.search.setText("filler")
+    assert window.filter.rowCount() == 1
+    window.search.clear()
+    window.write_csv(str(tmp_path / "out.csv"))
+    with open(tmp_path / "out.csv", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    assert [(r["Type"], r["Project"] or r["Name"]) for r in rows] == [
+        (PLC, "Filler"), (PLC, "SKID"), (SERVER, "SQLSRV01")]
+
+
+def test_stop_ends_the_scan():
+    stop = threading.Event()
+    stop.set()
+    assert engine.scan(["127.0.0.1"], engine.Options(), stop, lambda d: None, lambda *a: None) == 0

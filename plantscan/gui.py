@@ -1,0 +1,319 @@
+"""The window."""
+
+from __future__ import annotations
+
+import csv
+import ipaddress
+import subprocess
+import sys
+import threading
+
+from PySide6.QtCore import QSettings, QSortFilterProxyModel, Qt, QThread, QUrl, Signal
+from PySide6.QtGui import QAction, QColor, QDesktopServices, QStandardItem, QStandardItemModel
+from PySide6.QtNetwork import QAbstractSocket, QNetworkInterface
+from PySide6.QtWidgets import (
+    QAbstractItemView, QApplication, QComboBox, QFileDialog, QHBoxLayout, QHeaderView, QLabel,
+    QLineEdit, QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton, QSplitter, QTableView,
+    QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+)
+
+from . import __version__
+from .engine import Options, scan
+from .model import PLC, SERVER, UNKNOWN, WINDOWS, Device
+from .net import parse_targets
+
+COLUMNS = [("IP address", "ip"), ("Type", "kind"), ("Name", "name"), ("Model", "model"),
+           ("Project", "project"), ("Manufacturer", "vendor"), ("Firmware", "firmware"),
+           ("Serial", "serial"), ("MAC address", "mac")]
+WIDTHS = [115, 155, 160, 250, 170, 190, 95, 95, 130]
+KIND_COLORS = {PLC: "#1b7f3b", "Remote I/O rack": "#1b7f3b", "I/O": "#1b7f3b", "HMI": "#7a3fb0",
+               SERVER: "#1a5fb4", WINDOWS: "#1a5fb4", UNKNOWN: "#888888"}
+SPEEDS = {"Gentle": 6, "Normal": 32, "Fast": 96}
+SORT_ROLE = Qt.ItemDataRole.UserRole + 1
+
+
+def local_ranges() -> list[str]:
+    """This computer's own networks, as ranges to offer."""
+    ranges = []
+    for nic in QNetworkInterface.allInterfaces():
+        flags = nic.flags()
+        if not flags & QNetworkInterface.InterfaceFlag.IsRunning or flags & QNetworkInterface.InterfaceFlag.IsLoopBack:
+            continue
+        for entry in nic.addressEntries():
+            if entry.ip().protocol() != QAbstractSocket.NetworkLayerProtocol.IPv4Protocol:
+                continue
+            address = entry.ip().toString()
+            if address.startswith("169.254."):
+                continue
+            prefix = max(entry.prefixLength(), 22)  # offer only the nearby part of a huge network
+            text = str(ipaddress.IPv4Network(f"{address}/{prefix}", strict=False))
+            if text not in ranges:
+                ranges.append(text)
+    return ranges
+
+
+def csv_safe(value: str) -> str:
+    """Names come from devices; stop Excel from running one as a formula."""
+    return "'" + value if value[:1] in ("=", "+", "-", "@") else value
+
+
+class ScanThread(QThread):
+    device = Signal(object)
+    progress = Signal(str, int, int)
+    failed = Signal(str)
+
+    def __init__(self, targets: list[str], options: Options, parent=None):
+        super().__init__(parent)
+        self.targets, self.options, self.stop = targets, options, threading.Event()
+
+    def run(self):
+        try:
+            scan(self.targets, self.options, self.stop, self.device.emit, self.progress.emit)
+        except Exception as err:  # noqa: BLE001 - show it rather than vanish
+            self.failed.emit(f"{type(err).__name__}: {err}")
+
+
+class Filter(QSortFilterProxyModel):
+    def __init__(self):
+        super().__init__()
+        self.text = ""
+        self.kind = ""
+        self.setSortRole(SORT_ROLE)
+
+    def update(self, text: str, kind: str):
+        self.text, self.kind = text.lower(), kind
+        self.invalidate()
+
+    def filterAcceptsRow(self, row, parent):
+        dev = self.sourceModel().item(row, 0).data(Qt.ItemDataRole.UserRole)
+        if self.kind and dev.kind != self.kind:
+            return False
+        everything = " ".join([*(getattr(dev, f) for _, f in COLUMNS), *(v for _, v in dev.details)])
+        return self.text in everything.lower()
+
+
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle(f"Plant Network Scanner {__version__}")
+        self.resize(1400, 760)
+        self.settings = QSettings("PlantNetworkScanner", "PlantNetworkScanner")
+        self.thread: ScanThread | None = None
+        self.rows: dict[str, QStandardItem] = {}
+
+        self.range = QComboBox(editable=True)
+        self.range.addItems(local_ranges())
+        if saved := self.settings.value("range", ""):
+            self.range.setEditText(saved)
+        self.range.lineEdit().setPlaceholderText("192.168.1.0/24, 10.0.0.10-50")
+        self.range.setToolTip("Networks, ranges or single addresses, separated by commas")
+        self.range.lineEdit().returnPressed.connect(self.start)
+        self.speed = QComboBox()
+        self.speed.addItems(SPEEDS)
+        self.speed.setCurrentText(self.settings.value("speed", "Normal"))
+        self.speed.setToolTip("How many devices to talk to at once. Use Gentle on busy control networks.")
+        self.community = QLineEdit(self.settings.value("community", "public"))
+        self.community.setMaximumWidth(110)
+        self.community.setToolTip("SNMP read community for switches, printers and UPSes. Blank turns SNMP off.")
+        self.button = QPushButton("Scan")
+        self.button.setMinimumWidth(100)
+        self.button.clicked.connect(self.toggle)
+        self.export = QPushButton("Export…")
+        self.export.clicked.connect(self.export_csv)
+        top = QHBoxLayout()
+        top.addWidget(QLabel("Scan range"))
+        top.addWidget(self.range, 1)
+        for label, widget in (("Speed", self.speed), ("SNMP", self.community)):
+            top.addWidget(QLabel(label))
+            top.addWidget(widget)
+        top.addWidget(self.button)
+        top.addWidget(self.export)
+
+        self.search = QLineEdit(placeholderText="Filter by anything: name, model, project, serial…",
+                                clearButtonEnabled=True)
+        self.search.textChanged.connect(self.refilter)
+        self.kinds = QComboBox()
+        self.kinds.addItem("All types", "")
+        self.kinds.setMinimumWidth(180)
+        self.kinds.currentIndexChanged.connect(self.refilter)
+        second = QHBoxLayout()
+        second.addWidget(self.search, 1)
+        second.addWidget(self.kinds)
+
+        self.model = QStandardItemModel(0, len(COLUMNS))
+        self.model.setHorizontalHeaderLabels([title for title, _ in COLUMNS])
+        self.filter = Filter()
+        self.filter.setSourceModel(self.model)
+        self.table = QTableView(sortingEnabled=True, alternatingRowColors=True, showGrid=False, wordWrap=False)
+        self.table.setModel(self.filter)
+        self.table.sortByColumn(0, Qt.SortOrder.AscendingOrder)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.verticalHeader().hide()
+        self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self.menu)
+        self.table.selectionModel().selectionChanged.connect(self.show_details)
+        for column, width in enumerate(WIDTHS):
+            self.table.setColumnWidth(column, width)
+
+        self.details = QTreeWidget(rootIsDecorated=False, alternatingRowColors=True, wordWrap=True)
+        self.details.setHeaderLabels(["Detail", "Value"])
+        self.details.header().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        split = QSplitter(Qt.Orientation.Vertical)
+        split.addWidget(self.table)
+        split.addWidget(self.details)
+        split.setSizes([470, 200])
+
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        layout.addLayout(top)
+        layout.addLayout(second)
+        layout.addWidget(split, 1)
+        self.setCentralWidget(body)
+        self.bar = QProgressBar(maximumWidth=260)
+        self.bar.hide()
+        self.statusBar().addPermanentWidget(self.bar)
+        self.statusBar().showMessage("Ready. Only scan networks you are responsible for.")
+
+    # ---------------------------------------------------------- scanning
+    def toggle(self):
+        if self.thread:
+            self.thread.stop.set()
+            self.button.setEnabled(False)
+            self.statusBar().showMessage("Stopping…")
+        else:
+            self.start()
+
+    def start(self):
+        if self.thread:
+            return
+        try:
+            targets = parse_targets(self.range.currentText())
+        except ValueError as err:
+            QMessageBox.warning(self, "Scan range", str(err))
+            return
+        for key, value in (("range", self.range.currentText()), ("speed", self.speed.currentText()),
+                           ("community", self.community.text())):
+            self.settings.setValue(key, value)
+        self.model.removeRows(0, self.model.rowCount())
+        self.rows.clear()
+        self.details.clear()
+        options = Options(workers=SPEEDS[self.speed.currentText()], snmp_community=self.community.text().strip())
+        self.thread = ScanThread(targets, options, self)
+        self.thread.device.connect(self.put)
+        self.thread.progress.connect(self.on_progress)
+        self.thread.failed.connect(lambda text: QMessageBox.critical(self, "Scan failed", text))
+        self.thread.finished.connect(self.finished)
+        self.button.setText("Stop")
+        self.bar.show()
+        self.thread.start()
+
+    def on_progress(self, label: str, done: int, total: int):
+        self.bar.setMaximum(total)
+        self.bar.setValue(done)
+        if self.button.isEnabled():
+            self.statusBar().showMessage(f"{label}: {done} of {total}   |   {len(self.rows)} devices found")
+
+    def finished(self):
+        stopped = self.thread.stop.is_set()
+        self.thread = None
+        self.button.setText("Scan")
+        self.button.setEnabled(True)
+        self.bar.hide()
+        known = sum(item.data(Qt.ItemDataRole.UserRole).kind != UNKNOWN for item in self.rows.values())
+        self.statusBar().showMessage(
+            f"{'Stopped' if stopped else 'Done'}: {len(self.rows)} devices found, {known} identified")
+
+    def put(self, dev: Device):
+        first = self.rows.get(dev.ip)
+        if first is None:
+            items = [QStandardItem() for _ in COLUMNS]
+            self.rows[dev.ip] = first = items[0]
+            first.setData(dev, Qt.ItemDataRole.UserRole)
+            self.model.appendRow(items)
+        first.setData(dev, Qt.ItemDataRole.UserRole)
+        for column, (_, attribute) in enumerate(COLUMNS):
+            item, value = self.model.item(first.row(), column), getattr(dev, attribute)
+            item.setText(value)
+            item.setToolTip(value)
+            item.setData(int(ipaddress.IPv4Address(value)) if attribute == "ip" else value.lower(), SORT_ROLE)
+            if attribute == "kind":
+                item.setForeground(QColor(KIND_COLORS.get(value, "#b35c00")))
+        if self.kinds.findData(dev.kind) < 0:
+            self.kinds.addItem(dev.kind, dev.kind)
+        if (current := self.selected()) and current.ip == dev.ip:
+            self.show_details()
+
+    # ----------------------------------------------------------- viewing
+    def refilter(self):
+        self.filter.update(self.search.text().strip(), self.kinds.currentData() or "")
+
+    def selected(self) -> Device | None:
+        rows = self.table.selectionModel().selectedRows()
+        return rows[0].data(Qt.ItemDataRole.UserRole) if rows else None
+
+    def show_details(self, *_):
+        self.details.clear()
+        if dev := self.selected():
+            pairs = [(title, getattr(dev, field)) for title, field in COLUMNS]
+            pairs += [("Network card maker", dev.mac_vendor), *dev.details]
+            self.details.addTopLevelItems([QTreeWidgetItem([k, v]) for k, v in pairs if v])
+
+    def menu(self, position):
+        index = self.table.indexAt(position)
+        if not index.isValid():
+            return
+        dev = index.siblingAtColumn(0).data(Qt.ItemDataRole.UserRole)
+        menu = QMenu(self)
+
+        def add(text, action):
+            item = QAction(text, menu)
+            item.triggered.connect(lambda: action())
+            menu.addAction(item)
+
+        add(f"Copy “{index.data()}”", lambda: QApplication.clipboard().setText(index.data() or ""))
+        add("Copy row", lambda: QApplication.clipboard().setText(
+            "\t".join(getattr(dev, field) for _, field in COLUMNS)))
+        menu.addSeparator()
+        page = next((v for k, v in dev.details if k == "Web page"), f"http://{dev.ip}/")
+        add("Open web page", lambda: QDesktopServices.openUrl(QUrl(page)))
+        if sys.platform == "win32":
+            add("Remote Desktop", lambda: subprocess.Popen(["mstsc", f"/v:{dev.ip}"]))
+            add("Open shared folders", lambda: subprocess.Popen(["explorer", rf"\\{dev.ip}"]))
+        menu.exec(self.table.viewport().mapToGlobal(position))
+
+    def export_csv(self):
+        path, _ = QFileDialog.getSaveFileName(self, "Export the list", "network devices.csv", "CSV (*.csv)")
+        if path:
+            try:
+                self.write_csv(path)
+            except OSError as err:
+                QMessageBox.warning(self, "Export", f"Could not save the file:\n{err}")
+
+    def write_csv(self, path: str):
+        """What is on screen: filtered, in the shown order."""
+        with open(path, "w", newline="", encoding="utf-8-sig") as f:
+            out = csv.writer(f)
+            out.writerow([title for title, _ in COLUMNS] + ["Details"])
+            for row in range(self.filter.rowCount()):
+                dev = self.filter.index(row, 0).data(Qt.ItemDataRole.UserRole)
+                out.writerow([csv_safe(getattr(dev, field)) for _, field in COLUMNS]
+                             + [csv_safe("; ".join(f"{k}: {v}" for k, v in dev.details))])
+
+    def closeEvent(self, event):
+        if self.thread:
+            self.thread.stop.set()
+            self.thread.wait(20000)
+        event.accept()
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setStyle("Fusion")
+    window = MainWindow()
+    window.show()
+    if "--self-test" in sys.argv:  # used by the build to prove the packaged program runs
+        from .net import mac_vendor
+        sys.exit(0 if "Rockwell" in mac_vendor("00:00:BC:00:00:01") else 1)
+    sys.exit(app.exec())
