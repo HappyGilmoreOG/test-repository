@@ -8,8 +8,8 @@ printers.
 
 On the [releases page](../../releases), find the newest **Plant Network
 Scanner** (other apps are published there too), download
-`PlantNetworkScanner-Setup-<version>.exe` and run it. The
-installer. It adds a desktop icon and a Start menu entry and needs no
+`PlantNetworkScanner-Setup-<version>.exe` and run it.
+It adds a desktop icon and a Start menu entry and needs no
 administrator rights. It is not code-signed, so Windows may say *"Windows
 protected your PC"*: **More info → Run anyway**. To update, run a newer
 installer over the old one. To remove it, use *Settings → Apps*.
@@ -69,9 +69,10 @@ network gear, `engine.py` runs the scan, `gui.py` is the window. Run the tests
 with `pip install .[test]` then `pytest`; they use simulated devices.
 
 To publish a version: change `__version__` in `plantscan/__init__.py`, update
-`packaging/release_notes.md`, commit, then push a matching tag such as
-`scanner-v0.4.0`. Never mark a scanner release as "latest": the PID Autotuner
-published from this repository updates itself from the latest release.
+`packaging/release_notes.md`, commit, then publish a GitHub release with a
+matching new tag such as `scanner-v0.4.0`. The build attaches the installer.
+Keep it ticked as a **pre-release**: the PID Autotuner published from this
+repository updates itself from the "latest" release, which must stay its own.
 
 MAC maker names come from the IEEE list as packaged by
 [oui-data](https://github.com/silverwind/oui-data) (BSD licence, in

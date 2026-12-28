@@ -62,16 +62,26 @@ jobs:
           name: PlantNetworkScanner-Setup
           path: dist/PlantNetworkScanner-Setup-*.exe
           if-no-files-found: error
-      # --latest=false matters: the PID Autotuner in this repository updates
-      # itself from whatever release is marked "latest".
+      # Always a pre-release: GitHub never marks those "latest", and the PID
+      # Autotuner in this repository updates itself from the latest release.
       - name: Publish the release
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
           $file = (Get-Item dist\PlantNetworkScanner-Setup-*.exe).FullName
-          $title = "Plant Network Scanner " + "${{ github.ref_name }}".Replace("scanner-v", "")
-          gh release create "${{ github.ref_name }}" $file --verify-tag --latest=false `
-            --title $title --notes-file packaging\release_notes.md
+          $title = "Plant Network Scanner " + $env:TAG.Replace("scanner-v", "")
+          $about = @("--title", $title, "--notes-file", "packaging\release_notes.md", "--prerelease")
+          # Creating the release on GitHub's website also creates the tag, so
+          # the release may be there already.
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release edit $env:TAG @about
+            if ($LASTEXITCODE -ne 0) { throw "Updating the release failed" }
+            gh release upload $env:TAG $file --clobber
+          } else {
+            gh release create $env:TAG $file --verify-tag @about
+          }
           if ($LASTEXITCODE -ne 0) { throw "Publishing failed" }
