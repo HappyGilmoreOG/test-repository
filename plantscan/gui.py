@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import csv
+import ctypes
 import ipaddress
 import subprocess
 import sys
 import threading
+from importlib import resources
 
 from PySide6.QtCore import QSettings, QSortFilterProxyModel, Qt, QThread, QUrl, Signal
-from PySide6.QtGui import QAction, QColor, QDesktopServices, QStandardItem, QStandardItemModel
+from PySide6.QtGui import QAction, QColor, QDesktopServices, QIcon, QStandardItem, QStandardItemModel
 from PySide6.QtNetwork import QAbstractSocket, QNetworkInterface
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QComboBox, QFileDialog, QHBoxLayout, QHeaderView, QLabel,
@@ -309,11 +311,15 @@ class MainWindow(QMainWindow):
 
 
 def main():
+    if sys.platform == "win32":  # show our icon on the taskbar, not Python's
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PlantNetworkScanner")
     app = QApplication(sys.argv)
+    app.setWindowIcon(QIcon(str(resources.files("plantscan") / "data" / "icon.ico")))
     app.setStyle("Fusion")
     window = MainWindow()
     window.show()
     if "--self-test" in sys.argv:  # used by the build to prove the packaged program runs
         from .net import mac_vendor
-        sys.exit(0 if "Rockwell" in mac_vendor("00:00:BC:00:00:01") else 1)
+        ok = "Rockwell" in mac_vendor("00:00:BC:00:00:01") and not app.windowIcon().pixmap(32, 32).isNull()
+        sys.exit(0 if ok else 1)
     sys.exit(app.exec())

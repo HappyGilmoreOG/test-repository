@@ -6,10 +6,12 @@ printers.
 
 ## Run it (Windows)
 
-Download `PlantNetworkScanner.exe` from the latest successful
-[build](../../actions/workflows/build-plantscan.yml) (open the run, then
-**Artifacts**) and double-click it. Nothing to install. It is not code-signed,
-so Windows may say *"Windows protected your PC"*: **More info → Run anyway**.
+Open the latest successful [build](../../actions/workflows/build-plantscan.yml),
+download **PlantNetworkScanner-Setup** under **Artifacts**, unzip it and run the
+installer. It adds a desktop icon and a Start menu entry and needs no
+administrator rights. It is not code-signed, so Windows may say *"Windows
+protected your PC"*: **More info → Run anyway**. To update, run a newer
+installer over the old one. To remove it, use *Settings → Apps*.
 
 Your own network is filled in already. Press **Scan**. Click a device for
 everything it said, right-click for its web page or Remote Desktop, and

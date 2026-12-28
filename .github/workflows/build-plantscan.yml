@@ -1,4 +1,4 @@
-# Tests the scanner and builds PlantNetworkScanner.exe. Download it from the
+# Tests the scanner and builds its Windows installer. Download it from the
 # "Artifacts" section of the finished run.
 name: Build Plant Network Scanner
 
@@ -20,20 +20,36 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install . pytest pyinstaller
       - run: python -m pytest -q
-      - name: Build
+      - name: Build the program
         run: >
-          python -m PyInstaller --noconfirm --clean --onefile --windowed
-          --name PlantNetworkScanner --paths .
+          python -m PyInstaller --noconfirm --clean --windowed
+          --name PlantNetworkScanner --paths . --icon plantscan/data/icon.ico
           --add-data "plantscan/data;plantscan/data"
           packaging/run_plantscan.py
-      - name: Check that the built program starts
+      - name: Build the installer
         shell: pwsh
         run: |
-          $p = Start-Process dist\PlantNetworkScanner.exe -ArgumentList "--self-test" -PassThru
-          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "The program did not finish its self-test" }
-          if ($p.ExitCode -ne 0) { throw "Self-test failed with code $($p.ExitCode)" }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $version = (python -c "import plantscan; print(plantscan.__version__)").Trim()
+          & $iscc "/DVersion=$version" packaging\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Building the installer failed" }
+      - name: Install it, check the desktop icon, start it, uninstall it
+        shell: pwsh
+        run: |
+          function Run($file, $arguments) {
+            $p = Start-Process $file -ArgumentList $arguments -PassThru
+            if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "$file did not finish" }
+            if ($p.ExitCode -ne 0) { throw "$file failed with code $($p.ExitCode)" }
+          }
+          Run (Get-Item dist\PlantNetworkScanner-Setup-*.exe).FullName "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+          $link = Join-Path ([Environment]::GetFolderPath("Desktop")) "Plant Network Scanner.lnk"
+          if (-not (Test-Path $link)) { throw "No desktop icon" }
+          $target = (New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath
+          Run $target "--self-test"
+          Run (Join-Path (Split-Path $target) "unins000.exe") "/VERYSILENT /SUPPRESSMSGBOXES"
       - uses: actions/upload-artifact@v4
         with:
-          name: PlantNetworkScanner
-          path: dist/PlantNetworkScanner.exe
+          name: PlantNetworkScanner-Setup
+          path: dist/PlantNetworkScanner-Setup-*.exe
           if-no-files-found: error
