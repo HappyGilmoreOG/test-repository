@@ -1,0 +1,15 @@
+Scans a network and tells you what each device is: PLC model and project name,
+server names, drives, HMIs, switches and printers.
+
+**Install:** download `PlantNetworkScanner-Setup-*.exe` below and run it. No
+administrator rights needed. It is not code-signed, so Windows may warn you:
+**More info → Run anyway**.
+
+**Identifies:** Allen-Bradley, Modicon, Siemens S7, Mitsubishi and
+AutomationDirect PLCs, Windows computers and servers, Ignition, SQL Server and
+SNMP devices. Project names come from ControlLogix, CompactLogix and Unity-era
+Modicon PLCs.
+
+**Early version:** tested on simulated devices, not yet on real PLCs. It only
+reads identification data, but use the **Gentle** speed on control networks and
+try one non-critical device first. Only scan networks you are responsible for.
