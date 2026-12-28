@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="20.01" TargetName="HeatControl_SSR" TargetType="AddOnInstructionDefinition" TargetRevision="1.0" ContainsContext="true" ExportDate="Mon Dec 28 12:00:00 2026" ExportOptions="References NoRawData L5KData DecoratedData Context Dependencies AllProjDocTrans">
+<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="20.01" TargetName="HeatControl_SSR" TargetType="AddOnInstructionDefinition" TargetRevision="1.1" ContainsContext="true" ExportDate="Mon Dec 28 12:00:00 2026" ExportOptions="References NoRawData L5KData DecoratedData Context Dependencies AllProjDocTrans">
 <Controller Use="Context" Name="Context">
 <DataTypes Use="Context">
 </DataTypes>
 <AddOnInstructionDefinitions Use="Context">
-<AddOnInstructionDefinition Use="Target" Name="HeatControl_SSR" Revision="1.0" ExecutePrescan="true" ExecutePostscan="false" ExecuteEnableInFalse="true" CreatedDate="2026-12-28T12:00:00.000Z" CreatedBy="HeatControl" EditedDate="2026-12-28T12:00:00.000Z" EditedBy="HeatControl" SoftwareRevision="v20.01">
-<Description><![CDATA[Heater temperature control for a solid state contactor, with autotune]]></Description>
+<AddOnInstructionDefinition Use="Target" Name="HeatControl_SSR" Revision="1.1" ExecutePrescan="true" ExecutePostscan="false" ExecuteEnableInFalse="true" CreatedDate="2026-12-28T12:00:00.000Z" CreatedBy="HeatControl" EditedDate="2026-12-28T12:00:00.000Z" EditedBy="HeatControl" SoftwareRevision="v20.01">
+<Description><![CDATA[Heater temperature control for a solid state contactor, optional cooling relay, with autotune]]></Description>
 <Parameters>
 <Parameter Name="EnableIn" TagType="Base" DataType="BOOL" Usage="Input" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read Only">
 <Description><![CDATA[Enable Input - System Defined Parameter]]></Description>
@@ -38,6 +38,11 @@
 <DefaultData Format="L5K"><![CDATA[0]]></DefaultData>
 <DefaultData Format="Decorated"><DataValue DataType="BOOL" Radix="Decimal" Value="0"/></DefaultData>
 </Parameter>
+<Parameter Name="Out_Cool" TagType="Base" DataType="BOOL" Usage="Output" Radix="Decimal" Required="false" Visible="true" ExternalAccess="Read Only">
+<Description><![CDATA[Cooling relay output. Never on together with Out_SSR]]></Description>
+<DefaultData Format="L5K"><![CDATA[0]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="BOOL" Radix="Decimal" Value="0"/></DefaultData>
+</Parameter>
 <Parameter Name="Inp_PVFault" TagType="Base" DataType="BOOL" Usage="Input" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read/Write">
 <Description><![CDATA[Optional: map the analog channel fault bit here]]></Description>
 <DefaultData Format="L5K"><![CDATA[0]]></DefaultData>
@@ -49,7 +54,7 @@
 <DefaultData Format="Decorated"><DataValue DataType="BOOL" Radix="Decimal" Value="0"/></DefaultData>
 </Parameter>
 <Parameter Name="Set_ManualOut" TagType="Base" DataType="REAL" Usage="Input" Radix="Float" Required="false" Visible="false" ExternalAccess="Read/Write">
-<Description><![CDATA[Manual output, 0 to 100 %]]></Description>
+<Description><![CDATA[Manual output, 0 to 100 %. Negative = cooling, if enabled]]></Description>
 <DefaultData Format="L5K"><![CDATA[0.00000000e+00]]></DefaultData>
 <DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="0.0"/></DefaultData>
 </Parameter>
@@ -158,8 +163,43 @@
 <DefaultData Format="L5K"><![CDATA[1]]></DefaultData>
 <DefaultData Format="Decorated"><DataValue DataType="DINT" Radix="Decimal" Value="1"/></DefaultData>
 </Parameter>
+<Parameter Name="Cfg_CoolEnable" TagType="Base" DataType="BOOL" Usage="Input" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read/Write">
+<Description><![CDATA[1 = use the cooling relay. 0 = heat only]]></Description>
+<DefaultData Format="L5K"><![CDATA[0]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="BOOL" Radix="Decimal" Value="0"/></DefaultData>
+</Parameter>
+<Parameter Name="Cfg_CoolGain" TagType="Base" DataType="REAL" Usage="Input" Radix="Float" Required="false" Visible="false" ExternalAccess="Read/Write">
+<Description><![CDATA[Cooling % per 1 % of heater effect to cancel. Bigger = more cooling. Written by autotune]]></Description>
+<DefaultData Format="L5K"><![CDATA[1.00000000e+00]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="1.0"/></DefaultData>
+</Parameter>
+<Parameter Name="Cfg_CoolDeadband" TagType="Base" DataType="REAL" Usage="Input" Radix="Float" Required="false" Visible="false" ExternalAccess="Read/Write">
+<Description><![CDATA[Gap between heat and cool, % of loop output]]></Description>
+<DefaultData Format="L5K"><![CDATA[2.00000000e+00]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="2.0"/></DefaultData>
+</Parameter>
+<Parameter Name="Cfg_CoolCycleTime" TagType="Base" DataType="REAL" Usage="Input" Radix="Float" Required="false" Visible="false" ExternalAccess="Read/Write">
+<Description><![CDATA[Cooling relay on/off cycle length, seconds]]></Description>
+<DefaultData Format="L5K"><![CDATA[2.00000000e+01]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="20.0"/></DefaultData>
+</Parameter>
+<Parameter Name="Cfg_CoolMinOn" TagType="Base" DataType="REAL" Usage="Input" Radix="Float" Required="false" Visible="false" ExternalAccess="Read/Write">
+<Description><![CDATA[Shortest cooling on or off pulse, seconds]]></Description>
+<DefaultData Format="L5K"><![CDATA[1.00000000e+00]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="1.0"/></DefaultData>
+</Parameter>
+<Parameter Name="Cfg_CoolMax" TagType="Base" DataType="REAL" Usage="Input" Radix="Float" Required="false" Visible="false" ExternalAccess="Read/Write">
+<Description><![CDATA[Maximum cooling output, %]]></Description>
+<DefaultData Format="L5K"><![CDATA[1.00000000e+02]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="100.0"/></DefaultData>
+</Parameter>
 <Parameter Name="Val_CV" TagType="Base" DataType="REAL" Usage="Output" Radix="Float" Required="false" Visible="true" ExternalAccess="Read Only">
 <Description><![CDATA[Heater output, %]]></Description>
+<DefaultData Format="L5K"><![CDATA[0.00000000e+00]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="0.0"/></DefaultData>
+</Parameter>
+<Parameter Name="Val_CoolCV" TagType="Base" DataType="REAL" Usage="Output" Radix="Float" Required="false" Visible="true" ExternalAccess="Read Only">
+<Description><![CDATA[Cooling output, %]]></Description>
 <DefaultData Format="L5K"><![CDATA[0.00000000e+00]]></DefaultData>
 <DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="0.0"/></DefaultData>
 </Parameter>
@@ -174,7 +214,7 @@
 <DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="0.0"/></DefaultData>
 </Parameter>
 <Parameter Name="Val_TuneStep" TagType="Base" DataType="DINT" Usage="Output" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read Only">
-<Description><![CDATA[Autotune swings completed, finishes at 5]]></Description>
+<Description><![CDATA[Autotune swings completed, finishes at 5, or 9 with cooling]]></Description>
 <DefaultData Format="L5K"><![CDATA[0]]></DefaultData>
 <DefaultData Format="Decorated"><DataValue DataType="DINT" Radix="Decimal" Value="0"/></DefaultData>
 </Parameter>
@@ -205,6 +245,16 @@
 </Parameter>
 <Parameter Name="Sts_TuneFailed" TagType="Base" DataType="BOOL" Usage="Output" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read Only">
 <Description><![CDATA[Last autotune failed or was cancelled, gains unchanged]]></Description>
+<DefaultData Format="L5K"><![CDATA[0]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="BOOL" Radix="Decimal" Value="0"/></DefaultData>
+</Parameter>
+<Parameter Name="Sts_CoolTuneDone" TagType="Base" DataType="BOOL" Usage="Output" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read Only">
+<Description><![CDATA[Cooling stage of autotune succeeded, Cfg_CoolGain updated]]></Description>
+<DefaultData Format="L5K"><![CDATA[0]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="BOOL" Radix="Decimal" Value="0"/></DefaultData>
+</Parameter>
+<Parameter Name="Sts_CoolTuneFailed" TagType="Base" DataType="BOOL" Usage="Output" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read Only">
+<Description><![CDATA[Cooling stage failed or was cancelled, Cfg_CoolGain unchanged]]></Description>
 <DefaultData Format="L5K"><![CDATA[0]]></DefaultData>
 <DefaultData Format="Decorated"><DataValue DataType="BOOL" Radix="Decimal" Value="0"/></DefaultData>
 </Parameter>
@@ -349,11 +399,39 @@
 <DefaultData Format="L5K"><![CDATA[0.00000000e+00]]></DefaultData>
 <DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="0.0"/></DefaultData>
 </LocalTag>
+<LocalTag Name="OutLo" DataType="REAL" Radix="Float" ExternalAccess="None">
+<DefaultData Format="L5K"><![CDATA[0.00000000e+00]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="0.0"/></DefaultData>
+</LocalTag>
+<LocalTag Name="CVSigned" DataType="REAL" Radix="Float" ExternalAccess="None">
+<DefaultData Format="L5K"><![CDATA[0.00000000e+00]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="0.0"/></DefaultData>
+</LocalTag>
+<LocalTag Name="CoolAcc" DataType="REAL" Radix="Float" ExternalAccess="None">
+<DefaultData Format="L5K"><![CDATA[0.00000000e+00]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="0.0"/></DefaultData>
+</LocalTag>
+<LocalTag Name="CoolOnTime" DataType="REAL" Radix="Float" ExternalAccess="None">
+<DefaultData Format="L5K"><![CDATA[0.00000000e+00]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="0.0"/></DefaultData>
+</LocalTag>
+<LocalTag Name="CoolRatio" DataType="REAL" Radix="Float" ExternalAccess="None">
+<DefaultData Format="L5K"><![CDATA[0.00000000e+00]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="0.0"/></DefaultData>
+</LocalTag>
+<LocalTag Name="TuneLoad" DataType="REAL" Radix="Float" ExternalAccess="None">
+<DefaultData Format="L5K"><![CDATA[0.00000000e+00]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="0.0"/></DefaultData>
+</LocalTag>
 <LocalTag Name="LastAcc" DataType="DINT" Radix="Decimal" ExternalAccess="None">
 <DefaultData Format="L5K"><![CDATA[0]]></DefaultData>
 <DefaultData Format="Decorated"><DataValue DataType="DINT" Radix="Decimal" Value="0"/></DefaultData>
 </LocalTag>
 <LocalTag Name="TuneCount" DataType="DINT" Radix="Decimal" ExternalAccess="None">
+<DefaultData Format="L5K"><![CDATA[0]]></DefaultData>
+<DefaultData Format="Decorated"><DataValue DataType="DINT" Radix="Decimal" Value="0"/></DefaultData>
+</LocalTag>
+<LocalTag Name="TunePhase" DataType="DINT" Radix="Decimal" ExternalAccess="None">
 <DefaultData Format="L5K"><![CDATA[0]]></DefaultData>
 <DefaultData Format="Decorated"><DataValue DataType="DINT" Radix="Decimal" Value="0"/></DefaultData>
 </LocalTag>
@@ -395,7 +473,7 @@
 <STContent>
 <Line Number="0"><![CDATA[// ===== HeatControl_SSR =====]]></Line>
 <Line Number="1"><![CDATA[// PID temperature control, time-proportioned (slow PWM) output for a solid state]]></Line>
-<Line Number="2"><![CDATA[// contactor, relay-feedback autotune. All times in seconds unless noted.]]></Line>
+<Line Number="2"><![CDATA[// contactor, optional cooling relay, relay-feedback autotune. All times in seconds unless noted.]]></Line>
 <Line Number="3"><![CDATA[]]></Line>
 <Line Number="4"><![CDATA[// ----- 1. Elapsed time since last scan (works in periodic or continuous task) -----]]></Line>
 <Line Number="5"><![CDATA[Clk.EnableIn := 1;]]></Line>
@@ -426,304 +504,438 @@
 <Line Number="30"><![CDATA[    OR (Cfg_CycleTime <= 0.0) OR (Cfg_LoopTime <= 0.0) OR (Cfg_Kp <= 0.0)]]></Line>
 <Line Number="31"><![CDATA[    OR (Cfg_OutMax <= 0.0) OR (Cfg_OutMax > 100.0) OR (Cfg_PVMax <= Cfg_PVMin)]]></Line>
 <Line Number="32"><![CDATA[    OR (Cfg_TuneHyst <= 0.0) OR (Cfg_TuneOut <= 0.0);]]></Line>
-<Line Number="33"><![CDATA[]]></Line>
-<Line Number="34"><![CDATA[PVGood := (PV >= Cfg_PVMin) AND (PV <= Cfg_PVMax) AND NOT Inp_PVFault;]]></Line>
-<Line Number="35"><![CDATA[Sts_PVBad := NOT PVGood;]]></Line>
-<Line Number="36"><![CDATA[]]></Line>
-<Line Number="37"><![CDATA[IF ResetReq THEN]]></Line>
-<Line Number="38"><![CDATA[    Sts_OverTemp := 0;]]></Line>
-<Line Number="39"><![CDATA[    Sts_LoopBreak := 0;]]></Line>
-<Line Number="40"><![CDATA[    Sts_TuneFailed := 0;]]></Line>
-<Line Number="41"><![CDATA[    LBAcc := 0.0;]]></Line>
-<Line Number="42"><![CDATA[    LBRef := PV;]]></Line>
-<Line Number="43"><![CDATA[END_IF;]]></Line>
-<Line Number="44"><![CDATA[IF PVGood AND (Cfg_HiHiLimit > 0.0) AND (PV >= Cfg_HiHiLimit) THEN]]></Line>
-<Line Number="45"><![CDATA[    Sts_OverTemp := 1;]]></Line>
-<Line Number="46"><![CDATA[END_IF;]]></Line>
-<Line Number="47"><![CDATA[]]></Line>
-<Line Number="48"><![CDATA[Sts_Fault := Sts_CfgErr OR Sts_PVBad OR Sts_OverTemp OR Sts_LoopBreak;]]></Line>
-<Line Number="49"><![CDATA[RunOK := Enable AND NOT Sts_Fault;]]></Line>
-<Line Number="50"><![CDATA[]]></Line>
-<Line Number="51"><![CDATA[// ----- 4. Start or abort autotune -----]]></Line>
-<Line Number="52"><![CDATA[IF TuneReq THEN]]></Line>
-<Line Number="53"><![CDATA[    Sts_TuneDone := 0;]]></Line>
-<Line Number="54"><![CDATA[    Sts_TuneFailed := 0;]]></Line>
-<Line Number="55"><![CDATA[    IF RunOK AND NOT Inp_Manual THEN]]></Line>
-<Line Number="56"><![CDATA[        Sts_Tuning := 1;]]></Line>
-<Line Number="57"><![CDATA[        TuneSP := SP;]]></Line>
-<Line Number="58"><![CDATA[        TuneRelay := (PV < SP);]]></Line>
-<Line Number="59"><![CDATA[        TuneCount := 0;]]></Line>
-<Line Number="60"><![CDATA[        TuneTotal := 0.0;]]></Line>
-<Line Number="61"><![CDATA[        CycTime := 0.0;]]></Line>
-<Line Number="62"><![CDATA[        CycOn := 0.0;]]></Line>
-<Line Number="63"><![CDATA[        SumPeriod := 0.0;]]></Line>
-<Line Number="64"><![CDATA[        SumOn := 0.0;]]></Line>
-<Line Number="65"><![CDATA[        SumAmp := 0.0;]]></Line>
-<Line Number="66"><![CDATA[        PeakHi := PV;]]></Line>
-<Line Number="67"><![CDATA[        PeakLo := PV;]]></Line>
-<Line Number="68"><![CDATA[        CycleAcc := Cfg_CycleTime;]]></Line>
-<Line Number="69"><![CDATA[    ELSE]]></Line>
-<Line Number="70"><![CDATA[        Sts_TuneFailed := 1;]]></Line>
-<Line Number="71"><![CDATA[    END_IF;]]></Line>
-<Line Number="72"><![CDATA[END_IF;]]></Line>
-<Line Number="73"><![CDATA[IF Sts_Tuning AND (CancelReq OR Inp_Manual OR NOT RunOK) THEN]]></Line>
-<Line Number="74"><![CDATA[    Sts_Tuning := 0;]]></Line>
-<Line Number="75"><![CDATA[    Sts_TuneFailed := 1;]]></Line>
-<Line Number="76"><![CDATA[    ITerm := 0.0;]]></Line>
-<Line Number="77"><![CDATA[END_IF;]]></Line>
-<Line Number="78"><![CDATA[]]></Line>
-<Line Number="79"><![CDATA[// ----- 5. Loop calculation, every Cfg_LoopTime -----]]></Line>
-<Line Number="80"><![CDATA[LoopAcc := LoopAcc + ScanSec;]]></Line>
-<Line Number="81"><![CDATA[IF NeedInit OR NOT PVGood THEN]]></Line>
-<Line Number="82"><![CDATA[    IF PVGood THEN]]></Line>
-<Line Number="83"><![CDATA[        PVFilt := PV;]]></Line>
-<Line Number="84"><![CDATA[        PVLast := PV;]]></Line>
-<Line Number="85"><![CDATA[        LBRef := PV;]]></Line>
-<Line Number="86"><![CDATA[        NeedInit := 0;]]></Line>
-<Line Number="87"><![CDATA[    ELSE]]></Line>
-<Line Number="88"><![CDATA[        NeedInit := 1;]]></Line>
-<Line Number="89"><![CDATA[    END_IF;]]></Line>
-<Line Number="90"><![CDATA[    DTerm := 0.0;]]></Line>
-<Line Number="91"><![CDATA[    LoopAcc := 0.0;]]></Line>
-<Line Number="92"><![CDATA[ELSIF (LoopAcc >= Cfg_LoopTime) AND (Cfg_LoopTime > 0.0) THEN]]></Line>
-<Line Number="93"><![CDATA[    LoopSec := LoopAcc;]]></Line>
-<Line Number="94"><![CDATA[    LoopAcc := 0.0;]]></Line>
-<Line Number="95"><![CDATA[]]></Line>
-<Line Number="96"><![CDATA[    // First-order PV filter]]></Line>
-<Line Number="97"><![CDATA[    IF Cfg_PVFilter > 0.0 THEN]]></Line>
-<Line Number="98"><![CDATA[        PVFilt := PVFilt + (PV - PVFilt) * LoopSec / (Cfg_PVFilter + LoopSec);]]></Line>
-<Line Number="99"><![CDATA[    ELSE]]></Line>
-<Line Number="100"><![CDATA[        PVFilt := PV;]]></Line>
-<Line Number="101"><![CDATA[    END_IF;]]></Line>
-<Line Number="102"><![CDATA[]]></Line>
-<Line Number="103"><![CDATA[    // Derivative on PV (no kick on setpoint change), filtered at Td/8]]></Line>
-<Line Number="104"><![CDATA[    IF Cfg_Td > 0.0 THEN]]></Line>
-<Line Number="105"><![CDATA[        DRaw := 0.0 - Cfg_Kp * Cfg_Td * (PVFilt - PVLast) / LoopSec;]]></Line>
-<Line Number="106"><![CDATA[        DTerm := DTerm + (DRaw - DTerm) * LoopSec / (Cfg_Td / 8.0 + LoopSec);]]></Line>
-<Line Number="107"><![CDATA[    ELSE]]></Line>
-<Line Number="108"><![CDATA[        DTerm := 0.0;]]></Line>
-<Line Number="109"><![CDATA[    END_IF;]]></Line>
-<Line Number="110"><![CDATA[    PVLast := PVFilt;]]></Line>
-<Line Number="111"><![CDATA[]]></Line>
-<Line Number="112"><![CDATA[    IF NOT RunOK THEN]]></Line>
-<Line Number="113"><![CDATA[        Val_CV := 0.0;]]></Line>
-<Line Number="114"><![CDATA[        ITerm := 0.0;]]></Line>
-<Line Number="115"><![CDATA[]]></Line>
-<Line Number="116"><![CDATA[    ELSIF Sts_Tuning THEN]]></Line>
-<Line Number="117"><![CDATA[        // ----- Autotune: switch heat on/off around setpoint, measure the swing -----]]></Line>
-<Line Number="118"><![CDATA[        TuneTotal := TuneTotal + LoopSec;]]></Line>
-<Line Number="119"><![CDATA[        CycTime := CycTime + LoopSec;]]></Line>
-<Line Number="120"><![CDATA[        IF TuneRelay THEN]]></Line>
-<Line Number="121"><![CDATA[            CycOn := CycOn + LoopSec;]]></Line>
-<Line Number="122"><![CDATA[        END_IF;]]></Line>
-<Line Number="123"><![CDATA[        IF PVFilt > PeakHi THEN]]></Line>
-<Line Number="124"><![CDATA[            PeakHi := PVFilt;]]></Line>
-<Line Number="125"><![CDATA[        END_IF;]]></Line>
-<Line Number="126"><![CDATA[        IF PVFilt < PeakLo THEN]]></Line>
-<Line Number="127"><![CDATA[            PeakLo := PVFilt;]]></Line>
-<Line Number="128"><![CDATA[        END_IF;]]></Line>
-<Line Number="129"><![CDATA[]]></Line>
-<Line Number="130"><![CDATA[        IF TuneRelay AND (PVFilt >= TuneSP + Cfg_TuneHyst) THEN]]></Line>
-<Line Number="131"><![CDATA[            TuneRelay := 0;]]></Line>
-<Line Number="132"><![CDATA[            CycleAcc := Cfg_CycleTime;]]></Line>
-<Line Number="133"><![CDATA[        ELSIF NOT TuneRelay AND (PVFilt <= TuneSP - Cfg_TuneHyst) THEN]]></Line>
-<Line Number="134"><![CDATA[            TuneRelay := 1;]]></Line>
-<Line Number="135"><![CDATA[            CycleAcc := Cfg_CycleTime;]]></Line>
-<Line Number="136"><![CDATA[            // One full swing finished. 1 = warm-up, 2 = settling, 3 to 5 = measured]]></Line>
-<Line Number="137"><![CDATA[            TuneCount := TuneCount + 1;]]></Line>
-<Line Number="138"><![CDATA[            IF TuneCount >= 3 THEN]]></Line>
-<Line Number="139"><![CDATA[                SumPeriod := SumPeriod + CycTime;]]></Line>
-<Line Number="140"><![CDATA[                SumOn := SumOn + CycOn;]]></Line>
-<Line Number="141"><![CDATA[                SumAmp := SumAmp + (PeakHi - PeakLo) / 2.0;]]></Line>
-<Line Number="142"><![CDATA[            END_IF;]]></Line>
-<Line Number="143"><![CDATA[            CycTime := 0.0;]]></Line>
-<Line Number="144"><![CDATA[            CycOn := 0.0;]]></Line>
-<Line Number="145"><![CDATA[            PeakHi := PVFilt;]]></Line>
-<Line Number="146"><![CDATA[            PeakLo := PVFilt;]]></Line>
+<Line Number="33"><![CDATA[IF Cfg_CoolEnable AND ((Cfg_CoolGain <= 0.0) OR (Cfg_CoolMax <= 0.0) OR (Cfg_CoolMax > 100.0)]]></Line>
+<Line Number="34"><![CDATA[    OR (Cfg_CoolCycleTime <= 0.0) OR (Cfg_CoolDeadband < 0.0)) THEN]]></Line>
+<Line Number="35"><![CDATA[    Sts_CfgErr := 1;]]></Line>
+<Line Number="36"><![CDATA[END_IF;]]></Line>
+<Line Number="37"><![CDATA[]]></Line>
+<Line Number="38"><![CDATA[PVGood := (PV >= Cfg_PVMin) AND (PV <= Cfg_PVMax) AND NOT Inp_PVFault;]]></Line>
+<Line Number="39"><![CDATA[Sts_PVBad := NOT PVGood;]]></Line>
+<Line Number="40"><![CDATA[]]></Line>
+<Line Number="41"><![CDATA[IF ResetReq THEN]]></Line>
+<Line Number="42"><![CDATA[    Sts_OverTemp := 0;]]></Line>
+<Line Number="43"><![CDATA[    Sts_LoopBreak := 0;]]></Line>
+<Line Number="44"><![CDATA[    Sts_TuneFailed := 0;]]></Line>
+<Line Number="45"><![CDATA[    Sts_CoolTuneFailed := 0;]]></Line>
+<Line Number="46"><![CDATA[    LBAcc := 0.0;]]></Line>
+<Line Number="47"><![CDATA[    LBRef := PV;]]></Line>
+<Line Number="48"><![CDATA[END_IF;]]></Line>
+<Line Number="49"><![CDATA[IF PVGood AND (Cfg_HiHiLimit > 0.0) AND (PV >= Cfg_HiHiLimit) THEN]]></Line>
+<Line Number="50"><![CDATA[    Sts_OverTemp := 1;]]></Line>
+<Line Number="51"><![CDATA[END_IF;]]></Line>
+<Line Number="52"><![CDATA[]]></Line>
+<Line Number="53"><![CDATA[Sts_Fault := Sts_CfgErr OR Sts_PVBad OR Sts_OverTemp OR Sts_LoopBreak;]]></Line>
+<Line Number="54"><![CDATA[RunOK := Enable AND NOT Sts_Fault;]]></Line>
+<Line Number="55"><![CDATA[]]></Line>
+<Line Number="56"><![CDATA[// ----- 4. Start or abort autotune -----]]></Line>
+<Line Number="57"><![CDATA[IF TuneReq THEN]]></Line>
+<Line Number="58"><![CDATA[    Sts_TuneDone := 0;]]></Line>
+<Line Number="59"><![CDATA[    Sts_TuneFailed := 0;]]></Line>
+<Line Number="60"><![CDATA[    Sts_CoolTuneDone := 0;]]></Line>
+<Line Number="61"><![CDATA[    Sts_CoolTuneFailed := 0;]]></Line>
+<Line Number="62"><![CDATA[    TunePhase := 1;]]></Line>
+<Line Number="63"><![CDATA[    IF RunOK AND NOT Inp_Manual THEN]]></Line>
+<Line Number="64"><![CDATA[        Sts_Tuning := 1;]]></Line>
+<Line Number="65"><![CDATA[        TuneSP := SP;]]></Line>
+<Line Number="66"><![CDATA[        TuneRelay := (PV < SP);]]></Line>
+<Line Number="67"><![CDATA[        TuneCount := 0;]]></Line>
+<Line Number="68"><![CDATA[        TuneTotal := 0.0;]]></Line>
+<Line Number="69"><![CDATA[        CycTime := 0.0;]]></Line>
+<Line Number="70"><![CDATA[        CycOn := 0.0;]]></Line>
+<Line Number="71"><![CDATA[        SumPeriod := 0.0;]]></Line>
+<Line Number="72"><![CDATA[        SumOn := 0.0;]]></Line>
+<Line Number="73"><![CDATA[        SumAmp := 0.0;]]></Line>
+<Line Number="74"><![CDATA[        PeakHi := PV;]]></Line>
+<Line Number="75"><![CDATA[        PeakLo := PV;]]></Line>
+<Line Number="76"><![CDATA[        CycleAcc := Cfg_CycleTime;]]></Line>
+<Line Number="77"><![CDATA[    ELSE]]></Line>
+<Line Number="78"><![CDATA[        Sts_TuneFailed := 1;]]></Line>
+<Line Number="79"><![CDATA[    END_IF;]]></Line>
+<Line Number="80"><![CDATA[END_IF;]]></Line>
+<Line Number="81"><![CDATA[IF Sts_Tuning AND (CancelReq OR Inp_Manual OR NOT RunOK]]></Line>
+<Line Number="82"><![CDATA[    OR ((TunePhase = 2) AND NOT Cfg_CoolEnable)) THEN]]></Line>
+<Line Number="83"><![CDATA[    Sts_Tuning := 0;]]></Line>
+<Line Number="84"><![CDATA[    IF TunePhase = 2 THEN]]></Line>
+<Line Number="85"><![CDATA[        // Heat gains are already saved, only the cooling stage is lost]]></Line>
+<Line Number="86"><![CDATA[        Sts_CoolTuneFailed := 1;]]></Line>
+<Line Number="87"><![CDATA[        ITerm := TuneLoad;]]></Line>
+<Line Number="88"><![CDATA[    ELSE]]></Line>
+<Line Number="89"><![CDATA[        Sts_TuneFailed := 1;]]></Line>
+<Line Number="90"><![CDATA[        ITerm := 0.0;]]></Line>
+<Line Number="91"><![CDATA[    END_IF;]]></Line>
+<Line Number="92"><![CDATA[END_IF;]]></Line>
+<Line Number="93"><![CDATA[]]></Line>
+<Line Number="94"><![CDATA[// ----- 5. Loop calculation, every Cfg_LoopTime -----]]></Line>
+<Line Number="95"><![CDATA[LoopAcc := LoopAcc + ScanSec;]]></Line>
+<Line Number="96"><![CDATA[IF NeedInit OR NOT PVGood THEN]]></Line>
+<Line Number="97"><![CDATA[    IF PVGood THEN]]></Line>
+<Line Number="98"><![CDATA[        PVFilt := PV;]]></Line>
+<Line Number="99"><![CDATA[        PVLast := PV;]]></Line>
+<Line Number="100"><![CDATA[        LBRef := PV;]]></Line>
+<Line Number="101"><![CDATA[        NeedInit := 0;]]></Line>
+<Line Number="102"><![CDATA[    ELSE]]></Line>
+<Line Number="103"><![CDATA[        NeedInit := 1;]]></Line>
+<Line Number="104"><![CDATA[    END_IF;]]></Line>
+<Line Number="105"><![CDATA[    DTerm := 0.0;]]></Line>
+<Line Number="106"><![CDATA[    LoopAcc := 0.0;]]></Line>
+<Line Number="107"><![CDATA[ELSIF (LoopAcc >= Cfg_LoopTime) AND (Cfg_LoopTime > 0.0) THEN]]></Line>
+<Line Number="108"><![CDATA[    LoopSec := LoopAcc;]]></Line>
+<Line Number="109"><![CDATA[    LoopAcc := 0.0;]]></Line>
+<Line Number="110"><![CDATA[]]></Line>
+<Line Number="111"><![CDATA[    // First-order PV filter]]></Line>
+<Line Number="112"><![CDATA[    IF Cfg_PVFilter > 0.0 THEN]]></Line>
+<Line Number="113"><![CDATA[        PVFilt := PVFilt + (PV - PVFilt) * LoopSec / (Cfg_PVFilter + LoopSec);]]></Line>
+<Line Number="114"><![CDATA[    ELSE]]></Line>
+<Line Number="115"><![CDATA[        PVFilt := PV;]]></Line>
+<Line Number="116"><![CDATA[    END_IF;]]></Line>
+<Line Number="117"><![CDATA[]]></Line>
+<Line Number="118"><![CDATA[    // Derivative on PV (no kick on setpoint change), filtered at Td/8]]></Line>
+<Line Number="119"><![CDATA[    IF Cfg_Td > 0.0 THEN]]></Line>
+<Line Number="120"><![CDATA[        DRaw := 0.0 - Cfg_Kp * Cfg_Td * (PVFilt - PVLast) / LoopSec;]]></Line>
+<Line Number="121"><![CDATA[        DTerm := DTerm + (DRaw - DTerm) * LoopSec / (Cfg_Td / 8.0 + LoopSec);]]></Line>
+<Line Number="122"><![CDATA[    ELSE]]></Line>
+<Line Number="123"><![CDATA[        DTerm := 0.0;]]></Line>
+<Line Number="124"><![CDATA[    END_IF;]]></Line>
+<Line Number="125"><![CDATA[    PVLast := PVFilt;]]></Line>
+<Line Number="126"><![CDATA[]]></Line>
+<Line Number="127"><![CDATA[    // Lowest loop output. 0 = heat only. Below 0 = cooling, in heater-% equivalent]]></Line>
+<Line Number="128"><![CDATA[    OutLo := 0.0;]]></Line>
+<Line Number="129"><![CDATA[    IF Cfg_CoolEnable AND (Cfg_CoolGain > 0.0) THEN]]></Line>
+<Line Number="130"><![CDATA[        OutLo := 0.0 - Cfg_CoolDeadband - Cfg_CoolMax / Cfg_CoolGain;]]></Line>
+<Line Number="131"><![CDATA[    END_IF;]]></Line>
+<Line Number="132"><![CDATA[]]></Line>
+<Line Number="133"><![CDATA[    IF NOT RunOK THEN]]></Line>
+<Line Number="134"><![CDATA[        Val_CV := 0.0;]]></Line>
+<Line Number="135"><![CDATA[        Val_CoolCV := 0.0;]]></Line>
+<Line Number="136"><![CDATA[        ITerm := 0.0;]]></Line>
+<Line Number="137"><![CDATA[]]></Line>
+<Line Number="138"><![CDATA[    ELSIF Sts_Tuning THEN]]></Line>
+<Line Number="139"><![CDATA[        // ----- Autotune: switch heat on/off around setpoint, measure the swing -----]]></Line>
+<Line Number="140"><![CDATA[        TuneTotal := TuneTotal + LoopSec;]]></Line>
+<Line Number="141"><![CDATA[        CycTime := CycTime + LoopSec;]]></Line>
+<Line Number="142"><![CDATA[        IF TuneRelay THEN]]></Line>
+<Line Number="143"><![CDATA[            CycOn := CycOn + LoopSec;]]></Line>
+<Line Number="144"><![CDATA[        END_IF;]]></Line>
+<Line Number="145"><![CDATA[        IF PVFilt > PeakHi THEN]]></Line>
+<Line Number="146"><![CDATA[            PeakHi := PVFilt;]]></Line>
 <Line Number="147"><![CDATA[        END_IF;]]></Line>
-<Line Number="148"><![CDATA[]]></Line>
-<Line Number="149"><![CDATA[        TuneCV := Cfg_TuneOut;]]></Line>
-<Line Number="150"><![CDATA[        IF TuneCV > Cfg_OutMax THEN]]></Line>
-<Line Number="151"><![CDATA[            TuneCV := Cfg_OutMax;]]></Line>
-<Line Number="152"><![CDATA[        END_IF;]]></Line>
-<Line Number="153"><![CDATA[]]></Line>
-<Line Number="154"><![CDATA[        IF TuneCount >= 5 THEN]]></Line>
-<Line Number="155"><![CDATA[            // Ultimate period and gain (corrected for unequal on/off times)]]></Line>
-<Line Number="156"><![CDATA[            Val_TuneTu := SumPeriod / 3.0;]]></Line>
-<Line Number="157"><![CDATA[            TuneDuty := SumOn / SumPeriod;]]></Line>
-<Line Number="158"><![CDATA[            TuneAmp := SumAmp / 3.0;]]></Line>
-<Line Number="159"><![CDATA[            IF TuneAmp > Cfg_TuneHyst * 1.05 THEN]]></Line>
-<Line Number="160"><![CDATA[                TuneAmp := SQRT(TuneAmp * TuneAmp - Cfg_TuneHyst * Cfg_TuneHyst);]]></Line>
-<Line Number="161"><![CDATA[            END_IF;]]></Line>
-<Line Number="162"><![CDATA[            Val_TuneKu := 2.0 * TuneCV * SIN(3.14159265 * TuneDuty) / (3.14159265 * TuneAmp);]]></Line>
-<Line Number="163"><![CDATA[            IF Cfg_TuneType = 0 THEN]]></Line>
-<Line Number="164"><![CDATA[                // PI, gentle]]></Line>
-<Line Number="165"><![CDATA[                Cfg_Kp := Val_TuneKu * 0.31;]]></Line>
-<Line Number="166"><![CDATA[                Cfg_Ti := Val_TuneTu * 2.2;]]></Line>
-<Line Number="167"><![CDATA[                Cfg_Td := 0.0;]]></Line>
-<Line Number="168"><![CDATA[            ELSE]]></Line>
-<Line Number="169"><![CDATA[                // PID, low overshoot]]></Line>
-<Line Number="170"><![CDATA[                Cfg_Kp := Val_TuneKu * 0.45;]]></Line>
-<Line Number="171"><![CDATA[                Cfg_Ti := Val_TuneTu * 2.2;]]></Line>
-<Line Number="172"><![CDATA[                Cfg_Td := Val_TuneTu / 6.3;]]></Line>
-<Line Number="173"><![CDATA[            END_IF;]]></Line>
-<Line Number="174"><![CDATA[            // Start PID from the average heat the tune needed to hold temperature]]></Line>
-<Line Number="175"><![CDATA[            ITerm := TuneDuty * TuneCV;]]></Line>
-<Line Number="176"><![CDATA[            DTerm := 0.0;]]></Line>
-<Line Number="177"><![CDATA[            Val_CV := ITerm;]]></Line>
-<Line Number="178"><![CDATA[            Sts_Tuning := 0;]]></Line>
-<Line Number="179"><![CDATA[            Sts_TuneDone := 1;]]></Line>
-<Line Number="180"><![CDATA[        ELSIF TuneTotal > Cfg_TuneTimeout * 60.0 THEN]]></Line>
-<Line Number="181"><![CDATA[            Sts_Tuning := 0;]]></Line>
-<Line Number="182"><![CDATA[            Sts_TuneFailed := 1;]]></Line>
-<Line Number="183"><![CDATA[            ITerm := 0.0;]]></Line>
-<Line Number="184"><![CDATA[            Val_CV := 0.0;]]></Line>
-<Line Number="185"><![CDATA[        ELSIF TuneRelay THEN]]></Line>
-<Line Number="186"><![CDATA[            Val_CV := TuneCV;]]></Line>
-<Line Number="187"><![CDATA[        ELSE]]></Line>
-<Line Number="188"><![CDATA[            Val_CV := 0.0;]]></Line>
-<Line Number="189"><![CDATA[        END_IF;]]></Line>
-<Line Number="190"><![CDATA[]]></Line>
-<Line Number="191"><![CDATA[    ELSIF Inp_Manual THEN]]></Line>
-<Line Number="192"><![CDATA[        // ----- Manual: fixed output, integral tracks for a bumpless return -----]]></Line>
-<Line Number="193"><![CDATA[        Val_CV := Set_ManualOut;]]></Line>
-<Line Number="194"><![CDATA[        IF Val_CV > Cfg_OutMax THEN]]></Line>
-<Line Number="195"><![CDATA[            Val_CV := Cfg_OutMax;]]></Line>
-<Line Number="196"><![CDATA[        END_IF;]]></Line>
-<Line Number="197"><![CDATA[        IF Val_CV < 0.0 THEN]]></Line>
-<Line Number="198"><![CDATA[            Val_CV := 0.0;]]></Line>
-<Line Number="199"><![CDATA[        END_IF;]]></Line>
-<Line Number="200"><![CDATA[        ITerm := Val_CV - Cfg_Kp * (SP - PVFilt) - DTerm;]]></Line>
-<Line Number="201"><![CDATA[        IF ITerm > Cfg_OutMax THEN]]></Line>
-<Line Number="202"><![CDATA[            ITerm := Cfg_OutMax;]]></Line>
-<Line Number="203"><![CDATA[        END_IF;]]></Line>
-<Line Number="204"><![CDATA[        IF ITerm < 0.0 THEN]]></Line>
-<Line Number="205"><![CDATA[            ITerm := 0.0;]]></Line>
-<Line Number="206"><![CDATA[        END_IF;]]></Line>
-<Line Number="207"><![CDATA[]]></Line>
-<Line Number="208"><![CDATA[    ELSE]]></Line>
-<Line Number="209"><![CDATA[        // ----- Automatic PID -----]]></Line>
-<Line Number="210"><![CDATA[        Err := SP - PVFilt;]]></Line>
-<Line Number="211"><![CDATA[        CVRaw := Cfg_Kp * Err + ITerm + DTerm;]]></Line>
-<Line Number="212"><![CDATA[        // Integrate only when that does not push further into a limit]]></Line>
-<Line Number="213"><![CDATA[        IF (Cfg_Ti > 0.0) AND NOT ((CVRaw >= Cfg_OutMax) AND (Err > 0.0))]]></Line>
-<Line Number="214"><![CDATA[            AND NOT ((CVRaw <= 0.0) AND (Err < 0.0)) THEN]]></Line>
-<Line Number="215"><![CDATA[            ITerm := ITerm + Cfg_Kp * Err * LoopSec / Cfg_Ti;]]></Line>
-<Line Number="216"><![CDATA[        END_IF;]]></Line>
-<Line Number="217"><![CDATA[        IF ITerm > Cfg_OutMax THEN]]></Line>
-<Line Number="218"><![CDATA[            ITerm := Cfg_OutMax;]]></Line>
-<Line Number="219"><![CDATA[        END_IF;]]></Line>
-<Line Number="220"><![CDATA[        IF ITerm < 0.0 THEN]]></Line>
-<Line Number="221"><![CDATA[            ITerm := 0.0;]]></Line>
-<Line Number="222"><![CDATA[        END_IF;]]></Line>
-<Line Number="223"><![CDATA[        Val_CV := Cfg_Kp * Err + ITerm + DTerm;]]></Line>
-<Line Number="224"><![CDATA[        IF Val_CV > Cfg_OutMax THEN]]></Line>
-<Line Number="225"><![CDATA[            Val_CV := Cfg_OutMax;]]></Line>
-<Line Number="226"><![CDATA[        END_IF;]]></Line>
-<Line Number="227"><![CDATA[        IF Val_CV < 0.0 THEN]]></Line>
-<Line Number="228"><![CDATA[            Val_CV := 0.0;]]></Line>
-<Line Number="229"><![CDATA[        END_IF;]]></Line>
-<Line Number="230"><![CDATA[    END_IF;]]></Line>
-<Line Number="231"><![CDATA[]]></Line>
-<Line Number="232"><![CDATA[    // ----- Loop break: full heat but temperature is not rising -----]]></Line>
-<Line Number="233"><![CDATA[    LBLimit := Cfg_OutMax;]]></Line>
-<Line Number="234"><![CDATA[    LBTarget := SP;]]></Line>
-<Line Number="235"><![CDATA[    IF Sts_Tuning THEN]]></Line>
-<Line Number="236"><![CDATA[        LBLimit := TuneCV;]]></Line>
-<Line Number="237"><![CDATA[        LBTarget := TuneSP;]]></Line>
-<Line Number="238"><![CDATA[    END_IF;]]></Line>
-<Line Number="239"><![CDATA[    IF RunOK AND (Cfg_LBTime > 0.0) AND (Val_CV >= LBLimit - 0.1)]]></Line>
-<Line Number="240"><![CDATA[        AND (PVFilt < LBTarget - Cfg_LBRise) AND (PVFilt < LBRef + Cfg_LBRise) THEN]]></Line>
-<Line Number="241"><![CDATA[        LBAcc := LBAcc + LoopSec;]]></Line>
-<Line Number="242"><![CDATA[        // Measure the rise from the lowest point, so a cold load does not false trip]]></Line>
-<Line Number="243"><![CDATA[        IF PVFilt < LBRef THEN]]></Line>
-<Line Number="244"><![CDATA[            LBRef := PVFilt;]]></Line>
-<Line Number="245"><![CDATA[        END_IF;]]></Line>
-<Line Number="246"><![CDATA[        IF LBAcc >= Cfg_LBTime THEN]]></Line>
-<Line Number="247"><![CDATA[            Sts_LoopBreak := 1;]]></Line>
-<Line Number="248"><![CDATA[        END_IF;]]></Line>
-<Line Number="249"><![CDATA[    ELSE]]></Line>
-<Line Number="250"><![CDATA[        LBAcc := 0.0;]]></Line>
-<Line Number="251"><![CDATA[        LBRef := PVFilt;]]></Line>
-<Line Number="252"><![CDATA[    END_IF;]]></Line>
-<Line Number="253"><![CDATA[END_IF;]]></Line>
+<Line Number="148"><![CDATA[        IF PVFilt < PeakLo THEN]]></Line>
+<Line Number="149"><![CDATA[            PeakLo := PVFilt;]]></Line>
+<Line Number="150"><![CDATA[        END_IF;]]></Line>
+<Line Number="151"><![CDATA[]]></Line>
+<Line Number="152"><![CDATA[        IF TuneRelay AND (PVFilt >= TuneSP + Cfg_TuneHyst) THEN]]></Line>
+<Line Number="153"><![CDATA[            TuneRelay := 0;]]></Line>
+<Line Number="154"><![CDATA[            CycleAcc := Cfg_CycleTime;]]></Line>
+<Line Number="155"><![CDATA[            CoolAcc := Cfg_CoolCycleTime;]]></Line>
+<Line Number="156"><![CDATA[        ELSIF NOT TuneRelay AND (PVFilt <= TuneSP - Cfg_TuneHyst) THEN]]></Line>
+<Line Number="157"><![CDATA[            TuneRelay := 1;]]></Line>
+<Line Number="158"><![CDATA[            CycleAcc := Cfg_CycleTime;]]></Line>
+<Line Number="159"><![CDATA[            // One full swing finished. 1 = warm-up, 2 = settling, 3 to 5 = measured]]></Line>
+<Line Number="160"><![CDATA[            // With cooling: 6 = settling, 7 to 9 = measured]]></Line>
+<Line Number="161"><![CDATA[            TuneCount := TuneCount + 1;]]></Line>
+<Line Number="162"><![CDATA[            IF (TuneCount >= 3) AND (TuneCount <> 6) THEN]]></Line>
+<Line Number="163"><![CDATA[                SumPeriod := SumPeriod + CycTime;]]></Line>
+<Line Number="164"><![CDATA[                SumOn := SumOn + CycOn;]]></Line>
+<Line Number="165"><![CDATA[                SumAmp := SumAmp + (PeakHi - PeakLo) / 2.0;]]></Line>
+<Line Number="166"><![CDATA[            END_IF;]]></Line>
+<Line Number="167"><![CDATA[            CycTime := 0.0;]]></Line>
+<Line Number="168"><![CDATA[            CycOn := 0.0;]]></Line>
+<Line Number="169"><![CDATA[            PeakHi := PVFilt;]]></Line>
+<Line Number="170"><![CDATA[            PeakLo := PVFilt;]]></Line>
+<Line Number="171"><![CDATA[        END_IF;]]></Line>
+<Line Number="172"><![CDATA[]]></Line>
+<Line Number="173"><![CDATA[        TuneCV := Cfg_TuneOut;]]></Line>
+<Line Number="174"><![CDATA[        IF TuneCV > Cfg_OutMax THEN]]></Line>
+<Line Number="175"><![CDATA[            TuneCV := Cfg_OutMax;]]></Line>
+<Line Number="176"><![CDATA[        END_IF;]]></Line>
+<Line Number="177"><![CDATA[]]></Line>
+<Line Number="178"><![CDATA[        IF (TunePhase = 1) AND (TuneCount >= 5) THEN]]></Line>
+<Line Number="179"><![CDATA[            // Ultimate period and gain (corrected for unequal on/off times)]]></Line>
+<Line Number="180"><![CDATA[            Val_TuneTu := SumPeriod / 3.0;]]></Line>
+<Line Number="181"><![CDATA[            TuneDuty := SumOn / SumPeriod;]]></Line>
+<Line Number="182"><![CDATA[            TuneAmp := SumAmp / 3.0;]]></Line>
+<Line Number="183"><![CDATA[            IF TuneAmp > Cfg_TuneHyst * 1.05 THEN]]></Line>
+<Line Number="184"><![CDATA[                TuneAmp := SQRT(TuneAmp * TuneAmp - Cfg_TuneHyst * Cfg_TuneHyst);]]></Line>
+<Line Number="185"><![CDATA[            END_IF;]]></Line>
+<Line Number="186"><![CDATA[            Val_TuneKu := 2.0 * TuneCV * SIN(3.14159265 * TuneDuty) / (3.14159265 * TuneAmp);]]></Line>
+<Line Number="187"><![CDATA[            IF Cfg_TuneType = 0 THEN]]></Line>
+<Line Number="188"><![CDATA[                // PI, gentle]]></Line>
+<Line Number="189"><![CDATA[                Cfg_Kp := Val_TuneKu * 0.31;]]></Line>
+<Line Number="190"><![CDATA[                Cfg_Ti := Val_TuneTu * 2.2;]]></Line>
+<Line Number="191"><![CDATA[                Cfg_Td := 0.0;]]></Line>
+<Line Number="192"><![CDATA[            ELSE]]></Line>
+<Line Number="193"><![CDATA[                // PID, low overshoot]]></Line>
+<Line Number="194"><![CDATA[                Cfg_Kp := Val_TuneKu * 0.45;]]></Line>
+<Line Number="195"><![CDATA[                Cfg_Ti := Val_TuneTu * 2.2;]]></Line>
+<Line Number="196"><![CDATA[                Cfg_Td := Val_TuneTu / 6.3;]]></Line>
+<Line Number="197"><![CDATA[            END_IF;]]></Line>
+<Line Number="198"><![CDATA[            // Start PID from the average heat the tune needed to hold temperature]]></Line>
+<Line Number="199"><![CDATA[            TuneLoad := TuneDuty * TuneCV;]]></Line>
+<Line Number="200"><![CDATA[            ITerm := TuneLoad;]]></Line>
+<Line Number="201"><![CDATA[            DTerm := 0.0;]]></Line>
+<Line Number="202"><![CDATA[            Val_CV := ITerm;]]></Line>
+<Line Number="203"><![CDATA[            Val_CoolCV := 0.0;]]></Line>
+<Line Number="204"><![CDATA[            Sts_TuneDone := 1;]]></Line>
+<Line Number="205"><![CDATA[            IF Cfg_CoolEnable THEN]]></Line>
+<Line Number="206"><![CDATA[                // Stage 2: repeat the swing, this time cooling on the way down]]></Line>
+<Line Number="207"><![CDATA[                TunePhase := 2;]]></Line>
+<Line Number="208"><![CDATA[                TuneTotal := 0.0;]]></Line>
+<Line Number="209"><![CDATA[                SumPeriod := 0.0;]]></Line>
+<Line Number="210"><![CDATA[                SumOn := 0.0;]]></Line>
+<Line Number="211"><![CDATA[                Val_CV := TuneCV;]]></Line>
+<Line Number="212"><![CDATA[            ELSE]]></Line>
+<Line Number="213"><![CDATA[                Sts_Tuning := 0;]]></Line>
+<Line Number="214"><![CDATA[            END_IF;]]></Line>
+<Line Number="215"><![CDATA[        ELSIF (TunePhase = 2) AND (TuneCount >= 9) THEN]]></Line>
+<Line Number="216"><![CDATA[            // Extra heat needed while cooling was in use shows the cooling strength:]]></Line>
+<Line Number="217"><![CDATA[            // CoolRatio = heater % cancelled by each 1 % of cooling]]></Line>
+<Line Number="218"><![CDATA[            TuneDuty := SumOn / SumPeriod;]]></Line>
+<Line Number="219"><![CDATA[            CoolRatio := (TuneDuty * TuneCV - TuneLoad) / ((1.0 - TuneDuty) * Cfg_CoolMax);]]></Line>
+<Line Number="220"><![CDATA[            IF CoolRatio > 0.02 THEN]]></Line>
+<Line Number="221"><![CDATA[                Cfg_CoolGain := 1.0 / CoolRatio;]]></Line>
+<Line Number="222"><![CDATA[                Sts_CoolTuneDone := 1;]]></Line>
+<Line Number="223"><![CDATA[            ELSE]]></Line>
+<Line Number="224"><![CDATA[                // Cooling had no measurable effect]]></Line>
+<Line Number="225"><![CDATA[                Sts_CoolTuneFailed := 1;]]></Line>
+<Line Number="226"><![CDATA[            END_IF;]]></Line>
+<Line Number="227"><![CDATA[            ITerm := TuneLoad;]]></Line>
+<Line Number="228"><![CDATA[            DTerm := 0.0;]]></Line>
+<Line Number="229"><![CDATA[            Val_CV := ITerm;]]></Line>
+<Line Number="230"><![CDATA[            Val_CoolCV := 0.0;]]></Line>
+<Line Number="231"><![CDATA[            Sts_Tuning := 0;]]></Line>
+<Line Number="232"><![CDATA[        ELSIF TuneTotal > Cfg_TuneTimeout * 60.0 THEN]]></Line>
+<Line Number="233"><![CDATA[            Sts_Tuning := 0;]]></Line>
+<Line Number="234"><![CDATA[            Val_CV := 0.0;]]></Line>
+<Line Number="235"><![CDATA[            Val_CoolCV := 0.0;]]></Line>
+<Line Number="236"><![CDATA[            IF TunePhase = 2 THEN]]></Line>
+<Line Number="237"><![CDATA[                Sts_CoolTuneFailed := 1;]]></Line>
+<Line Number="238"><![CDATA[                ITerm := TuneLoad;]]></Line>
+<Line Number="239"><![CDATA[            ELSE]]></Line>
+<Line Number="240"><![CDATA[                Sts_TuneFailed := 1;]]></Line>
+<Line Number="241"><![CDATA[                ITerm := 0.0;]]></Line>
+<Line Number="242"><![CDATA[            END_IF;]]></Line>
+<Line Number="243"><![CDATA[        ELSIF TuneRelay THEN]]></Line>
+<Line Number="244"><![CDATA[            Val_CV := TuneCV;]]></Line>
+<Line Number="245"><![CDATA[            Val_CoolCV := 0.0;]]></Line>
+<Line Number="246"><![CDATA[        ELSE]]></Line>
+<Line Number="247"><![CDATA[            Val_CV := 0.0;]]></Line>
+<Line Number="248"><![CDATA[            IF TunePhase = 2 THEN]]></Line>
+<Line Number="249"><![CDATA[                Val_CoolCV := Cfg_CoolMax;]]></Line>
+<Line Number="250"><![CDATA[            ELSE]]></Line>
+<Line Number="251"><![CDATA[                Val_CoolCV := 0.0;]]></Line>
+<Line Number="252"><![CDATA[            END_IF;]]></Line>
+<Line Number="253"><![CDATA[        END_IF;]]></Line>
 <Line Number="254"><![CDATA[]]></Line>
-<Line Number="255"><![CDATA[// ----- 6. Time-proportioned output, every scan -----]]></Line>
-<Line Number="256"><![CDATA[Sts_Fault := Sts_CfgErr OR Sts_PVBad OR Sts_OverTemp OR Sts_LoopBreak;]]></Line>
-<Line Number="257"><![CDATA[RunOK := Enable AND NOT Sts_Fault AND NOT NeedInit;]]></Line>
-<Line Number="258"><![CDATA[IF RunOK THEN]]></Line>
-<Line Number="259"><![CDATA[    CycleAcc := CycleAcc + ScanSec;]]></Line>
-<Line Number="260"><![CDATA[    IF CycleAcc >= Cfg_CycleTime THEN]]></Line>
-<Line Number="261"><![CDATA[        CycleAcc := CycleAcc - Cfg_CycleTime;]]></Line>
-<Line Number="262"><![CDATA[        IF CycleAcc >= Cfg_CycleTime THEN]]></Line>
-<Line Number="263"><![CDATA[            CycleAcc := 0.0;]]></Line>
-<Line Number="264"><![CDATA[        END_IF;]]></Line>
-<Line Number="265"><![CDATA[        OnTime := Val_CV * Cfg_CycleTime / 100.0;]]></Line>
-<Line Number="266"><![CDATA[        IF OnTime < Cfg_MinOnTime THEN]]></Line>
-<Line Number="267"><![CDATA[            OnTime := 0.0;]]></Line>
-<Line Number="268"><![CDATA[        ELSIF OnTime > Cfg_CycleTime - Cfg_MinOnTime THEN]]></Line>
-<Line Number="269"><![CDATA[            OnTime := Cfg_CycleTime + 1.0;]]></Line>
+<Line Number="255"><![CDATA[    ELSIF Inp_Manual THEN]]></Line>
+<Line Number="256"><![CDATA[        // ----- Manual: fixed output, integral tracks for a bumpless return -----]]></Line>
+<Line Number="257"><![CDATA[        // Negative manual output = cooling %]]></Line>
+<Line Number="258"><![CDATA[        Val_CV := Set_ManualOut;]]></Line>
+<Line Number="259"><![CDATA[        Val_CoolCV := 0.0;]]></Line>
+<Line Number="260"><![CDATA[        CVSigned := Set_ManualOut;]]></Line>
+<Line Number="261"><![CDATA[        IF Cfg_CoolEnable AND (Set_ManualOut < 0.0) THEN]]></Line>
+<Line Number="262"><![CDATA[            Val_CoolCV := 0.0 - Set_ManualOut;]]></Line>
+<Line Number="263"><![CDATA[            IF Val_CoolCV > Cfg_CoolMax THEN]]></Line>
+<Line Number="264"><![CDATA[                Val_CoolCV := Cfg_CoolMax;]]></Line>
+<Line Number="265"><![CDATA[            END_IF;]]></Line>
+<Line Number="266"><![CDATA[            CVSigned := 0.0 - Cfg_CoolDeadband - Val_CoolCV / Cfg_CoolGain;]]></Line>
+<Line Number="267"><![CDATA[        END_IF;]]></Line>
+<Line Number="268"><![CDATA[        IF Val_CV > Cfg_OutMax THEN]]></Line>
+<Line Number="269"><![CDATA[            Val_CV := Cfg_OutMax;]]></Line>
 <Line Number="270"><![CDATA[        END_IF;]]></Line>
-<Line Number="271"><![CDATA[    END_IF;]]></Line>
-<Line Number="272"><![CDATA[    Out_SSR := (CycleAcc < OnTime);]]></Line>
-<Line Number="273"><![CDATA[ELSE]]></Line>
-<Line Number="274"><![CDATA[    Val_CV := 0.0;]]></Line>
-<Line Number="275"><![CDATA[    ITerm := 0.0;]]></Line>
-<Line Number="276"><![CDATA[    OnTime := 0.0;]]></Line>
-<Line Number="277"><![CDATA[    CycleAcc := Cfg_CycleTime;]]></Line>
-<Line Number="278"><![CDATA[    Out_SSR := 0;]]></Line>
-<Line Number="279"><![CDATA[END_IF;]]></Line>
-<Line Number="280"><![CDATA[Out_HeatPermit := RunOK;]]></Line>
-<Line Number="281"><![CDATA[Val_PVFilt := PVFilt;]]></Line>
-<Line Number="282"><![CDATA[Val_Error := SP - PVFilt;]]></Line>
-<Line Number="283"><![CDATA[Val_TuneStep := TuneCount;]]></Line>
-<Line Number="284"><![CDATA[Sts_AtTemp := RunOK AND (ABS(SP - PVFilt) <= Cfg_AtTempBand);]]></Line>
+<Line Number="271"><![CDATA[        IF Val_CV < 0.0 THEN]]></Line>
+<Line Number="272"><![CDATA[            Val_CV := 0.0;]]></Line>
+<Line Number="273"><![CDATA[        END_IF;]]></Line>
+<Line Number="274"><![CDATA[        IF Val_CoolCV <= 0.0 THEN]]></Line>
+<Line Number="275"><![CDATA[            CVSigned := Val_CV;]]></Line>
+<Line Number="276"><![CDATA[        END_IF;]]></Line>
+<Line Number="277"><![CDATA[        ITerm := CVSigned - Cfg_Kp * (SP - PVFilt) - DTerm;]]></Line>
+<Line Number="278"><![CDATA[        IF ITerm > Cfg_OutMax THEN]]></Line>
+<Line Number="279"><![CDATA[            ITerm := Cfg_OutMax;]]></Line>
+<Line Number="280"><![CDATA[        END_IF;]]></Line>
+<Line Number="281"><![CDATA[        IF ITerm < OutLo THEN]]></Line>
+<Line Number="282"><![CDATA[            ITerm := OutLo;]]></Line>
+<Line Number="283"><![CDATA[        END_IF;]]></Line>
+<Line Number="284"><![CDATA[]]></Line>
+<Line Number="285"><![CDATA[    ELSE]]></Line>
+<Line Number="286"><![CDATA[        // ----- Automatic PID -----]]></Line>
+<Line Number="287"><![CDATA[        Err := SP - PVFilt;]]></Line>
+<Line Number="288"><![CDATA[        CVRaw := Cfg_Kp * Err + ITerm + DTerm;]]></Line>
+<Line Number="289"><![CDATA[        // Integrate only when that does not push further into a limit]]></Line>
+<Line Number="290"><![CDATA[        IF (Cfg_Ti > 0.0) AND NOT ((CVRaw >= Cfg_OutMax) AND (Err > 0.0))]]></Line>
+<Line Number="291"><![CDATA[            AND NOT ((CVRaw <= OutLo) AND (Err < 0.0)) THEN]]></Line>
+<Line Number="292"><![CDATA[            ITerm := ITerm + Cfg_Kp * Err * LoopSec / Cfg_Ti;]]></Line>
+<Line Number="293"><![CDATA[        END_IF;]]></Line>
+<Line Number="294"><![CDATA[        IF ITerm > Cfg_OutMax THEN]]></Line>
+<Line Number="295"><![CDATA[            ITerm := Cfg_OutMax;]]></Line>
+<Line Number="296"><![CDATA[        END_IF;]]></Line>
+<Line Number="297"><![CDATA[        IF ITerm < OutLo THEN]]></Line>
+<Line Number="298"><![CDATA[            ITerm := OutLo;]]></Line>
+<Line Number="299"><![CDATA[        END_IF;]]></Line>
+<Line Number="300"><![CDATA[        CVSigned := Cfg_Kp * Err + ITerm + DTerm;]]></Line>
+<Line Number="301"><![CDATA[        Val_CV := CVSigned;]]></Line>
+<Line Number="302"><![CDATA[        IF Val_CV > Cfg_OutMax THEN]]></Line>
+<Line Number="303"><![CDATA[            Val_CV := Cfg_OutMax;]]></Line>
+<Line Number="304"><![CDATA[        END_IF;]]></Line>
+<Line Number="305"><![CDATA[        IF Val_CV < 0.0 THEN]]></Line>
+<Line Number="306"><![CDATA[            Val_CV := 0.0;]]></Line>
+<Line Number="307"><![CDATA[        END_IF;]]></Line>
+<Line Number="308"><![CDATA[        Val_CoolCV := 0.0;]]></Line>
+<Line Number="309"><![CDATA[        IF Cfg_CoolEnable AND (CVSigned < 0.0 - Cfg_CoolDeadband) THEN]]></Line>
+<Line Number="310"><![CDATA[            Val_CoolCV := (0.0 - CVSigned - Cfg_CoolDeadband) * Cfg_CoolGain;]]></Line>
+<Line Number="311"><![CDATA[            IF Val_CoolCV > Cfg_CoolMax THEN]]></Line>
+<Line Number="312"><![CDATA[                Val_CoolCV := Cfg_CoolMax;]]></Line>
+<Line Number="313"><![CDATA[            END_IF;]]></Line>
+<Line Number="314"><![CDATA[        END_IF;]]></Line>
+<Line Number="315"><![CDATA[    END_IF;]]></Line>
+<Line Number="316"><![CDATA[]]></Line>
+<Line Number="317"><![CDATA[    // ----- Loop break: full heat but temperature is not rising -----]]></Line>
+<Line Number="318"><![CDATA[    LBLimit := Cfg_OutMax;]]></Line>
+<Line Number="319"><![CDATA[    LBTarget := SP;]]></Line>
+<Line Number="320"><![CDATA[    IF Sts_Tuning THEN]]></Line>
+<Line Number="321"><![CDATA[        LBLimit := TuneCV;]]></Line>
+<Line Number="322"><![CDATA[        LBTarget := TuneSP;]]></Line>
+<Line Number="323"><![CDATA[    END_IF;]]></Line>
+<Line Number="324"><![CDATA[    IF RunOK AND (Cfg_LBTime > 0.0) AND (Val_CV >= LBLimit - 0.1)]]></Line>
+<Line Number="325"><![CDATA[        AND (PVFilt < LBTarget - Cfg_LBRise) AND (PVFilt < LBRef + Cfg_LBRise) THEN]]></Line>
+<Line Number="326"><![CDATA[        LBAcc := LBAcc + LoopSec;]]></Line>
+<Line Number="327"><![CDATA[        // Measure the rise from the lowest point, so a cold load does not false trip]]></Line>
+<Line Number="328"><![CDATA[        IF PVFilt < LBRef THEN]]></Line>
+<Line Number="329"><![CDATA[            LBRef := PVFilt;]]></Line>
+<Line Number="330"><![CDATA[        END_IF;]]></Line>
+<Line Number="331"><![CDATA[        IF LBAcc >= Cfg_LBTime THEN]]></Line>
+<Line Number="332"><![CDATA[            Sts_LoopBreak := 1;]]></Line>
+<Line Number="333"><![CDATA[        END_IF;]]></Line>
+<Line Number="334"><![CDATA[    ELSE]]></Line>
+<Line Number="335"><![CDATA[        LBAcc := 0.0;]]></Line>
+<Line Number="336"><![CDATA[        LBRef := PVFilt;]]></Line>
+<Line Number="337"><![CDATA[    END_IF;]]></Line>
+<Line Number="338"><![CDATA[END_IF;]]></Line>
+<Line Number="339"><![CDATA[]]></Line>
+<Line Number="340"><![CDATA[// ----- 6. Time-proportioned outputs, every scan -----]]></Line>
+<Line Number="341"><![CDATA[Sts_Fault := Sts_CfgErr OR Sts_PVBad OR Sts_OverTemp OR Sts_LoopBreak;]]></Line>
+<Line Number="342"><![CDATA[RunOK := Enable AND NOT Sts_Fault AND NOT NeedInit;]]></Line>
+<Line Number="343"><![CDATA[IF RunOK THEN]]></Line>
+<Line Number="344"><![CDATA[    CycleAcc := CycleAcc + ScanSec;]]></Line>
+<Line Number="345"><![CDATA[    IF CycleAcc >= Cfg_CycleTime THEN]]></Line>
+<Line Number="346"><![CDATA[        CycleAcc := CycleAcc - Cfg_CycleTime;]]></Line>
+<Line Number="347"><![CDATA[        IF CycleAcc >= Cfg_CycleTime THEN]]></Line>
+<Line Number="348"><![CDATA[            CycleAcc := 0.0;]]></Line>
+<Line Number="349"><![CDATA[        END_IF;]]></Line>
+<Line Number="350"><![CDATA[        OnTime := Val_CV * Cfg_CycleTime / 100.0;]]></Line>
+<Line Number="351"><![CDATA[        IF OnTime < Cfg_MinOnTime THEN]]></Line>
+<Line Number="352"><![CDATA[            OnTime := 0.0;]]></Line>
+<Line Number="353"><![CDATA[        ELSIF OnTime > Cfg_CycleTime - Cfg_MinOnTime THEN]]></Line>
+<Line Number="354"><![CDATA[            OnTime := Cfg_CycleTime + 1.0;]]></Line>
+<Line Number="355"><![CDATA[        END_IF;]]></Line>
+<Line Number="356"><![CDATA[    END_IF;]]></Line>
+<Line Number="357"><![CDATA[    IF Val_CV <= 0.0 THEN]]></Line>
+<Line Number="358"><![CDATA[        OnTime := 0.0;]]></Line>
+<Line Number="359"><![CDATA[    END_IF;]]></Line>
+<Line Number="360"><![CDATA[    Out_SSR := (CycleAcc < OnTime);]]></Line>
+<Line Number="361"><![CDATA[]]></Line>
+<Line Number="362"><![CDATA[    // Cooling relay: at most one start per Cfg_CoolCycleTime. Any heat demand ends it]]></Line>
+<Line Number="363"><![CDATA[    IF NOT Cfg_CoolEnable THEN]]></Line>
+<Line Number="364"><![CDATA[        Val_CoolCV := 0.0;]]></Line>
+<Line Number="365"><![CDATA[        CoolOnTime := 0.0;]]></Line>
+<Line Number="366"><![CDATA[    END_IF;]]></Line>
+<Line Number="367"><![CDATA[    IF CoolAcc < Cfg_CoolCycleTime THEN]]></Line>
+<Line Number="368"><![CDATA[        CoolAcc := CoolAcc + ScanSec;]]></Line>
+<Line Number="369"><![CDATA[    END_IF;]]></Line>
+<Line Number="370"><![CDATA[    IF CoolAcc >= Cfg_CoolCycleTime THEN]]></Line>
+<Line Number="371"><![CDATA[        CoolOnTime := Val_CoolCV * Cfg_CoolCycleTime / 100.0;]]></Line>
+<Line Number="372"><![CDATA[        IF CoolOnTime < Cfg_CoolMinOn THEN]]></Line>
+<Line Number="373"><![CDATA[            CoolOnTime := 0.0;]]></Line>
+<Line Number="374"><![CDATA[        ELSIF CoolOnTime > Cfg_CoolCycleTime - Cfg_CoolMinOn THEN]]></Line>
+<Line Number="375"><![CDATA[            CoolOnTime := Cfg_CoolCycleTime + 1.0;]]></Line>
+<Line Number="376"><![CDATA[        END_IF;]]></Line>
+<Line Number="377"><![CDATA[        IF CoolOnTime > 0.0 THEN]]></Line>
+<Line Number="378"><![CDATA[            CoolAcc := 0.0;]]></Line>
+<Line Number="379"><![CDATA[        END_IF;]]></Line>
+<Line Number="380"><![CDATA[    END_IF;]]></Line>
+<Line Number="381"><![CDATA[    IF Val_CV > 0.0 THEN]]></Line>
+<Line Number="382"><![CDATA[        CoolOnTime := 0.0;]]></Line>
+<Line Number="383"><![CDATA[    END_IF;]]></Line>
+<Line Number="384"><![CDATA[    Out_Cool := (CoolAcc < CoolOnTime) AND NOT Out_SSR;]]></Line>
+<Line Number="385"><![CDATA[ELSE]]></Line>
+<Line Number="386"><![CDATA[    // Over-temperature trip: heat stays off, but keep cooling down to setpoint]]></Line>
+<Line Number="387"><![CDATA[    Out_Cool := Enable AND Cfg_CoolEnable AND Sts_OverTemp AND PVGood AND NOT Sts_CfgErr]]></Line>
+<Line Number="388"><![CDATA[        AND ((PV > SP + Cfg_AtTempBand) OR (Out_Cool AND (PV > SP)));]]></Line>
+<Line Number="389"><![CDATA[    Val_CoolCV := 0.0;]]></Line>
+<Line Number="390"><![CDATA[    CoolOnTime := 0.0;]]></Line>
+<Line Number="391"><![CDATA[    CoolAcc := Cfg_CoolCycleTime;]]></Line>
+<Line Number="392"><![CDATA[    Val_CV := 0.0;]]></Line>
+<Line Number="393"><![CDATA[    ITerm := 0.0;]]></Line>
+<Line Number="394"><![CDATA[    OnTime := 0.0;]]></Line>
+<Line Number="395"><![CDATA[    CycleAcc := Cfg_CycleTime;]]></Line>
+<Line Number="396"><![CDATA[    Out_SSR := 0;]]></Line>
+<Line Number="397"><![CDATA[END_IF;]]></Line>
+<Line Number="398"><![CDATA[Out_HeatPermit := RunOK;]]></Line>
+<Line Number="399"><![CDATA[Val_PVFilt := PVFilt;]]></Line>
+<Line Number="400"><![CDATA[Val_Error := SP - PVFilt;]]></Line>
+<Line Number="401"><![CDATA[Val_TuneStep := TuneCount;]]></Line>
+<Line Number="402"><![CDATA[Sts_AtTemp := RunOK AND (ABS(SP - PVFilt) <= Cfg_AtTempBand);]]></Line>
 </STContent>
 </Routine>
 <Routine Name="Prescan" Type="ST">
 <STContent>
-<Line Number="0"><![CDATA[// Runs on prescan and whenever the rung is false: heat off, restart clean]]></Line>
+<Line Number="0"><![CDATA[// Runs on prescan and whenever the rung is false: heat and cooling off, restart clean]]></Line>
 <Line Number="1"><![CDATA[Out_SSR := 0;]]></Line>
 <Line Number="2"><![CDATA[Out_HeatPermit := 0;]]></Line>
-<Line Number="3"><![CDATA[Val_CV := 0.0;]]></Line>
-<Line Number="4"><![CDATA[ITerm := 0.0;]]></Line>
-<Line Number="5"><![CDATA[DTerm := 0.0;]]></Line>
-<Line Number="6"><![CDATA[OnTime := 0.0;]]></Line>
-<Line Number="7"><![CDATA[LoopAcc := 0.0;]]></Line>
-<Line Number="8"><![CDATA[LBAcc := 0.0;]]></Line>
-<Line Number="9"><![CDATA[CycleAcc := Cfg_CycleTime;]]></Line>
-<Line Number="10"><![CDATA[IF Sts_Tuning THEN]]></Line>
-<Line Number="11"><![CDATA[    Sts_TuneFailed := 1;]]></Line>
-<Line Number="12"><![CDATA[END_IF;]]></Line>
-<Line Number="13"><![CDATA[Sts_Tuning := 0;]]></Line>
-<Line Number="14"><![CDATA[Sts_AtTemp := 0;]]></Line>
-<Line Number="15"><![CDATA[Cmd_AutoTune := 0;]]></Line>
-<Line Number="16"><![CDATA[Cmd_CancelTune := 0;]]></Line>
-<Line Number="17"><![CDATA[Cmd_Reset := 0;]]></Line>
-<Line Number="18"><![CDATA[NeedInit := 1;]]></Line>
+<Line Number="3"><![CDATA[Out_Cool := 0;]]></Line>
+<Line Number="4"><![CDATA[Val_CoolCV := 0.0;]]></Line>
+<Line Number="5"><![CDATA[CoolOnTime := 0.0;]]></Line>
+<Line Number="6"><![CDATA[CoolAcc := Cfg_CoolCycleTime;]]></Line>
+<Line Number="7"><![CDATA[Val_CV := 0.0;]]></Line>
+<Line Number="8"><![CDATA[ITerm := 0.0;]]></Line>
+<Line Number="9"><![CDATA[DTerm := 0.0;]]></Line>
+<Line Number="10"><![CDATA[OnTime := 0.0;]]></Line>
+<Line Number="11"><![CDATA[LoopAcc := 0.0;]]></Line>
+<Line Number="12"><![CDATA[LBAcc := 0.0;]]></Line>
+<Line Number="13"><![CDATA[CycleAcc := Cfg_CycleTime;]]></Line>
+<Line Number="14"><![CDATA[IF Sts_Tuning THEN]]></Line>
+<Line Number="15"><![CDATA[    IF TunePhase = 2 THEN]]></Line>
+<Line Number="16"><![CDATA[        Sts_CoolTuneFailed := 1;]]></Line>
+<Line Number="17"><![CDATA[    ELSE]]></Line>
+<Line Number="18"><![CDATA[        Sts_TuneFailed := 1;]]></Line>
+<Line Number="19"><![CDATA[    END_IF;]]></Line>
+<Line Number="20"><![CDATA[END_IF;]]></Line>
+<Line Number="21"><![CDATA[Sts_Tuning := 0;]]></Line>
+<Line Number="22"><![CDATA[Sts_AtTemp := 0;]]></Line>
+<Line Number="23"><![CDATA[Cmd_AutoTune := 0;]]></Line>
+<Line Number="24"><![CDATA[Cmd_CancelTune := 0;]]></Line>
+<Line Number="25"><![CDATA[Cmd_Reset := 0;]]></Line>
+<Line Number="26"><![CDATA[NeedInit := 1;]]></Line>
 </STContent>
 </Routine>
 <Routine Name="EnableInFalse" Type="ST">
 <STContent>
-<Line Number="0"><![CDATA[// Runs on prescan and whenever the rung is false: heat off, restart clean]]></Line>
+<Line Number="0"><![CDATA[// Runs on prescan and whenever the rung is false: heat and cooling off, restart clean]]></Line>
 <Line Number="1"><![CDATA[Out_SSR := 0;]]></Line>
 <Line Number="2"><![CDATA[Out_HeatPermit := 0;]]></Line>
-<Line Number="3"><![CDATA[Val_CV := 0.0;]]></Line>
-<Line Number="4"><![CDATA[ITerm := 0.0;]]></Line>
-<Line Number="5"><![CDATA[DTerm := 0.0;]]></Line>
-<Line Number="6"><![CDATA[OnTime := 0.0;]]></Line>
-<Line Number="7"><![CDATA[LoopAcc := 0.0;]]></Line>
-<Line Number="8"><![CDATA[LBAcc := 0.0;]]></Line>
-<Line Number="9"><![CDATA[CycleAcc := Cfg_CycleTime;]]></Line>
-<Line Number="10"><![CDATA[IF Sts_Tuning THEN]]></Line>
-<Line Number="11"><![CDATA[    Sts_TuneFailed := 1;]]></Line>
-<Line Number="12"><![CDATA[END_IF;]]></Line>
-<Line Number="13"><![CDATA[Sts_Tuning := 0;]]></Line>
-<Line Number="14"><![CDATA[Sts_AtTemp := 0;]]></Line>
-<Line Number="15"><![CDATA[Cmd_AutoTune := 0;]]></Line>
-<Line Number="16"><![CDATA[Cmd_CancelTune := 0;]]></Line>
-<Line Number="17"><![CDATA[Cmd_Reset := 0;]]></Line>
-<Line Number="18"><![CDATA[NeedInit := 1;]]></Line>
+<Line Number="3"><![CDATA[Out_Cool := 0;]]></Line>
+<Line Number="4"><![CDATA[Val_CoolCV := 0.0;]]></Line>
+<Line Number="5"><![CDATA[CoolOnTime := 0.0;]]></Line>
+<Line Number="6"><![CDATA[CoolAcc := Cfg_CoolCycleTime;]]></Line>
+<Line Number="7"><![CDATA[Val_CV := 0.0;]]></Line>
+<Line Number="8"><![CDATA[ITerm := 0.0;]]></Line>
+<Line Number="9"><![CDATA[DTerm := 0.0;]]></Line>
+<Line Number="10"><![CDATA[OnTime := 0.0;]]></Line>
+<Line Number="11"><![CDATA[LoopAcc := 0.0;]]></Line>
+<Line Number="12"><![CDATA[LBAcc := 0.0;]]></Line>
+<Line Number="13"><![CDATA[CycleAcc := Cfg_CycleTime;]]></Line>
+<Line Number="14"><![CDATA[IF Sts_Tuning THEN]]></Line>
+<Line Number="15"><![CDATA[    IF TunePhase = 2 THEN]]></Line>
+<Line Number="16"><![CDATA[        Sts_CoolTuneFailed := 1;]]></Line>
+<Line Number="17"><![CDATA[    ELSE]]></Line>
+<Line Number="18"><![CDATA[        Sts_TuneFailed := 1;]]></Line>
+<Line Number="19"><![CDATA[    END_IF;]]></Line>
+<Line Number="20"><![CDATA[END_IF;]]></Line>
+<Line Number="21"><![CDATA[Sts_Tuning := 0;]]></Line>
+<Line Number="22"><![CDATA[Sts_AtTemp := 0;]]></Line>
+<Line Number="23"><![CDATA[Cmd_AutoTune := 0;]]></Line>
+<Line Number="24"><![CDATA[Cmd_CancelTune := 0;]]></Line>
+<Line Number="25"><![CDATA[Cmd_Reset := 0;]]></Line>
+<Line Number="26"><![CDATA[NeedInit := 1;]]></Line>
 </STContent>
 </Routine>
 </Routines>
