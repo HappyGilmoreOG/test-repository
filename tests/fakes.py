@@ -178,3 +178,34 @@ def siemens(station: str, cpu: str, order: str):
                 szl(0x1C, 34, {1: station.encode(), 2: b"PLC_1", 5: b"S C-X4U421302009", 7: cpu.encode()})
 
     return handler
+
+
+def host_eng(ip: str):
+    def answer(data):
+        if data == bytes.fromhex("484150f805a550010005"):
+            return (b"HAP" + data[3:5] + b"\0\0\x20\0" + b"\x55" * 12 + bytes.fromhex("00e062201122")
+                    + b"\0\0" + socket.inet_aton(ip) + b"\0")
+
+    return answer
+
+
+def click_udp(data: bytes):
+    return b"KOP\0" + b"\1" * 20 if data == bytes.fromhex("4b4f50000100edd5040045016680") else None
+
+
+def click_modbus(ip: str):
+    registers = dict(zip(range(0xF000 + 79, 0xF000 + 83), socket.inet_aton(ip))) | {0xF004: 60, 0xF005: 3}
+
+    def handler(sock):
+        while True:
+            head = recv_exact(sock, 7)
+            pdu = recv_exact(sock, struct.unpack(">HHHB", head)[2] - 1)
+            if pdu[0] == 3:
+                first, count = struct.unpack(">HH", pdu[1:])
+                reply = bytes((3, count * 2)) + b"".join(
+                    struct.pack(">H", registers.get(r, 0)) for r in range(first, first + count))
+            else:
+                reply = bytes((pdu[0] | 0x80, 1))
+            sock.sendall(struct.pack(">HHHB", 1, 0, len(reply) + 1, 0) + reply)
+
+    return handler

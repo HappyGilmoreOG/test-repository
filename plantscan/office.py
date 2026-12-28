@@ -314,7 +314,8 @@ HINTS = [
     (r"PanelView|Red Lion|\bHMI\b|Magelis|Maple Systems|C-more", "HMI"),
     (r"Synology|QNAP|DiskStation|TrueNAS", "File server (Linux / NAS)"),
     (r"Moxa|Lantronix|Digi (One|Connect)|Anybus", "Serial / protocol gateway"),
-    (r"Mitsubishi Electric|Rockwell|Allen-Brad|Siemens AG|Schneider|Telemecanique|Omron|Beckhoff|WAGO|Phoenix Contact",
+    (r"Mitsubishi Electric|Rockwell|Allen-Brad|Siemens AG|Schneider|Telemecanique|Omron|Beckhoff|WAGO|Phoenix Contact"
+     r"|AutomationDirect|Host Engineering|FACTS Engineering|JTEKT Electronics",
      "Industrial device"),
     (r"Linux|Ubuntu|Debian|OpenSSH", "Linux device"),
 ]

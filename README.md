@@ -29,6 +29,9 @@ From source: `pip install .` then `python -m plantscan` (Python 3.10+).
 | Siemens S7-300 / 400 | Yes, plus serial | Station name |
 | Siemens S7-1200 / 1500 | Order number, usually | Rarely |
 | Mitsubishi Q, L, iQ-R, FX5 | CPU model | No, not offered by the protocol used |
+| AutomationDirect Do-more, BRX, DirectLOGIC Ethernet modules | As that family; exact model only if EtherNet/IP is on | No |
+| AutomationDirect CLICK | As "CLICK", plus firmware over Modbus | No |
+| AutomationDirect Productivity | Exact model only if EtherNet/IP is on, otherwise "probably", from its network card | No |
 | Windows PCs and servers | Computer name, domain, Windows version | n/a |
 | Ignition, SQL Server | Version | Gateway / instance name |
 | Switches, printers, UPSes | From SNMP or their web page | n/a |
@@ -40,6 +43,9 @@ hardware made by Mitsubishi, on common SLMP ports: 5000-5003, 5006, 5010, 1025,
 2000. SLMP has no standard port, so a PLC set to another one shows only as a
 Mitsubishi "Industrial device". Add the port to `SLMP_PORTS` in
 `plantscan/industrial.py`.
+
+**AutomationDirect:** the Do-more / BRX reply is also what Host Engineering's
+remote I/O bases and drive interfaces send, so those show as this PLC family too.
 
 **Through a router**, network card makers are not visible, and a device that
 blocks everything will not appear.

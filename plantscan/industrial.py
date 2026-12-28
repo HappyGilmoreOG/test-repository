@@ -1,5 +1,5 @@
 """Industrial probes: EtherNet/IP (Allen-Bradley), Modbus (Modicon), Siemens S7,
-Mitsubishi MELSEC.
+Mitsubishi MELSEC, AutomationDirect.
 
 Every request here is a read of identification data. Nothing writes to a
 device, changes its mode, or opens an I/O connection.
@@ -27,6 +27,7 @@ CIP_KINDS = {
 }
 # These speak the older PCCC command set and keep no Logix controller name.
 PCCC_MODELS = re.compile(r"\b(1761|1762|1763|1764|1766|1747|1785)-", re.I)
+AUTOMATIONDIRECT_PLCS = re.compile(r"\bP[123][A-Z]?-|Productivity|CLICK|\bC[02]-|\bBRX|\bBX-|Do-?more", re.I)
 CHASSIS_MODELS = re.compile(r"\b(1756|1768)-", re.I)
 
 
@@ -180,6 +181,9 @@ def ethernet_ip(dev: Device, timeout: float, port: int = 44818) -> bool:
         if not identity:
             return False
         kind = CIP_KINDS.get(identity["type"], "Industrial device")
+        if AUTOMATIONDIRECT_PLCS.search(identity["name"]) and re.search(
+                "automationdirect|facts eng", identity["vendor"], re.I):
+            kind = PLC  # these may call themselves adapters
         dev.ot_identified = True
         dev.kind = kind
         dev.model, dev.vendor = identity["name"], identity["vendor"]
@@ -450,9 +454,81 @@ def melsec(dev: Device, timeout: float, ports: tuple[int, ...] | None = None) ->
     return False
 
 
+# ---------------------------------------------------------- AutomationDirect
+
+# Both are the "who is there?" messages of the vendor's own software. Only
+# these known requests are used: other command numbers can change settings.
+HAP_QUERY = bytes.fromhex("484150f805a550010005")  # Host Engineering, UDP 28784
+CLICK_QUERY = bytes.fromhex("4b4f50000100edd5040045016680")  # CLICK, UDP 25425
+AUTOMATIONDIRECT_MACS = re.compile("host engineering|facts engineering|automationdirect|jtekt electronics", re.I)
+
+
+def host_engineering(dev: Device, timeout: float, port: int = 28784) -> bool:
+    """Do-more, BRX, and the Ethernet modules of DirectLOGIC PLCs."""
+    reply = udp_ask(dev.ip, port, HAP_QUERY, timeout)
+    if reply[:3] != b"HAP":
+        return False
+    dev.kind, dev.vendor = PLC, dev.vendor or "AutomationDirect"
+    dev.fill(model="Do-more / BRX / DirectLOGIC")
+    dev.add("Found with", "Host Engineering protocol (exact model is not in the reply)")
+    if len(reply) >= 22 and reply[-5:-1] == socket.inet_aton(dev.ip):
+        dev.fill(mac=":".join(f"{b:02X}" for b in reply[-13:-7]))
+    dev.add("Raw reply", reply.hex())
+    return True
+
+
+def click_registers(dev: Device, timeout: float, port: int = 502) -> bool:
+    """CLICK keeps its own address and firmware version in system data (SD)
+    registers. Finding this device's address there proves it is a CLICK."""
+    def sd(sock: socket.socket, first: int, count: int) -> tuple[int, ...]:
+        reply = _modbus(sock, 0, struct.pack(">BHH", 3, 0xF000 + first - 1, count))
+        return struct.unpack(f">{count}H", reply[2:2 + 2 * count])
+
+    try:
+        with socket.create_connection((dev.ip, port), timeout) as sock:
+            sock.settimeout(max(timeout, 2.0))
+            if ".".join(map(str, sd(sock, 80, 4))) != dev.ip:
+                return False
+            minor, major = sd(sock, 5, 2)
+            dev.firmware = f"{major}.{minor:02d}"
+    except (OSError, ValueError, IndexError, struct.error, ModbusException):
+        return False
+    return True
+
+
+def automation_direct(dev: Device, timeout: float, hap_port: int = 28784, click_port: int = 25425,
+                      modbus_port: int = 502) -> bool:
+    # The network card's maker is only visible on the local network. Ask when
+    # it fits or is not known; leave everybody else's devices alone.
+    maker = dev.mac_vendor
+    if maker and not AUTOMATIONDIRECT_MACS.search(maker):
+        return False
+    try:
+        if host_engineering(dev, timeout, hap_port):
+            return True
+    except OSError:
+        pass
+    try:
+        click = udp_ask(dev.ip, click_port, CLICK_QUERY, timeout)[:3] == b"KOP"
+    except OSError:
+        click = False
+    if click or "jtekt" in maker.lower():
+        click = click_registers(dev, timeout, modbus_port) or click
+    if click:
+        dev.kind, dev.vendor, dev.model = PLC, "AutomationDirect", "CLICK"
+        dev.add("Found with", "CLICK (exact CPU model is not in the reply)")
+        return True
+    if "facts engineering" in maker.lower():
+        dev.kind, dev.vendor = PLC, "AutomationDirect"
+        dev.fill(model="Productivity (probably)")
+        dev.add("Found with", "Network card made by FACTS Engineering, who design the Productivity PLCs")
+        return True
+    return False
+
+
 def probe(dev: Device, timeout: float) -> None:
-    if ethernet_ip(dev, timeout):
+    if ethernet_ip(dev, timeout) or siemens_s7(dev, timeout) or melsec(dev, timeout):
         return
-    for ask in (siemens_s7, melsec, modbus):
-        if ask(dev, timeout):
-            return
+    modbus(dev, timeout)
+    if not dev.ot_identified:
+        automation_direct(dev, timeout)

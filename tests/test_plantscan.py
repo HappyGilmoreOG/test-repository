@@ -5,7 +5,7 @@ import sys
 import threading
 
 import pytest
-from fakes import http, identity, logix, mitsubishi, modicon, nbstat, serve_tcp, serve_udp, siemens
+from fakes import click_modbus, click_udp, host_eng, http, identity, logix, mitsubishi, modicon, nbstat, serve_tcp, serve_udp, siemens
 
 from plantscan import engine, industrial, net, office
 from plantscan.model import PLC, SERVER, Device
@@ -129,6 +129,41 @@ def test_silent_mitsubishi_is_still_recognised_by_its_network_card():
     d = Device("127.0.0.1", mac_vendor="Mitsubishi Electric Corporation")
     office.classify(d)
     assert d.kind == "Industrial device"
+
+
+# ------------------------------------------------------ AutomationDirect
+
+def test_domore():
+    d = dev()
+    assert industrial.automation_direct(d, T, hap_port=serve_udp(host_eng("127.0.0.1")))
+    assert (d.kind, d.vendor, d.mac) == (PLC, "AutomationDirect", "00:E0:62:20:11:22")
+    assert "Do-more" in d.model
+
+
+@pytest.mark.parametrize("maker, answers_udp", [("", True), ("JTEKT ELECTRONICS CORPORATION", False)])
+def test_click(maker, answers_udp):
+    d = Device("127.0.0.1", mac_vendor=maker)
+    silent = serve_udp(lambda data: None)
+    assert industrial.automation_direct(d, 0.2, silent, serve_udp(click_udp) if answers_udp else silent,
+                                        serve_tcp(click_modbus("127.0.0.1")))
+    assert (d.kind, d.model, d.firmware) == (PLC, "CLICK", "3.60")
+
+
+def test_productivity():
+    d = dev()
+    industrial.ethernet_ip(d, T, serve_tcp(logix(identity("P2-550", 12, vendor=660))))
+    assert (d.kind, d.model) == (PLC, "P2-550") and "utomationdirect" in d.vendor
+    silent = serve_udp(lambda data: None)
+    d = Device("127.0.0.1", mac_vendor="FACTS Engineering")
+    industrial.automation_direct(d, 0.2, silent, silent)
+    assert d.kind == PLC and "probably" in d.model
+
+
+def test_automationdirect_questions_are_not_sent_to_other_brands():
+    asked = []
+    port = serve_udp(asked.append)
+    assert not industrial.automation_direct(Device("127.0.0.1", mac_vendor="Dell Inc."), 0.2, port, port)
+    assert not asked
 
 
 # ------------------------------------------------------- computers, SNMP
