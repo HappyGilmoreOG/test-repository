@@ -83,13 +83,15 @@ function form() {
   if (a && a.startsWith('i-')) $(a)?.focus();
   show();
 }
+// A choice that is no longer in its list goes back to automatic, or to a middling size
+const fixOpts = v => fields(byId(S.tool)).forEach(q => { if (q[4].opts) { const o = opts(q, v); if (o.length && !o.some(x => x[0] === String(v[q[0]]))) v[q[0]] = o[0][0] === 'auto' ? 'auto' : o[Math.min(3, o.length - 1)][0]; } });
 $('form').addEventListener('submit', e => e.preventDefault());
 $('form').addEventListener('input', e => {
   if (e.target.id === 'eqpick') { lastPick = e.target.value; return; }
   const d = e.target.dataset, v = S.v[S.tool], isSel = e.target.tagName === 'SELECT';
   if (d.f) {
     const before = { t: S.tool, v: clone(v) }; v[d.f] = e.target.value;
-    if (isSel) { const f = fields(byId(S.tool)).find(x => x[0] === d.f); if (f[4].note) say(f[4].note, before); else if ($('msg').querySelector('button')) say(''); if (f[4].set) Object.assign(v, f[4].set(e.target.value)); fields(byId(S.tool)).forEach(q => { if (q[4].opts) { const o = opts(q, v); if (!o.some(x => x[0] === String(v[q[0]]))) v[q[0]] = o[Math.min(3, o.length - 1)][0]; } }); }
+    if (isSel) { const f = fields(byId(S.tool)).find(x => x[0] === d.f); if (f[4].note) say(f[4].note, before); else if ($('msg').querySelector('button')) say(''); if (f[4].set) Object.assign(v, f[4].set(e.target.value)); fixOpts(v); }
     else if ($('msg').querySelector('button')) say('');                 // undo would lose newer edits
   } else if (d.k) v.rows[+d.r][d.k] = e.target.value;
   isSel ? form() : show();
@@ -109,7 +111,7 @@ $('form').addEventListener('click', e => {
       const got = MOTOR_SRC.flatMap(([id, f]) => { const r = compute(id); return r.raw ? (f(r.raw) || []).map(x => ({ ...x, use: Math.round(x.use), src: id })) : []; });
       // A re-pull updates what it added before; the matching example rows give way too.
       v.rows = v.rows.filter(r => !r.src && !(JSON.stringify(T.rows.def).includes(JSON.stringify(r)) && /^(Ammonia|Air) compressors$/.test(r.name))).concat(got); form(); say(`Brought in ${got.length} motor groups from the pump, compressed air, ammonia compressor and glycol tools.`, old);
-    } else { const r = compute(src), n = r.raw && fn(r.raw, v); if (!n) return say(r.raw ? src === 'valve' ? 'Choose “New system, work it out” on Control valve first.' : src === 'pipe' ? 'Pipe is not sized for a liquid. Check that tool first.' : `${byId(src).name} has no load of that kind.` : `${byId(src).name} has no result yet. Check that tool first.`); Object.assign(v, n); form(); say(`Filled in from ${byId(src).name}.`, old); }
+    } else { const r = compute(src), n = r.raw && fn(r.raw, v); if (!n) return say(r.raw ? src === 'valve' ? 'Choose “New system, work it out” on Control valve first.' : src === 'pipe' ? 'Pipe is not sized for a liquid. Check that tool first.' : `${byId(src).name} has no load of that kind.` : `${byId(src).name} has no result yet. Check that tool first.`); Object.assign(v, n); fixOpts(v); form(); say(`Filled in from ${byId(src).name}.`, old); }
   }
 });
 

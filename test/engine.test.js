@@ -122,3 +122,5 @@ test('valve drop worked out from the system',()=>{
  const v={fluid:'water',temp:60,pe:5,hz:23.1,pl:8,el:10,sh:100/3,hd:120},d=E.valveDrop({...v,pm:'design'});
  near(d.dp,9,.1);near(d.lift,10,.3);near(d.pump,42,.3);near(d.ft,97,.5);
  const p=E.valveDrop({...v,pm:'pump'});near(p.dp,52-33,1);near(p.share,19/37*100,1);A.ok(E.valveDrop({...v,pm:'pump',hd:70}).err);near(E.valveDrop({...v,pm:'design',pl:0,el:1}).dp,5,.01)});
+test('glycol main uses the size the person picks',()=>{const v={gf:'pg30',gs:28,gr:38,gh:100,ge:65,gp:5,th:22,U:450,over:0,nc:1,np:1,nsb:0,mat:'s40',len:600,vmax:8,dmax:3,dp:25,min:5,pct:30};
+ const a=E.glycolSys({...v,size:'auto'},190),b=E.glycolSys({...v,size:'8'},190);A.equal(a.main.n,6);A.equal(b.main.n,8);A.equal(b.mainAuto.n,6);A.ok(b.head<a.head);A.equal(E.glycolSys({...v,size:'3'},190).main.ok,false)});

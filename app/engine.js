@@ -281,11 +281,11 @@ function glycol(v, tr) {
 function glycolSys(v, tr) {
   const g = glycol(v, tr), p = liquid(v.gf, (v.gs + v.gr) / 2), tin = v.gs + (v.gr - v.gs) * g.tr / tr;       // pump and pipe heat arrive with the return
   const a = tin - v.th, b = v.gs - v.th, lmtd = (a - b) / Math.log(a / b), area = g.tr * 12000 / (v.U * lmtd) * (1 + v.over / 100);
-  const size = gpm => sizes(v.mat, (id, eps) => { const r = line(gpm * 8.0208 * p.rho, p.rho, p.mu, id, eps); return { ...r, drop: r.dp }; }, v.vmax, v.dmax).best;
-  const main = size(g.gpm), head = main && (main.dp * v.len / 100 + v.dp) * 144 / p.rho;
+  const all = gpm => sizes(v.mat, (id, eps) => { const r = line(gpm * 8.0208 * p.rho, p.rho, p.mu, id, eps); return { ...r, drop: r.dp }; }, v.vmax, v.dmax), size = gpm => all(gpm).best;
+  const m = all(g.gpm), main = +v.size ? m.rows.find(x => x.n === +v.size) : m.best, head = main && (main.dp * v.len / 100 + v.dp) * 144 / p.rho;
   const work = g.gpm * v.min, tank = work / .75, inPipe = main ? PI / 4 * (main.id / 12) ** 2 * v.len * 7.4805 : 0, fill = (work + inPipe) * 1.1;
   const each = g.bhp / v.np;
-  return { ...g, tin, lmtd, area, areaEach: area / v.nc, gpmEach: g.gpm / v.np, bhpEach: each, motorEach: pick(MOTORS, each * 1.1), main, head, work, tank, inPipe, fill, conc: fill * v.pct / 100,
+  return { ...g, tin, lmtd, area, areaEach: area / v.nc, gpmEach: g.gpm / v.np, bhpEach: each, motorEach: pick(MOTORS, each * 1.1), main, mainAuto: m.best, head, work, tank, inPipe, fill, conc: fill * v.pct / 100,
     branches: (v.loads || []).map(l => { const q = g.gpm * l.tr / tr / Math.max(l.n || 1, 1); return { ...l, gpm: q, line: size(q) }; }) };
 }
 
