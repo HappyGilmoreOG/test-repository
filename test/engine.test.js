@@ -82,3 +82,15 @@ test('pasteurizer, CIP skid and case washer by hand',()=>{
 test('exchanger types share one heat balance; older rows without a loss are unchanged',()=>{
  const p={f:'water',gpm:100,a:60,b:140},g=one('boiler','hx',p).qty;near(one('boiler','hxp',p).qty/g,1.02,.01);near(one('boiler','hxs',p).qty/g,1.05,.01);
  near(Q.toEngine('boiler',Q.migrate('boiler',{eq:'hx',...p,n:1,use:100}),{psig:100}).qty,g,.001)});
+test('shells in series: two shells at P=0.5, R=1 each act as P=0.333',()=>{near(E.shellF(1,.5,2),.957,.3);near(E.shellF(1.001,.5,2),E.shellF(1,.5,2),.3);
+ const r=E.hx({...H,type:'st',h1:90,h2:38,hg:100,cg:250,c1:28,hf:'raw',cf:'pg30'});A.ok(r.shells>1&&r.F>=.8);A.equal(E.hx({...H,type:'st'}).shells,1)});
+const HT={use:'htst',rg:'yes',reg:90,pf:'water',pg:100,pa:40,pb:160,pc:38,mh:'water',mhg:150,mht:175,mhp:5,mc:'pg30',mcg:200,mct:25,hs:15,ht:'3',Ur:600,Uh:600,Uc:450,over:0,plate:5};
+test('HTST: temperatures, regeneration balance, hold tube by hand',()=>{const r=E.hxRegen(HT);A.equal(r.err,undefined);near(r.t1,148,.01);near(r.t2,52,.01);
+ const g=r.sec('Regeneration');near(g.dt,12,.01);near(g.area,g.Q/(600*12),.01);near(g.Q,100*496*108,1);near(r.sec('Heating').Q,100*496*12,2);near(r.sec('Cooling').Q,100*500*14,1);
+ near(r.hold,100/60*15/7.4805/(Math.PI/4*(2.87/12)**2),.1);
+ const n=E.hxRegen({...HT,rg:'no',mht:200,mhg:200,pc:60});near(n.sec('Heating').Q,100*496*120,1.5);A.equal(n.secs.length,2);A.ok(E.hxRegen({...HT,pc:60}).err);
+ const s=E.hxRegen({...HT,mh:'steam'});A.ok(s.sec('Heating').r.stLb>0)});
+test('regeneration on a cooler and on a heater cuts the outside duty by its share',()=>{
+ const c={use:'cool',rg:'yes',reg:50,hf:'water',hg:100,h1:100,h2:40,cf:'pg30',cg:250,c1:28,solve:'c2',U:550,Ur:600,over:0,plate:5};
+ const a=E.hxRegen(c);near(a.sec('Cooling').Q,100*498*30,1);near(a.out,70,.01);near(a.sec('Regeneration').dt,30,.01);
+ const h=E.hxRegen({...c,use:'heat',hf:'water',hg:150,h1:180,cf:'water',cg:100,c1:40,c2:120,solve:'h2'});near(h.sec('Heating').Q,100*495*40,1.2);near(h.out,80,.01)});

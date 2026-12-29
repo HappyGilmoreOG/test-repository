@@ -8,6 +8,7 @@ let S = fill({}), out = {}, lib = [], lastPick = '';
 const LIQ_TOOLS = ['pipe', 'pump', 'hx', 'valve', 'boiler', 'comp'];
 function fill(s) {
   if (s.v?.pump && !s.v.pump.rows) s.v.pump.rows = [];                 // saved before pump equipment existed: its drop is in the single field
+  if (s.v?.hx && !s.v.hx.use) s.v.hx.use = 'any';                       // saved before the purpose choice existed
   const v = {}; TOOLS.forEach(T => v[T.id] = { ...defaults(T), ...(s.v?.[T.id] || {}) }); TOOLS.forEach(T => { if (T.rows) v[T.id].rows = v[T.id].rows.map(r => Equip.migrate(T.id, r)); }); return { tool: byId(s.tool) ? s.tool : 'pipe', name: s.name || '', id: s.id || '', saved: s.saved || '', v }; }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const hasRows = (T, v) => T.rows && (!T.rows.show || T.rows.show(v));
@@ -72,7 +73,7 @@ function form() {
     return `<select id="${id}" ${k}>${gone}${[...g].map(([n, q]) => n ? `<optgroup label="${n}">${q.map(one).join('')}</optgroup>` : q.map(one).join('')).join('')}</select>`; };
   const pulls = (T.pulls || []).map((p, i) => `<button type="button" data-pull="${i}">${p[0]}</button>`).join('');
   const rows = hasRows(T, v) ? `<fieldset><legend>${T.rows.h}</legend>${T.rows.help ? `<p class="help">${T.rows.help}</p>` : ''}<div class="add"><label for="eqpick">Pick equipment to add</label>${picker(S.tool)}<button type="button" class="go" data-add>Add</button></div><div class="acts"><button type="button" data-mine>Create my own equipment</button></div>${v.rows.map((r, i) => `<div class="row"><label class="l">${esc(Equip.item(S.tool, r).label)}<input id="i-r${i}name" data-r="${i}" data-k="name" maxlength="60" value="${esc(r.name)}"></label>${Equip.inputs(S.tool, r).map(([k, l, , q]) => `<label>${l}${Array.isArray(q) ? sel('i-r' + i + k, q, r[k], `data-r="${i}" data-k="${k}"`) : `<input id="i-r${i}${k}" data-r="${i}" data-k="${k}" inputmode="${q.min < 0 ? 'text' : 'decimal'}" value="${esc(r[k])}">`}</label>`).join('')}<output id="o-r${i}"></output><button type="button" data-del="${i}" aria-label="Remove ${esc(r.name)}">Remove</button></div>`).join('')}</fieldset>` : '';
-  $('form').innerHTML = (pulls ? `<div class="acts">${pulls}</div>` : '') + (T.rows?.after ? '' : rows) + T.groups.map(([h, fs], gi) => { const q = fs.filter(f => vis(f, v)), tail = T.rows?.after === gi + 1 ? rows : ''; return (q.length ? `<fieldset><legend>${h}</legend>${q.map(f => {
+  $('form').innerHTML = (pulls ? `<div class="acts">${pulls}</div>` : '') + (T.rows?.after ? '' : rows) + T.groups.map(([h, fs], gi) => { const q = fs.filter(f => vis(f, v)), tail = T.rows?.after === gi + 1 ? rows : ''; return (q.length ? `<fieldset><legend>${typeof h === 'function' ? h(v) : h}</legend>${q.map(f => {
     const id = 'i-' + f[0], hint = f[4].hint ? `<small>${f[4].hint}</small>` : '';
     return f[4].opts ? `<div class="f w"><label for="${id}">${f[1]}${hint}</label>${sel(id, opts(f, v), v[f[0]], `data-f="${f[0]}"`)}</div>` : `<div class="f"><label for="${id}">${f[1]}${hint}</label><div class="u"><input id="${id}" data-f="${f[0]}" inputmode="${f[4].min < 0 ? 'text' : 'decimal'}" value="${esc(v[f[0]])}"><span>${unit(f, v)}</span></div></div>`; }).join('')}</fieldset>` : '') + tail; }).join('') + '<div class="acts">' + (LIQ_TOOLS.includes(S.tool) ? '<button type="button" data-liq>Create my own liquid</button>' : '') + '<button type="button" data-reset>Reset this tool to the example</button></div>';
   if (a && a.startsWith('i-')) $(a)?.focus();
@@ -83,8 +84,9 @@ $('form').addEventListener('input', e => {
   if (e.target.id === 'eqpick') { lastPick = e.target.value; return; }
   const d = e.target.dataset, v = S.v[S.tool], isSel = e.target.tagName === 'SELECT';
   if (d.f) {
-    v[d.f] = e.target.value;
-    if (isSel) { const f = fields(byId(S.tool)).find(x => x[0] === d.f); if (f[4].set) Object.assign(v, f[4].set(e.target.value)); fields(byId(S.tool)).forEach(q => { if (q[4].opts) { const o = opts(q, v); if (!o.some(x => x[0] === String(v[q[0]]))) v[q[0]] = o[Math.min(3, o.length - 1)][0]; } }); }
+    const before = { t: S.tool, v: clone(v) }; v[d.f] = e.target.value;
+    if (isSel) { const f = fields(byId(S.tool)).find(x => x[0] === d.f); if (f[4].note) say(f[4].note, before); else if ($('msg').querySelector('button')) say(''); if (f[4].set) Object.assign(v, f[4].set(e.target.value)); fields(byId(S.tool)).forEach(q => { if (q[4].opts) { const o = opts(q, v); if (!o.some(x => x[0] === String(v[q[0]]))) v[q[0]] = o[Math.min(3, o.length - 1)][0]; } }); }
+    else if ($('msg').querySelector('button')) say('');                 // undo would lose newer edits
   } else if (d.k) v.rows[+d.r][d.k] = e.target.value;
   isSel ? form() : show();
 });

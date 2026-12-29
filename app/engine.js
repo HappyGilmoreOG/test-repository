@@ -145,6 +145,11 @@ function pumpPower(v) {                                                // head a
 }
 
 // ---------- heat exchanger ----------
+function shellF(R, P, n) {                                             // LMTD correction, n one-pass shells in series
+  const eq = Math.abs(R - 1) < 1e-3, E = ((1 - P * R) / (1 - P)) ** (1 / n), p = eq ? P / (n - P * (n - 1)) : (E - 1) / (E - R), S = Math.sqrt(R * R + 1);
+  const a = 2 - p * (R + 1 - S), b = 2 - p * (R + 1 + S);
+  return b <= 0 ? NaN : eq ? (S * p / (1 - p)) / Math.log(a / b) : S / (R - 1) * Math.log((1 - p) / (1 - p * R)) / Math.log(a / b);
+}
 function hx(v) {
   const err = m => ({ err: m }), steamHot = v.hf === 'steam', evap = v.cf === 'nh3', cu = () => v;
   let h1 = v.h1, h2 = v.h2, c1 = v.c1, c2 = v.c2, Q, st, am;
@@ -171,16 +176,41 @@ function hx(v) {
   const d1 = h1 - c2, d2 = h2 - c1;
   if (d1 <= 0 || d2 <= 0) return err(`Temperature cross: the ${d1 <= 0 ? 'cold outlet would be at or above the hot inlet' : 'hot outlet would be at or below the cold inlet'}. Raise a flow or relax a temperature.`);
   const lmtd = Math.abs(d1 - d2) < .01 ? (d1 + d2) / 2 : (d1 - d2) / Math.log(d1 / d2);
-  let F = 1;
-  if (v.type === 'st' && !steamHot && !evap) {                          // one shell pass, even tube passes
-    const R = (h1 - h2) / (c2 - c1), p = (c2 - c1) / (h1 - c1), S = Math.sqrt(R * R + 1);
-    const a = 2 - p * (R + 1 - S), b = 2 - p * (R + 1 + S);
-    F = b <= 0 ? NaN : Math.abs(R - 1) < 1e-3 ? (S * p / (1 - p)) / Math.log(a / b) : S / (R - 1) * Math.log((1 - p) / (1 - p * R)) / Math.log(a / b);
-    if (!(F > .5)) return err('This temperature cross is too deep for one shell-and-tube shell. Use a plate unit, or shells in series.');
+  let F = 1, shells = 1;
+  if (v.type === 'st' && !steamHot && !evap) {                          // even tube passes; adds shells in series until F reaches 0.8
+    const R = (h1 - h2) / (c2 - c1), p = (c2 - c1) / (h1 - c1);
+    for (shells = 1; shells <= 8; shells++) { F = shellF(R, p, shells); if (F >= .8) break; }
+    if (shells > 8) return err('Outlet temperatures are too close for shell and tube, even with 8 shells in series. Use a plate unit or relax a temperature.');
   }
   const area = Q / (v.U * F * lmtd) * (1 + v.over / 100);
-  return { Q, h1, h2, c1, c2, hg, cg, lmtd, F, area, plates: Math.ceil(area / v.plate) + 2, app: Math.min(d1, d2),
+  return { Q, h1, h2, c1, c2, hg, cg, lmtd, F, shells, area, plates: Math.ceil(area / v.plate) + 2, app: Math.min(d1, d2),
     ntu: Math.max(h1 - h2, c2 - c1) / (F * lmtd), visc: Math.max(steamHot ? 0 : liquid(v.hf, (h1 + h2) / 2, v).mu, evap ? 0 : liquid(v.cf, (c1 + c2) / 2, v).mu), stLb: st && Q / (st.hg - st.hf), tr: Q / 12000, nhLb: am && Q / (am.hg - am.hf), am };
+}
+
+// Plate unit with a regeneration section: product leaving warms (or cools) product coming in, and the
+// heating and cooling sections do the rest. use: 'htst' (heat then cool), 'heat' or 'cool'.
+function hxRegen(v) {
+  const on = v.rg === 'yes', x = on ? v.reg / 100 : 0, over = 1 + v.over / 100, secs = [];
+  const htst = v.use === 'htst', heat = v.use === 'heat';
+  const f = htst ? v.pf : heat ? v.cf : v.hf, q = htst ? v.pg : heat ? v.cg : v.hg, a = htst ? v.pa : heat ? v.c1 : v.h1, b = htst ? v.pb : heat ? v.c2 : v.h2;
+  if ((htst || heat) && b <= a) return { err: 'The product must leave the heating section warmer than it came in.' };
+  if (!htst && !heat && b >= a) return { err: 'The product must leave the cooling section colder than it came in.' };
+  const p = liquid(f, (a + b) / 2, v), C = q * 8.0208 * p.rho * p.cp, D = Math.abs(b - a), t1 = a + x * (b - a), t2 = b - x * (b - a);
+  const add = (name, r, from, to) => { if (r.err) return { err: `${name}: ${r.err}` }; secs.push({ name, Q: r.Q, area: r.area, n: Math.ceil(r.area / v.plate), from, to, r }); };
+  if (on) { const Q = C * D * x, dt = (1 - x) * D; secs.push({ name: 'Regeneration', Q, area: Q / (v.Ur * dt) * over, n: Math.ceil(Q / (v.Ur * dt) * over / v.plate), from: a, to: t1, dt }); }
+  const base = { ...v, type: 'phe' };
+  let e;
+  if (htst) {
+    e = add('Heating', hx({ ...base, U: v.Uh, hf: v.mh, hg: v.mhg, h1: v.mht, hp: v.mhp, cf: f, cg: q, c1: t1, c2: b, solve: v.mh === 'steam' ? 'x' : 'h2' }), t1, b); if (e) return e;
+    if (v.pc >= t2) return { err: `Regeneration already brings the product down to ${t2.toFixed(0)} °F. Lower the final temperature or the regeneration.` };
+    e = add('Cooling', hx({ ...base, U: v.Uc, hf: f, hg: q, h1: t2, h2: v.pc, cf: v.mc, cg: v.mcg, c1: v.mct, ct: v.mct, solve: v.mc === 'nh3' ? 'x' : 'c2' }), t2, v.pc); if (e) return e;
+  } else {
+    e = heat ? add('Heating', hx({ ...base, c1: t1 }), t1, b) : add('Cooling', hx({ ...base, h1: t1 }), t1, b); if (e) return e;
+  }
+  const sec = n => secs.find(z => z.name === n), out = htst ? v.pc : t2;
+  // holding tube: length of the chosen sanitary tube that holds the product for the time entered
+  const tube = htst && PIPES.san[2].find(z => z[0] === +v.ht), hold = tube && q / 7.4805 / 60 * v.hs / (PI / 4 * (tube[1] / 12) ** 2);
+  return { secs, sec, x, f, q, a, b, t1, t2, out, D, p, hold, area: secs.reduce((z, i) => z + i.area, 0), plates: secs.reduce((z, i) => z + i.n, 0) + 2 };
 }
 
 // ---------- boiler ----------
@@ -408,6 +438,6 @@ function elec(v) {
     start: big && xf ? big.a * (big.kind === 'vfd' ? 1 : 6) * R3 * V / 1000 / xf * v.z : 0 };
 }
 
-return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, pumpPower, hx, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
+return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, pumpPower, shellF, hx, hxRegen, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
 })();
 if (typeof module !== 'undefined') module.exports = Eng;
