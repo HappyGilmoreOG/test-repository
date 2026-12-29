@@ -69,7 +69,7 @@ comp: [
     if (r.cf && (r.cf / r.a < 6 || r.cf / r.a > 150)) return { e: `${Math.round(r.cf).toLocaleString('en-US')} ft³ over that floor is a ${(r.cf / r.a).toFixed(1)} ft ceiling. Check the cubic feet`, k: 'cf' };
     const q = E.room(r.a, r.cf, r.t, r.o, r.d); return { tr: q.tr, room: q }; }],
   ['room', 'Cold room, by ft² per TR', 'Equipment', [['a', 'Floor, ft²', 10000, pos], ['q', 'ft² per TR', 300, { min: 10, max: 5000 }], LVL], r => ({ tr: r.a / r.q })],
-  ['freeze', 'Product cooling or freezing', 'Equipment', [['f', 'Product', 'icecream', Object.entries(FOOD).map(([k, x]) => [k, x[0]])], ['m', 'Rate, lb/h', 5000, pos], ['a', 'In, °F', 40, T], ['b', 'Out, °F', 0, T], ['lvl', LVL[1], 'lo', LVL[3]]], r => {
+  ['freeze', 'Product cooling or freezing', 'Equipment', [['f', 'Product', 'raw', Object.entries(FOOD).map(([k, x]) => [k, x[0]])], ['m', 'Rate, lb/h', 5000, pos], ['a', 'In, °F', 45, T], ['b', 'Out, °F', 36, T], LVL], r => {
     if (r.b >= r.a) return { e: cool }; const [, fp, c1, lat, c2] = FOOD[r.f];
     return { tr: r.m * (c1 * Math.max(r.a - Math.max(r.b, fp), 0) + (r.a >= fp && r.b < fp ? lat : 0) + c2 * Math.max(Math.min(r.a, fp) - r.b, 0)) / 12000 }; }],
   ['ice', 'Ice maker', 'Equipment', [['q', 'Size, tons a day', '10', list([1, 2, 5, 10, 20, 30, 50, 100], 'tons a day')], ['a', 'Water, °F', 60, { min: 33, max: 120 }], LVL], r => ({ tr: r.q * 2000 * (r.a - 32 + 144 + 5) * 1.15 / 288000 })],

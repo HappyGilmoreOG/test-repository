@@ -108,7 +108,7 @@ $('form').addEventListener('click', e => {
       const got = MOTOR_SRC.flatMap(([id, f]) => { const r = compute(id); return r.raw ? (f(r.raw) || []).map(x => ({ ...x, use: Math.round(x.use), src: id })) : []; });
       // A re-pull updates what it added before; the matching example rows give way too.
       v.rows = v.rows.filter(r => !r.src && !(JSON.stringify(T.rows.def).includes(JSON.stringify(r)) && /^(Ammonia|Air) compressors$/.test(r.name))).concat(got); form(); say(`Brought in ${got.length} motor groups from the pump, compressed air and ammonia compressor tools.`, old);
-    } else { const r = compute(src), n = r.raw && fn(r.raw); if (!n) return say(`${byId(src).name} has no result for this. Check that tool first.`); Object.assign(v, n); form(); say(`Filled in from ${byId(src).name}.`, old); }
+    } else { const r = compute(src), n = r.raw && fn(r.raw); if (!n) return say(r.raw ? `${byId(src).name} has no load of that kind.` : `${byId(src).name} has no result yet. Check that tool first.`); Object.assign(v, n); form(); say(`Filled in from ${byId(src).name}.`, old); }
   }
 });
 
