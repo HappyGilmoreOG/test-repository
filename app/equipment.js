@@ -8,11 +8,13 @@ const T = { min: -60, max: 400 }, pos = { min: 0, max: 1e7 }, list = (a, u = '')
 const LIQ = E.LIQ_EQUIP;
 const HOLE = [['.125', '⅛ in'], ['.1875', '3/16 in'], ['.25', '¼ in'], ['.375', '⅜ in'], ['.5', '½ in']];
 const HP = list([.5, .75, 1, 1.5, 2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000], 'hp');
-const START = [['mot', 'Starter'], ['vfd', 'Drive']], LVL = ['lvl', 'Suction', 'hi', [['hi', 'High temp'], ['lo', 'Low temp']]];
+const START = [['mot', 'Starter'], ['vfd', 'Drive']], LVL = ['lvl', 'Suction level', 'hi', [['hi', 'High'], ['lo', 'Low']]];
 const lbh = (gpm, f, a, b) => gpm * 8.0208 * E.liquid(f, (a + b) / 2).rho, cp = (f, a, b) => E.liquid(f, (a + b) / 2).cp;
 const area = d => Math.PI / 4 * d * d, warm = 'the outlet must be warmer than the inlet', cool = 'the outlet must be colder than the inlet';
 const FOOD = {                                                       // label, freezing point, cp above, latent, cp below
-  icecream: ['Ice cream mix', 21, .78, 90, .45], meat: ['Meat', 28, .8, 100, .42], veg: ['Vegetables', 30, .92, 125, .47], cheese: ['Cheese', 14, .65, 55, .4], water: ['Water-based', 32, 1, 144, .5] };
+  // milk products: latent = water share × 143.6; typical specific heats, so replace with lab data for final sizing
+  icecream: ['Ice cream mix', 21, .78, 90, .45], raw: ['Raw milk', 31, .93, 126, .46], skim: ['Skim milk', 31, .95, 130, .47], two: ['2% milk', 31, .94, 128, .47], milk: ['Whole milk', 31, .93, 126, .46], choc: ['Chocolate milk', 30, .9, 118, .45], half: ['Half and half', 31, .89, 116, .44], cream: ['Heavy cream, 40% fat', 31, .78, 80, .4], sour: ['Sour cream', 30, .84, 102, .42], yog: ['Yogurt', 31, .93, 126, .46], cott: ['Cottage cheese', 30, .87, 113, .44], butter: ['Butter', 31, .55, 26, .35], cond: ['Condensed skim, 30% solids', 28, .85, 100, .41],
+  meat: ['Meat', 28, .8, 100, .42], veg: ['Vegetables', 30, .92, 125, .47], cheese: ['Cheese', 14, .65, 55, .4], water: ['Water-based', 32, 1, 144, .5] };
 const motor = (id, label, hp, kind) => [id, label, 'Motors', [['size', 'Motor size', String(hp), HP], ['kind', 'Control', kind, START]], r => ({ hp: r.size })];
 
 const PSI = { min: 0, max: 2000 }, GPM = { min: .1, max: 1e5 }, sq = (r, v) => (v.gpm / r.q) ** 2, sg = v => E.liquid(v.fluid, v.temp, v).rho / 62.37;
@@ -63,7 +65,7 @@ comp: [
   ['evap', 'Evaporator or air unit', 'Equipment', [['tr', 'Unit size', '20', list([2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 75, 100], 'TR')], LVL], r => ({ tr: r.tr })],
   ['chill', 'Product or glycol chiller', 'Equipment', [['f', 'Liquid', 'raw', LIQ], ['gpm', 'Flow, gpm', 100, pos], ['a', 'In, °F', 60, T], ['b', 'Out, °F', 36, T], LVL], r => r.b < r.a ? { tr: lbh(r.gpm, r.f, r.a, r.b) * cp(r.f, r.a, r.b) * (r.a - r.b) / 12000 } : { e: cool }],
   ['room', 'Cold room, by floor area', 'Equipment', [['a', 'Floor, ft²', 10000, pos], ['q', 'ft² per TR', 300, { min: 10, max: 5000 }], LVL], r => ({ tr: r.a / r.q })],
-  ['freeze', 'Product cooling or freezing', 'Equipment', [['f', 'Product', 'icecream', Object.entries(FOOD).map(([k, x]) => [k, x[0]])], ['m', 'Rate, lb/h', 5000, pos], ['a', 'In, °F', 40, T], ['b', 'Out, °F', 0, T], ['lvl', 'Suction', 'lo', LVL[3]]], r => {
+  ['freeze', 'Product cooling or freezing', 'Equipment', [['f', 'Product', 'icecream', Object.entries(FOOD).map(([k, x]) => [k, x[0]])], ['m', 'Rate, lb/h', 5000, pos], ['a', 'In, °F', 40, T], ['b', 'Out, °F', 0, T], ['lvl', LVL[1], 'lo', LVL[3]]], r => {
     if (r.b >= r.a) return { e: cool }; const [, fp, c1, lat, c2] = FOOD[r.f];
     return { tr: r.m * (c1 * Math.max(r.a - Math.max(r.b, fp), 0) + (r.a >= fp && r.b < fp ? lat : 0) + c2 * Math.max(Math.min(r.a, fp) - r.b, 0)) / 12000 }; }],
   ['ice', 'Ice maker', 'Equipment', [['q', 'Size, tons a day', '10', list([1, 2, 5, 10, 20, 30, 50, 100], 'tons a day')], ['a', 'Water, °F', 60, { min: 33, max: 120 }], LVL], r => ({ tr: r.q * 2000 * (r.a - 32 + 144 + 5) * 1.15 / 288000 })],
@@ -104,12 +106,13 @@ function toEngine(tool, r, v) {
   const b = { name: r.name, use: r.use };
   if (tool === 'pump') return { name: r.name, psi: L.psi * r.n, rated: !!item(tool, r).rated };
   if (tool === 'air') return { ...b, scfm: L.scfm, n: r.n };
-  if (tool === 'comp') return { ...b, lvl: r.lvl, tr: L.tr * r.n };
+  if (tool === 'comp') return { ...b, lvl: r.lvl, tr: L.tr * r.n, eq: r.eq, f: r.f, a: r.a, b: r.b };
   if (tool === 'elec') return { ...b, kind: L.hp != null ? L.kind || r.kind : 'kw', size: L.hp ?? L.kw, n: r.n, run: r.run };
   if (L.lbw != null) {                                                 // direct contact: steam ends as water at outlet temperature
     const hg = E.steam(v.psig + 14.696).hg; return { ...b, kind: 'lb', qty: L.lbw / (hg - (L.out - 32)) * r.n, open: true }; }
   return { ...b, kind: L.lb != null ? 'lb' : 'mbh', qty: (L.lb ?? L.mbh) * r.n, open: !!item(tool, r).open };
 }
-return { CAT, UNITS, SHORT, item, inputs, make, migrate, toEngine };
+const MILK = ['raw', 'skim', 'two', 'milk', 'choc', 'half', 'cream', 'sour', 'yog', 'cott', 'butter', 'cond'];
+return { FOOD, MILK, CAT, UNITS, SHORT, item, inputs, make, migrate, toEngine };
 })();
 if (typeof module !== 'undefined') module.exports = Equip;

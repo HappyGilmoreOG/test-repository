@@ -98,3 +98,7 @@ const Gl=require('../app/glossary.js');
 test('legend finds real uses only',()=>{const has=(s,t)=>Gl.glossaryFor(s).some(g=>g.term===t);
  A.ok(has('Low load\n89 TR','TR'));A.ok(!has('TRAVEL','TR'));A.ok(has('Electricity\n$/kWh','kWh'));A.ok(has('80% travel at design','Travel'));A.ok(!has('Travel is credited up to five times','Travel'));A.ok(!has('scfm','cfm'));A.ok(!has('hp/TR','TR'));
  A.equal(new Set(Gl.GLOSSARY.map(g=>g.term)).size,Gl.GLOSSARY.length)});
+test('milk products on ammonia: chilled and frozen loads by hand',()=>{
+ near(one('comp','freeze',{f:'raw',m:10000,a:45,b:36}).tr,10000*.93*9/12000,.1);
+ near(one('comp','freeze',{f:'raw',m:1000,a:41,b:21}).tr,1000*(9.3+126+4.6)/12000,.1);
+ const Q=require('../app/equipment.js');Q.MILK.forEach(k=>A.ok(Q.FOOD[k],k))});
