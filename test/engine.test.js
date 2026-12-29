@@ -114,3 +114,7 @@ test('storage tank and glycol loop by hand',()=>{
  const g=E.glycol({gf:'pg30',gs:28,gr:38,gh:100,ge:65,gp:5},100);near(g.gpm,1200000/(8.0208*64.4*.908*10),.5);near(g.bhp,g.gpm*100*1.033/3960/.65,.5);near(g.tr,100+5+g.bhp*2544.4/12000,.1);
  near(one('comp','tank',{f:'water',a:null}).tr,q.tr,.1);A.ok(one('comp','tank',{a:30}).e);
  A.equal(Q.make('comp','chill').sc,'gly');A.equal(Q.make('comp','cool').sc,'nh3');A.equal(Q.migrate('comp',{eq:'chill',f:'raw',gpm:1,a:60,b:36,lvl:'hi',n:1,use:100}).sc,'nh3')});
+test('glycol system by hand',()=>{
+ const v={gf:'pg30',gs:28,gr:38,gh:100,ge:65,gp:5,th:22,U:450,over:0,nc:2,np:2,nsb:1,mat:'s40',len:600,vmax:8,dmax:3,dp:25,min:5,pct:30,loads:[{name:'a',tr:75,n:3},{name:'b',tr:25,n:1}]},r=E.glycolSys(v,100);
+ near(r.tin,28+10*r.tr/100,.01);const l=(r.tin-28)/Math.log((r.tin-22)/6);near(r.area,r.tr*12000/450/l,.1);near(r.areaEach*2,r.area,.01);near(r.tank,r.gpm*5/.75,.1);near(r.bhpEach*2,r.bhp,.01);
+ A.ok(r.main.v<=8&&r.main.dp<=3);near(r.head,(r.main.dp*6+25)*144/64.44,.3);near(r.branches[0].gpm*3+r.branches[1].gpm,r.gpm,.01);near(r.conc,(r.gpm*5+Math.PI/4*(r.main.id/12)**2*600*7.4805)*1.1*.3,.1)});

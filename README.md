@@ -1,6 +1,6 @@
 # Plant sizing tools
 
-Browser app for preliminary sizing of pipe, pumps, heat exchangers, control valves, boilers, compressed air, ammonia refrigeration (compressors, condensers, vessels, lines) and electrical load. US units.
+Browser app for preliminary sizing of pipe, pumps, heat exchangers, control valves, boilers, compressed air, ammonia refrigeration (compressors, condensers, vessels, lines), glycol systems and electrical load. US units.
 
 - `app/engine.js`: calculations, no page code
 - `app/tools.js`: inputs, checks, drawings and calculation basis for each tool

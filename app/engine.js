@@ -277,6 +277,18 @@ function glycol(v, tr) {
   return { gpm, bhp, pump, pipe, load: tr, tr: tr + pump + pipe, motor: pick(MOTORS, bhp * 1.1) };
 }
 
+// Whole glycol system. v adds: th ammonia °F, U, over, nc chillers, np/nsb pumps, mat, len, vmax, dmax, dp equipment psi, min tank minutes, pct; loads: [{name, tr, n}]
+function glycolSys(v, tr) {
+  const g = glycol(v, tr), p = liquid(v.gf, (v.gs + v.gr) / 2), tin = v.gs + (v.gr - v.gs) * g.tr / tr;       // pump and pipe heat arrive with the return
+  const a = tin - v.th, b = v.gs - v.th, lmtd = (a - b) / Math.log(a / b), area = g.tr * 12000 / (v.U * lmtd) * (1 + v.over / 100);
+  const size = gpm => sizes(v.mat, (id, eps) => { const r = line(gpm * 8.0208 * p.rho, p.rho, p.mu, id, eps); return { ...r, drop: r.dp }; }, v.vmax, v.dmax).best;
+  const main = size(g.gpm), head = main && (main.dp * v.len / 100 + v.dp) * 144 / p.rho;
+  const work = g.gpm * v.min, tank = work / .75, inPipe = main ? PI / 4 * (main.id / 12) ** 2 * v.len * 7.4805 : 0, fill = (work + inPipe) * 1.1;
+  const each = g.bhp / v.np;
+  return { ...g, tin, lmtd, area, areaEach: area / v.nc, gpmEach: g.gpm / v.np, bhpEach: each, motorEach: pick(MOTORS, each * 1.1), main, head, work, tank, inPipe, fill, conc: fill * v.pct / 100,
+    branches: (v.loads || []).map(l => { const q = g.gpm * l.tr / tr / Math.max(l.n || 1, 1); return { ...l, gpm: q, line: size(q) }; }) };
+}
+
 function comp(v) {
   const c = nh3(v.tc), pc = c.p, eff = v.eff / 100, stages = [];
   const Q = l => v.rows.filter(r => r.lvl === l).reduce((s, r) => s + r.tr * r.use / 100, 0) * (1 + v.grow / 100);
@@ -464,6 +476,6 @@ function elec(v) {
     start: big && xf ? big.a * (big.kind === 'vfd' ? 1 : 6) * R3 * V / 1000 / xf * v.z : 0 };
 }
 
-return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, pumpPower, shellF, hx, hxRegen, room, airH, tank, glycol, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
+return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, pumpPower, shellF, hx, hxRegen, room, airH, tank, glycol, glycolSys, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
 })();
 if (typeof module !== 'undefined') module.exports = Eng;
