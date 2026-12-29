@@ -64,7 +64,11 @@ air: [
 comp: [
   ['evap', 'Evaporator or air unit', 'Equipment', [['tr', 'Unit size', '20', list([2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 75, 100], 'TR')], LVL], r => ({ tr: r.tr })],
   ['chill', 'Product or glycol chiller', 'Equipment', [['f', 'Liquid', 'raw', LIQ], ['gpm', 'Flow, gpm', 100, pos], ['a', 'In, °F', 60, T], ['b', 'Out, °F', 36, T], LVL], r => r.b < r.a ? { tr: lbh(r.gpm, r.f, r.a, r.b) * cp(r.f, r.a, r.b) * (r.a - r.b) / 12000 } : { e: cool }],
-  ['room', 'Cold room, by floor area', 'Equipment', [['a', 'Floor, ft²', 10000, pos], ['q', 'ft² per TR', 300, { min: 10, max: 5000 }], LVL], r => ({ tr: r.a / r.q })],
+  ['cool', 'Cooler or freezer room', 'Equipment', [['a', 'Floor, ft²', 10000, { min: 1, max: 1e7 }], ['t', 'Room temp, °F', 36, { min: -40, max: 65 }], ['cf', 'Cubic feet', '', { min: 0, max: 1e9, blank: 1 }], ['o', 'Outside it, °F', 90, { min: -20, max: 130 }], ['d', 'Door traffic', 'mid', [['lo', 'Light'], ['mid', 'Normal'], ['hi', 'Heavy']]], LVL], r => {
+    if (r.o <= r.t) return { e: 'the temperature outside it must be warmer than the room', k: 'o' };
+    if (r.cf && (r.cf / r.a < 6 || r.cf / r.a > 150)) return { e: `${Math.round(r.cf).toLocaleString('en-US')} ft³ over that floor is a ${(r.cf / r.a).toFixed(1)} ft ceiling. Check the cubic feet`, k: 'cf' };
+    const q = E.room(r.a, r.cf, r.t, r.o, r.d); return { tr: q.tr, room: q }; }],
+  ['room', 'Cold room, by ft² per TR', 'Equipment', [['a', 'Floor, ft²', 10000, pos], ['q', 'ft² per TR', 300, { min: 10, max: 5000 }], LVL], r => ({ tr: r.a / r.q })],
   ['freeze', 'Product cooling or freezing', 'Equipment', [['f', 'Product', 'icecream', Object.entries(FOOD).map(([k, x]) => [k, x[0]])], ['m', 'Rate, lb/h', 5000, pos], ['a', 'In, °F', 40, T], ['b', 'Out, °F', 0, T], ['lvl', LVL[1], 'lo', LVL[3]]], r => {
     if (r.b >= r.a) return { e: cool }; const [, fp, c1, lat, c2] = FOOD[r.f];
     return { tr: r.m * (c1 * Math.max(r.a - Math.max(r.b, fp), 0) + (r.a >= fp && r.b < fp ? lat : 0) + c2 * Math.max(Math.min(r.a, fp) - r.b, 0)) / 12000 }; }],
@@ -106,7 +110,7 @@ function toEngine(tool, r, v) {
   const b = { name: r.name, use: r.use };
   if (tool === 'pump') return { name: r.name, psi: L.psi * r.n, rated: !!item(tool, r).rated };
   if (tool === 'air') return { ...b, scfm: L.scfm, n: r.n };
-  if (tool === 'comp') return { ...b, lvl: r.lvl, tr: L.tr * r.n, eq: r.eq, f: r.f, a: r.a, b: r.b };
+  if (tool === 'comp') return { ...b, lvl: r.lvl, tr: L.tr * r.n, eq: r.eq, f: r.f, a: r.a, b: r.eq === 'cool' ? r.t : r.b, n: r.n, room: L.room };
   if (tool === 'elec') return { ...b, kind: L.hp != null ? L.kind || r.kind : 'kw', size: L.hp ?? L.kw, n: r.n, run: r.run };
   if (L.lbw != null) {                                                 // direct contact: steam ends as water at outlet temperature
     const hg = E.steam(v.psig + 14.696).hg; return { ...b, kind: 'lb', qty: L.lbw / (hg - (L.out - 32)) * r.n, open: true }; }

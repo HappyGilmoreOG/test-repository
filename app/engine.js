@@ -251,6 +251,18 @@ function air(v) {
 }
 
 // ---------- ammonia compressors ----------
+// Cooler or freezer room, Btu/h. a: floor ft², cf: volume ft³ (0 = assume a 20 ft ceiling), t: room °F, o: °F around it, d: door traffic
+const airH = (t, rh) => { const c = (t - 32) / 1.8, p = .088649 * Math.exp((c < 0 ? 22.587 : 17.502) * c / ((c < 0 ? 273.86 : 240.97) + c)) * rh, w = .622 * p / (14.696 - p); return .24 * t + w * (1061 + .444 * t); };
+const TRAFFIC = { lo: [.6, .5], mid: [1, 1.5], hi: [2, 4] };              // multiplier on air changes; lift trucks and people, Btu/h per ft²
+function room(a, cf, t, o, d) {
+  const V = cf || a * 20, H = V / a, [ax, trucks] = TRAFFIC[d], dt = o - t;
+  const shell = (4 * Math.sqrt(a) * H / 30 + a / 35) * dt + a / 20 * Math.max(60 - t, 0);
+  const ach = Math.max(17.5 * (V / 1000) ** -.55, 1) * ax;         // air changes a day
+  const air = V * ach / 24 * .075 * 530 / (460 + t) * Math.max(airH(o, .5) - airH(t, .85), 0);
+  const inside = a * (3.412 + trucks), sum = shell + air + inside, fans = sum * .15;  // 1 W/ft² of lights; fans and defrost
+  return { V, H, ach, shell, air, inside, fans, tr: (sum + fans) * 24 / 20 / 12000 };  // equipment runs 20 h a day
+}
+
 function comp(v) {
   const c = nh3(v.tc), pc = c.p, eff = v.eff / 100, stages = [];
   const Q = l => v.rows.filter(r => r.lvl === l).reduce((s, r) => s + r.tr * r.use / 100, 0) * (1 + v.grow / 100);
@@ -438,6 +450,6 @@ function elec(v) {
     start: big && xf ? big.a * (big.kind === 'vfd' ? 1 : 6) * R3 * V / 1000 / xf * v.z : 0 };
 }
 
-return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, pumpPower, shellF, hx, hxRegen, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
+return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, pumpPower, shellF, hx, hxRegen, room, airH, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
 })();
 if (typeof module !== 'undefined') module.exports = Eng;

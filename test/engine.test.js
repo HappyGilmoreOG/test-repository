@@ -102,3 +102,9 @@ test('milk products on ammonia: chilled and frozen loads by hand',()=>{
  near(one('comp','freeze',{f:'raw',m:10000,a:45,b:36}).tr,10000*.93*9/12000,.1);
  near(one('comp','freeze',{f:'raw',m:1000,a:41,b:21}).tr,1000*(9.3+126+4.6)/12000,.1);
  const Q=require('../app/equipment.js');Q.MILK.forEach(k=>A.ok(Q.FOOD[k],k))});
+test('cooler and freezer rooms',()=>{
+ near(E.airH(90,.5),38.6,1);near(E.airH(36,.85),12.6,2);
+ const r=E.room(10000,0,36,90,'mid');near(r.V,200000,.01);near(r.shell,8000/30*54+10000/35*54+500*24,.1);near(r.ach,1,.01);near(r.inside,10000*4.912,.1);
+ near(r.tr,(r.shell+r.air+r.inside)*1.15*1.2/12000,.01);
+ const f=(...a)=>E.room(...a).tr;A.ok(f(10000,400000,36,90,'mid')>r.tr);near(f(10000,200000,36,90,'mid'),r.tr,.001);A.ok(f(10000,0,28,90,'hi')>f(10000,0,28,90,'lo'));for(let t=-40;t<60;t+=4)A.ok(f(10000,0,t,90,'mid')>f(10000,0,t+4,90,'mid'),t);
+ near(one('comp','cool',{cf:0}).tr,r.tr,.01);A.ok(one('comp','cool',{cf:0,o:30}).e);A.ok(one('comp','cool',{cf:1000}).e)});
