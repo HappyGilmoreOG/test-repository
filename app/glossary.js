@@ -59,6 +59,8 @@ const GLOSSARY = [
   ['Blowdown', 'Boiler water drained off to keep minerals from building up.', /blowdown/i],
   ['Deaerator', 'Tank that heats feedwater to drive out oxygen.', /deaerat/i],
   ['Suction', 'The low-pressure side of a compressor or pump, where fluid enters.', /suction/i],
+  ['Glycol loop', 'Secondary loop. Ammonia chills glycol in a chiller, and pumped glycol cools the product, so no ammonia is at the product exchanger.', /glycol loop/i],
+  ['Direct ammonia', 'Ammonia goes to the cooler or freezer itself, with no glycol between.', /direct ammonia/i],
   ['Suction level', 'Which ammonia line the equipment connects to. High suction (about 20 °F) serves coolers; Low suction (about −25 °F) serves freezers and takes more horsepower per TR.', /Suction level|High suction/],
   ['Condensing', 'Temperature at which discharge ammonia turns to liquid in the condenser.', /condensing(?! steam)/i],
   ['Booster', 'Low-stage compressor that feeds the high-stage machines.', /booster/i],

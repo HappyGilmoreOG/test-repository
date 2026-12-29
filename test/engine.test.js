@@ -46,7 +46,7 @@ test('electrical: NEC 430.24 feeder by hand',()=>{
  near(r.amps,124*1.25+65+42,.01);A.equal(r.rows[0].br,350);A.equal(r.w.label,'300 kcmil');A.equal(r.maxOc,450);A.equal(r.rows[1].w.label,'4 AWG')});
 test('electrical: 1000 kVA, 480 V, 5.75% gives 20.9 kA; over 500 kcmil goes parallel',()=>{const r=E.elec({volt:'480',adj:100,pfo:90,grow:0,len:100,z:5.75,pft:95,rows:[{kind:'kw',size:700,n:1,run:1,use:100}]});A.equal(r.xf,1000);near(r.isc,20.9,.5);near(r.kva,777.8,.1);A.equal(E.wire(700).n,2);near(E.flc(600,480),1.18*600,6)});
 const Q=require('../app/equipment.js');
-const one=(tool,eq,p,v={psig:100})=>Q.toEngine(tool,Object.fromEntries(Object.entries({...Q.make(tool,eq),...p}).map(([k,x])=>[k,k!=='eq'&&k!=='name'&&isFinite(x)?+x:x])),v);
+const one=(tool,eq,p,v={psig:100})=>Q.toEngine(tool,Object.fromEntries(Object.entries({...Q.make(tool,eq),...p}).map(([k,x])=>[k,x===''?(k==='a'?null:0):x!==null&&k!=='eq'&&k!=='name'&&isFinite(x)?+x:x])),v);
 test('steam equipment by hand',()=>{
  near(one('boiler','hose',{d:.25,p:100}).qty,51.43*.04909*114.696*.97,.1);
  near(one('boiler','hx',{gpm:100,a:60,b:140}).qty,100*500*80/1000,1.5);
@@ -108,3 +108,9 @@ test('cooler and freezer rooms',()=>{
  near(r.tr,(r.shell+r.air+r.inside)*1.15*1.2/12000,.01);
  const f=(...a)=>E.room(...a).tr;A.ok(f(10000,400000,36,90,'mid')>r.tr);near(f(10000,200000,36,90,'mid'),r.tr,.001);A.ok(f(10000,0,28,90,'hi')>f(10000,0,28,90,'lo'));for(let t=-40;t<60;t+=4)A.ok(f(10000,0,t,90,'mid')>f(10000,0,t+4,90,'mid'),t);
  near(one('comp','cool',{cf:0}).tr,r.tr,.01);A.ok(one('comp','cool',{cf:0,o:30}).e);A.ok(one('comp','cool',{cf:1000}).e)});
+test('storage tank and glycol loop by hand',()=>{
+ const D=(2*30000/7.4805/Math.PI)**(1/3),ar=2.5*Math.PI*D*D,q=E.tank('water',30000,null,36,8,90,'yes');
+ near(q.gain,ar*.08*54,.1);near(q.agit,7633,.1);A.equal(q.pull,0);near(E.tank('water',30000,46,36,10,90,'yes').pull,30000*8.34,1);
+ const g=E.glycol({gf:'pg30',gs:28,gr:38,gh:100,ge:65,gp:5},100);near(g.gpm,1200000/(8.0208*64.4*.908*10),.5);near(g.bhp,g.gpm*100*1.033/3960/.65,.5);near(g.tr,100+5+g.bhp*2544.4/12000,.1);
+ near(one('comp','tank',{f:'water',a:null}).tr,q.tr,.1);A.ok(one('comp','tank',{a:30}).e);
+ A.equal(Q.make('comp','chill').sc,'gly');A.equal(Q.make('comp','cool').sc,'nh3');A.equal(Q.migrate('comp',{eq:'chill',f:'raw',gpm:1,a:60,b:36,lvl:'hi',n:1,use:100}).sc,'nh3')});

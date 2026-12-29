@@ -263,6 +263,20 @@ function room(a, cf, t, o, d) {
   return { V, H, ach, shell, air, inside, fans, tr: (sum + fans) * 24 / 20 / 12000 };  // equipment runs 20 h a day
 }
 
+// Storage tank, Btu/h for one tank. a: fill temperature (null = already cold), b: holding, h: hours to cool, o: °F around it
+function tank(f, gal, a, b, h, o, ins, c) {
+  const p = liquid(f, a == null ? b : (a + b) / 2, c), D = (2 * gal / 7.4805 / PI) ** (1 / 3), area = 2.5 * PI * D * D;   // upright, twice as tall as wide
+  const gain = area * (ins === 'yes' ? .08 : 1.6) * Math.max(o - b, 0), agit = gal / 10000 * 2544.4;                       // 1 hp of agitation per 10,000 gal
+  const pull = a == null ? 0 : gal / 7.4805 * p.rho * p.cp * (a - b) / h;
+  return { D, area, gain, agit, pull, tr: (gain + agit + pull) / 12000 };
+}
+// Glycol loop that carries tr to the ammonia chiller; its pump and piping heat end up there too
+function glycol(v, tr) {
+  const p = liquid(v.gf, (v.gs + v.gr) / 2), gpm = tr * 12000 / (8.0208 * p.rho * p.cp * (v.gr - v.gs)), bhp = gpm * v.gh * p.rho / 62.37 / 3960 / (v.ge / 100);
+  const pump = bhp * 2544.4 / 12000, pipe = tr * v.gp / 100;
+  return { gpm, bhp, pump, pipe, load: tr, tr: tr + pump + pipe, motor: pick(MOTORS, bhp * 1.1) };
+}
+
 function comp(v) {
   const c = nh3(v.tc), pc = c.p, eff = v.eff / 100, stages = [];
   const Q = l => v.rows.filter(r => r.lvl === l).reduce((s, r) => s + r.tr * r.use / 100, 0) * (1 + v.grow / 100);
@@ -450,6 +464,6 @@ function elec(v) {
     start: big && xf ? big.a * (big.kind === 'vfd' ? 1 : 6) * R3 * V / 1000 / xf * v.z : 0 };
 }
 
-return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, pumpPower, shellF, hx, hxRegen, room, airH, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
+return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, pumpPower, shellF, hx, hxRegen, room, airH, tank, glycol, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
 })();
 if (typeof module !== 'undefined') module.exports = Eng;

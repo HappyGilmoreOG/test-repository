@@ -12,7 +12,7 @@ function fill(s) {
   const v = {}; TOOLS.forEach(T => v[T.id] = { ...defaults(T), ...(s.v?.[T.id] || {}) }); TOOLS.forEach(T => { if (T.rows) v[T.id].rows = v[T.id].rows.map(r => Equip.migrate(T.id, r)); }); return { tool: byId(s.tool) ? s.tool : 'pipe', name: s.name || '', id: s.id || '', saved: s.saved || '', v }; }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const hasRows = (T, v) => T.rows && (!T.rows.show || T.rows.show(v));
-const vis = (f, v) => !f[4].show || f[4].show(v), lab = (f, v) => typeof f[1] === 'function' ? f[1](v) : f[1], rowIn = (T, r, v) => Equip.inputs(T.id, r).filter(q => q[0] !== T.rows.hide?.(v)), unit = (f, v) => typeof f[2] === 'function' ? f[2](v) : f[2], opts = (f, v) => typeof f[4].opts === 'function' ? f[4].opts(v) : f[4].opts;
+const vis = (f, v) => !f[4].show || f[4].show(v), lab = (f, v) => typeof f[1] === 'function' ? f[1](v) : f[1], rowIn = (T, r, v) => Equip.inputs(T.id, r).filter(q => !(T.rows.hide?.(v, r) || []).includes(q[0])), unit = (f, v) => typeof f[2] === 'function' ? f[2](v) : f[2], opts = (f, v) => typeof f[4].opts === 'function' ? f[4].opts(v) : f[4].opts;
 const num = x => typeof x === 'number' ? x : x == null || String(x).trim() === '' ? NaN : +String(x).replace(/,/g, '');
 
 // ---------- run one tool with checked inputs ----------
@@ -27,7 +27,8 @@ function compute(id) {
   if (T.rows && !hasRows(T, v)) c.rows = []; else if (T.rows) c.rows = v.rows.map((r, i) => {
     const o = { ...r };
     Equip.inputs(id, r).forEach(([k, l, , q]) => {
-      const n = q.blank && !String(r[k]).trim() ? 0 : num(r[k]); if (Array.isArray(q)) { if (isFinite(n)) o[k] = n; return; }
+      if (q.blank && !String(r[k]).trim()) { o[k] = q.none === undefined ? 0 : q.none; return; }
+      const n = num(r[k]); if (Array.isArray(q)) { if (isFinite(n)) o[k] = n; return; }
       o[k] = n; if (!(n >= q.min && n <= q.max) || (q.int && n % 1)) bad.push(['r' + i + k, `${r.name || 'Row ' + (i + 1)}, ${l}: enter ${q.int ? 'a whole number' : 'a number'} from ${nf(q.min)} to ${nf(q.max)}.`]);
     });
     return o;

@@ -9,6 +9,7 @@ const LIQ = E.LIQ_EQUIP;
 const HOLE = [['.125', '⅛ in'], ['.1875', '3/16 in'], ['.25', '¼ in'], ['.375', '⅜ in'], ['.5', '½ in']];
 const HP = list([.5, .75, 1, 1.5, 2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000], 'hp');
 const START = [['mot', 'Starter'], ['vfd', 'Drive']], LVL = ['lvl', 'Suction level', 'hi', [['hi', 'High'], ['lo', 'Low']]];
+const COOL = d => ['sc', 'Cooled by', d, [['gly', 'Glycol'], ['nh3', 'Ammonia']]];
 const lbh = (gpm, f, a, b) => gpm * 8.0208 * E.liquid(f, (a + b) / 2).rho, cp = (f, a, b) => E.liquid(f, (a + b) / 2).cp;
 const area = d => Math.PI / 4 * d * d, warm = 'the outlet must be warmer than the inlet', cool = 'the outlet must be colder than the inlet';
 const FOOD = {                                                       // label, freezing point, cp above, latent, cp below
@@ -62,19 +63,22 @@ air: [
   ['mot', 'Air motor', 'Equipment', [['hp', 'Size, hp', 1, pos], ['q', 'Use, scfm per hp', 35, pos]], r => ({ scfm: r.hp * r.q })],
   ['scfm', 'Other, known scfm', 'Enter a known load', [['scfm', 'Each, scfm', 25, pos]], r => ({ scfm: r.scfm })]],
 comp: [
-  ['evap', 'Evaporator or air unit', 'Equipment', [['tr', 'Unit size', '20', list([2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 75, 100], 'TR')], LVL], r => ({ tr: r.tr })],
-  ['chill', 'Product or glycol chiller', 'Equipment', [['f', 'Liquid', 'raw', LIQ], ['gpm', 'Flow, gpm', 100, pos], ['a', 'In, °F', 60, T], ['b', 'Out, °F', 36, T], LVL], r => r.b < r.a ? { tr: lbh(r.gpm, r.f, r.a, r.b) * cp(r.f, r.a, r.b) * (r.a - r.b) / 12000 } : { e: cool }],
-  ['cool', 'Cooler or freezer room', 'Equipment', [['a', 'Floor, ft²', 10000, { min: 1, max: 1e7 }], ['t', 'Room temp, °F', 36, { min: -40, max: 65 }], ['cf', 'Cubic feet', '', { min: 0, max: 1e9, blank: 1 }], ['o', 'Outside it, °F', 90, { min: -20, max: 130 }], ['d', 'Door traffic', 'mid', [['lo', 'Light'], ['mid', 'Normal'], ['hi', 'Heavy']]], LVL], r => {
+  ['evap', 'Evaporator or air unit', 'Equipment', [['tr', 'Unit size', '20', list([2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 75, 100], 'TR')], COOL('nh3'), LVL], r => ({ tr: r.tr })],
+  ['chill', 'Product or other heat exchanger', 'Equipment', [['f', 'Liquid', 'raw', LIQ], ['gpm', 'Flow, gpm', 100, pos], ['a', 'In, °F', 60, T], ['b', 'Out, °F', 36, T], COOL('gly'), LVL], r => r.b < r.a ? { tr: lbh(r.gpm, r.f, r.a, r.b) * cp(r.f, r.a, r.b) * (r.a - r.b) / 12000 } : { e: cool }],
+  ['tank', 'Storage tank or silo', 'Equipment', [['f', 'Liquid', 'raw', LIQ], ['gal', 'Gallons', 30000, { min: 1, max: 1e7 }], ['b', 'Hold at, °F', 36, T], ['a', 'Fills at, °F', '', { min: -60, max: 400, blank: 1, none: null }], ['h', 'Hours to cool', 8, { min: .1, max: 1000 }], ['o', 'Outside it, °F', 90, { min: -40, max: 130 }], ['ins', 'Insulated', 'yes', [['yes', 'Yes'], ['no', 'No']]], COOL('gly'), LVL], (r, v) => {
+    if (r.a != null && r.a < r.b) return { e: 'the fill temperature must be at least the holding temperature. Leave it blank if the product arrives cold', k: 'a' };
+    const q = E.tank(r.f, r.gal, r.a, r.b, r.h, r.o, r.ins, v); return { tr: q.tr, tank: q }; }],
+  ['cool', 'Cooler or freezer room', 'Equipment', [['a', 'Floor, ft²', 10000, { min: 1, max: 1e7 }], ['t', 'Room temp, °F', 36, { min: -40, max: 65 }], ['cf', 'Cubic feet', '', { min: 0, max: 1e9, blank: 1 }], ['o', 'Outside it, °F', 90, { min: -20, max: 130 }], ['d', 'Door traffic', 'mid', [['lo', 'Light'], ['mid', 'Normal'], ['hi', 'Heavy']]], COOL('nh3'), LVL], r => {
     if (r.o <= r.t) return { e: 'the temperature outside it must be warmer than the room', k: 'o' };
     if (r.cf && (r.cf / r.a < 6 || r.cf / r.a > 150)) return { e: `${Math.round(r.cf).toLocaleString('en-US')} ft³ over that floor is a ${(r.cf / r.a).toFixed(1)} ft ceiling. Check the cubic feet`, k: 'cf' };
     const q = E.room(r.a, r.cf, r.t, r.o, r.d); return { tr: q.tr, room: q }; }],
-  ['room', 'Cold room, by ft² per TR', 'Equipment', [['a', 'Floor, ft²', 10000, pos], ['q', 'ft² per TR', 300, { min: 10, max: 5000 }], LVL], r => ({ tr: r.a / r.q })],
-  ['freeze', 'Product cooling or freezing', 'Equipment', [['f', 'Product', 'raw', Object.entries(FOOD).map(([k, x]) => [k, x[0]])], ['m', 'Rate, lb/h', 5000, pos], ['a', 'In, °F', 45, T], ['b', 'Out, °F', 36, T], LVL], r => {
+  ['room', 'Cold room, by ft² per TR', 'Equipment', [['a', 'Floor, ft²', 10000, pos], ['q', 'ft² per TR', 300, { min: 10, max: 5000 }], COOL('nh3'), LVL], r => ({ tr: r.a / r.q })],
+  ['freeze', 'Product cooling or freezing', 'Equipment', [['f', 'Product', 'raw', Object.entries(FOOD).map(([k, x]) => [k, x[0]])], ['m', 'Rate, lb/h', 5000, pos], ['a', 'In, °F', 45, T], ['b', 'Out, °F', 36, T], COOL('nh3'), LVL], r => {
     if (r.b >= r.a) return { e: cool }; const [, fp, c1, lat, c2] = FOOD[r.f];
     return { tr: r.m * (c1 * Math.max(r.a - Math.max(r.b, fp), 0) + (r.a >= fp && r.b < fp ? lat : 0) + c2 * Math.max(Math.min(r.a, fp) - r.b, 0)) / 12000 }; }],
   ['ice', 'Ice maker', 'Equipment', [['q', 'Size, tons a day', '10', list([1, 2, 5, 10, 20, 30, 50, 100], 'tons a day')], ['a', 'Water, °F', 60, { min: 33, max: 120 }], LVL], r => ({ tr: r.q * 2000 * (r.a - 32 + 144 + 5) * 1.15 / 288000 })],
-  ['ahu', 'Air handler, dry cooling', 'Equipment', [['cfm', 'Airflow, cfm', 10000, pos], ['a', 'In, °F', 50, T], ['b', 'Out, °F', 38, T], LVL], r => r.b < r.a ? { tr: 1.08 * r.cfm * (r.a - r.b) / 12000 } : { e: cool }],
-  ['tr', 'Other, known TR', 'Enter a known load', [['tr', 'Each, TR', 50, pos], LVL], r => ({ tr: r.tr })]],
+  ['ahu', 'Air handler, dry cooling', 'Equipment', [['cfm', 'Airflow, cfm', 10000, pos], ['a', 'In, °F', 50, T], ['b', 'Out, °F', 38, T], COOL('nh3'), LVL], r => r.b < r.a ? { tr: 1.08 * r.cfm * (r.a - r.b) / 12000 } : { e: cool }],
+  ['tr', 'Other, known TR', 'Enter a known load', [['tr', 'Each, TR', 50, pos], COOL('nh3'), LVL], r => ({ tr: r.tr })]],
 elec: [
   motor('pump', 'Pump', 15, 'vfd'), motor('fan', 'Fan or blower', 10, 'vfd'), motor('conv', 'Conveyor', 2, 'vfd'), motor('mix', 'Agitator or mixer', 5, 'mot'), motor('homo', 'Homogenizer', 100, 'vfd'), motor('sep', 'Separator', 40, 'vfd'), motor('airc', 'Air compressor', 100, 'vfd'), motor('nh3c', 'Ammonia compressor', 300, 'mot'), motor('pack', 'Filler or packaging machine', 10, 'vfd'), motor('hyd', 'Hydraulic unit', 25, 'mot'),
   ['heat', 'Electric heater', 'Other electrical', [['q', 'Size', '15', list([3, 5, 7.5, 10, 15, 20, 30, 50, 75, 100], 'kW')]], r => ({ kw: r.q })],
@@ -91,7 +95,7 @@ const OLD = { pump: () => 'psi', boiler: r => r.kind || 'lb', air: () => 'scfm',
 
 const isMine = r => r.eq === 'my' && r.def;
 function item(tool, r) {                                               // -> {label, inputs, load, open}
-  if (isMine(r)) return { label: r.def.name, inputs: [['sz', 'Size', '0', r.def.sizes.map((s, i) => [String(i), s[0]])], ...(tool === 'comp' ? [LVL] : [])],
+  if (isMine(r)) return { label: r.def.name, inputs: [['sz', 'Size', '0', r.def.sizes.map((s, i) => [String(i), s[0]])], ...(tool === 'comp' ? [COOL('nh3'), LVL] : [])],
     load: x => { const q = r.def.sizes[+x.sz][1], u = r.def.unit; return u === 'mot' || u === 'vfd' ? { hp: q, kind: u } : { [u]: q }; } };
   const c = CAT[tool].find(x => x[0] === r.eq) || CAT[tool][CAT[tool].length - 1];
   return { label: c[1], inputs: c[3], load: c[4], open: c[5]?.open, rated: c[5]?.rated };
@@ -101,6 +105,7 @@ const make = (tool, eq, def) => { const r = def ? { eq: 'my', def } : { eq }; r.
 // Rows saved before equipment types existed, and rows with a missing or unknown choice
 function migrate(tool, r) {
   const o = r.eq && (isMine(r) || CAT[tool].some(x => x[0] === r.eq)) ? { ...r } : { ...r, eq: OLD[tool](r) };
+  if (tool === 'comp' && o.sc == null) o.sc = 'nh3';                   // saved before glycol loops: keep the same result
   inputs(tool, o).forEach(([k, , d, q]) => { if (o[k] == null || (Array.isArray(q) && !q.some(x => x[0] === String(o[k])))) o[k] = d; });
   return o;
 }
@@ -110,7 +115,7 @@ function toEngine(tool, r, v) {
   const b = { name: r.name, use: r.use };
   if (tool === 'pump') return { name: r.name, psi: L.psi * r.n, rated: !!item(tool, r).rated };
   if (tool === 'air') return { ...b, scfm: L.scfm, n: r.n };
-  if (tool === 'comp') return { ...b, lvl: r.lvl, tr: L.tr * r.n, eq: r.eq, f: r.f, a: r.a, b: r.eq === 'cool' ? r.t : r.b, n: r.n, room: L.room };
+  if (tool === 'comp') return { ...b, lvl: r.lvl, tr: L.tr * r.n, eq: r.eq, f: r.f, a: r.a, b: r.eq === 'cool' ? r.t : r.b, n: r.n, room: L.room, tank: L.tank, sc: r.sc };
   if (tool === 'elec') return { ...b, kind: L.hp != null ? L.kind || r.kind : 'kw', size: L.hp ?? L.kw, n: r.n, run: r.run };
   if (L.lbw != null) {                                                 // direct contact: steam ends as water at outlet temperature
     const hg = E.steam(v.psig + 14.696).hg; return { ...b, kind: 'lb', qty: L.lbw / (hg - (L.out - 32)) * r.n, open: true }; }
