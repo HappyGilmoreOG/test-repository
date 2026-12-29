@@ -1,4 +1,6 @@
 import csv
+import hashlib
+import io
 import os
 import struct
 import sys
@@ -7,7 +9,7 @@ import threading
 import pytest
 from fakes import click_modbus, click_udp, host_eng, http, identity, logix, mitsubishi, modicon, nbstat, serve_tcp, serve_udp, siemens
 
-from plantscan import engine, industrial, net, office, storage
+from plantscan import engine, industrial, net, office, storage, updates
 from plantscan.model import PLC, SERVER, Device
 
 T = 0.5
@@ -292,3 +294,31 @@ def test_stop_ends_the_scan():
     stop = threading.Event()
     stop.set()
     assert engine.scan(["127.0.0.1"], engine.Options(), stop, lambda d: None, lambda *a: None) == 0
+
+
+# ---------------------------------------------------------------- updates
+
+def release(tag, name=None, **extra):
+    version = tag.split("v")[-1]
+    name = name or f"PlantNetworkScanner-Setup-{version}.exe"
+    return {"tag_name": tag, "assets": [{"name": name, "digest": "sha256:ab", "browser_download_url":
+            f"{updates.REPOSITORY}/releases/download/{tag}/{name}"}], **extra}
+
+
+def test_update_picks_the_newest_scanner_and_never_the_autotuner():
+    releases = [release("v9.9.9", "LogixPIDAutotuner-Setup-9.9.9.exe"), release("scanner-v0.9.0", prerelease=True),
+                release("scanner-v0.10.0", prerelease=True), release("scanner-v0.11.0", draft=True),
+                release("scanner-v0.12.0", "Other.exe"), {"tag_name": "scanner-v0.13.0", "assets": []}]
+    assert updates.newest(releases, "0.4.0").version == "0.10.0"
+    assert updates.newest(releases, "0.10.0") is None
+
+
+def test_damaged_update_is_thrown_away(monkeypatch):
+    class Reply(io.BytesIO):
+        headers = {"Content-Length": "9"}
+    monkeypatch.setattr(updates, "_open", lambda *a: Reply(b"installer"))
+    good = updates.Update("1.0.0", "", hashlib.sha256(b"installer").hexdigest())
+    with open(updates.download(good, lambda *a: None), "rb") as f:
+        assert f.read() == b"installer"
+    with pytest.raises(ValueError, match="damaged"):
+        updates.download(updates.Update("1.0.0", "", "0" * 64), lambda *a: None)

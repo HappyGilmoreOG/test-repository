@@ -11,8 +11,11 @@ Scanner** (other apps are published there too), download
 `PlantNetworkScanner-Setup-<version>.exe` and run it.
 It adds a desktop icon and a Start menu entry and needs no
 administrator rights. It is not code-signed, so Windows may say *"Windows
-protected your PC"*: **More info → Run anyway**. To update, run a newer
-installer over the old one. To remove it, use *Settings → Apps*.
+protected your PC"*: **More info → Run anyway**. To remove it, use *Settings → Apps*.
+
+**Updates:** the app checks when it opens. If there is a newer version, the button
+at the bottom right turns green; click it and the app updates and reopens. (From
+0.3.0 or older, run the new installer over the old one once.)
 
 Your own network is filled in already. Press **Scan**. Click a device for
 everything it said, right-click for its web page or Remote Desktop, and

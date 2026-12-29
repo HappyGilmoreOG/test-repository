@@ -56,6 +56,17 @@ jobs:
           if (-not (Test-Path $link)) { throw "No desktop icon" }
           $target = (New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath
           Run $target "--self-test"
+          # The app's update button: installs over itself, then reopens the app.
+          Remove-Item $link
+          Start-Process $target
+          Start-Sleep 5
+          $old = (Get-Process PlantNetworkScanner).Id
+          Run (Get-Item dist\PlantNetworkScanner-Setup-*.exe).FullName "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /update=1"
+          Start-Sleep 5
+          $new = Get-Process PlantNetworkScanner -ErrorAction SilentlyContinue
+          if (-not $new -or $new.Id -contains $old) { throw "The app did not close and reopen after the update" }
+          $new | Stop-Process -Force
+          Start-Sleep 2
           Run (Join-Path (Split-Path $target) "unins000.exe") "/VERYSILENT /SUPPRESSMSGBOXES"
       - uses: actions/upload-artifact@v4
         with:

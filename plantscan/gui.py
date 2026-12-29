@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from . import __version__, storage
+from . import __version__, storage, updates
 from .engine import Options, scan
 from .model import PLC, SERVER, UNKNOWN, WINDOWS, Device
 from .net import parse_targets
@@ -96,6 +96,10 @@ class Filter(QSortFilterProxyModel):
 
 
 class MainWindow(QMainWindow):
+    update_checked = Signal(object, str, bool)  # Update or None, error, asked by the user
+    update_progress = Signal(int, int)
+    update_ready = Signal(str, str)  # installer path, error
+
     def __init__(self, scans: Path | None = None, last_scan: Path | None = None):
         super().__init__()
         places = QStandardPaths.StandardLocation
@@ -194,6 +198,13 @@ class MainWindow(QMainWindow):
         self.bar = QProgressBar(maximumWidth=260)
         self.bar.hide()
         self.statusBar().addPermanentWidget(self.bar)
+        self.available: updates.Update | None = None
+        self.updater = QPushButton("Check for updates")
+        self.updater.clicked.connect(self.update_clicked)
+        self.statusBar().addPermanentWidget(self.updater)
+        self.update_checked.connect(self.on_update_checked)
+        self.update_progress.connect(self.on_update_progress)
+        self.update_ready.connect(self.on_update_ready)
         self.statusBar().showMessage("Ready. Only scan networks you are responsible for.")
         if self.last_scan.exists():
             try:
@@ -283,6 +294,83 @@ class MainWindow(QMainWindow):
             self.kinds.addItem(dev.kind, dev.kind)
         if (current := self.selected()) and current.ip == dev.ip:
             self.show_details()
+
+    # ----------------------------------------------------------- updates
+    def in_background(self, work):
+        def run():
+            try:
+                work()
+            except RuntimeError:
+                pass  # the window was closed meanwhile
+        threading.Thread(target=run, daemon=True).start()
+
+    def check_updates(self, asked: bool):
+        def work():
+            found, error = None, ""
+            try:
+                found = updates.check()
+            except Exception as err:  # noqa: BLE001 - offline, blocked, or an odd reply
+                error = str(err) or type(err).__name__
+            self.update_checked.emit(found, error, asked)
+
+        self.updater.setEnabled(False)
+        self.in_background(work)
+
+    def on_update_checked(self, found, error: str, asked: bool):
+        self.updater.setEnabled(True)
+        if found:
+            self.available = found
+            self.updater.setText(f"Update to {found.version}")
+            self.updater.setStyleSheet("background: #1b7f3b; color: white; font-weight: bold; padding: 3px 10px;")
+            if asked:
+                self.update_clicked()
+        elif asked and error:
+            QMessageBox.information(self, "Updates", "Could not reach GitHub to check. You may be offline, or on a "
+                                                     f"network that blocks it.\n\n{error}")
+        elif asked:
+            QMessageBox.information(self, "Updates", f"You have the newest version, {__version__}.")
+
+    def update_clicked(self):
+        if not self.available:
+            self.check_updates(asked=True)
+        elif not updates.can_install():
+            QDesktopServices.openUrl(QUrl(updates.RELEASES_PAGE))
+        elif self.thread:
+            QMessageBox.information(self, "Updates", "Stop the scan or let it finish, then update.")
+        elif QMessageBox.question(
+                self, "Updates", f"Version {self.available.version} is available. You have {__version__}.\n\n"
+                "Update now? The app closes and reopens by itself. Saved scans are kept."
+        ) == QMessageBox.StandardButton.Yes:
+            self.download_update(self.available)
+
+    def download_update(self, update: updates.Update):
+        def work():
+            path, error = "", ""
+            try:
+                path = updates.download(update, self.update_progress.emit)
+            except (OSError, ValueError) as err:
+                error = str(err) or type(err).__name__
+            self.update_ready.emit(path, error)
+
+        self.updater.setEnabled(False)
+        self.button.setEnabled(False)  # no scan while the program is being replaced
+        self.in_background(work)
+
+    def on_update_progress(self, done: int, total: int):
+        self.updater.setText(f"Downloading {done * 100 // total}%" if total else "Downloading…")
+
+    def on_update_ready(self, path: str, error: str):
+        if not error:
+            try:
+                updates.install(path)
+                self.close()
+                return
+            except OSError as err:
+                error = str(err)
+        self.updater.setText(f"Update to {self.available.version}")
+        self.updater.setEnabled(True)
+        self.button.setEnabled(True)
+        QMessageBox.warning(self, "Updates", f"The update did not work. Nothing was changed.\n\n{error}")
 
     # ------------------------------------------------------- saved scans
     def current_scan(self) -> storage.SavedScan:
@@ -428,4 +516,5 @@ def main():
         from .net import mac_vendor
         ok = "Rockwell" in mac_vendor("00:00:BC:00:00:01") and not app.windowIcon().pixmap(32, 32).isNull()
         sys.exit(0 if ok else 1)
+    window.check_updates(asked=False)  # silent when offline
     sys.exit(app.exec())

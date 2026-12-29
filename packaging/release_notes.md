@@ -12,6 +12,8 @@ Modicon PLCs.
 
 **Saved scans:** save a scan under a name and reopen it later, even offline.
 
+**Updates:** from 0.4.0 on, click the button at the bottom right of the app.
+
 **Early version:** tested on simulated devices, not yet on real PLCs. It only
 reads identification data, but use the **Gentle** speed on control networks and
 try one non-critical device first. Only scan networks you are responsible for.
