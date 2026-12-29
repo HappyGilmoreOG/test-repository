@@ -403,6 +403,14 @@ const VALVES = {                                                       // label,
   sbf: ['Sanitary butterfly', .65, .35, zc({ 1: 20, 1.5: 55, 2: 110, 2.5: 190, 3: 290, 4: 550 }), 'eq', 'Sanitary'],
   pinch: ['Pinch, for slurry', .7, .3, zc({ 1: 20, 1.5: 55, 2: 105, 3: 260, 4: 480, 6: 1150 }), 'eq', 'Slurry'] };
 const valveData = v => v.style === 'own' ? ['', v.oFL, v.oxT, [[+v.osize, v.ocv]], v.ochar] : VALVES[v.style];
+// Pressure left for a control valve in a pumped liquid system, psi
+function valveDrop(v) {
+  const k = liquid(v.fluid, v.temp, v).rho / 144, lift = v.hz * k, loss = v.pl + v.el, rest = v.pe + lift + loss;
+  const dp = v.pm === 'design' ? Math.max(loss * v.sh / (100 - v.sh), 5) : v.hd * k - rest;
+  if (dp <= 0) return { err: `The pump makes ${(v.hd * k).toFixed(1)} psi but the system needs ${rest.toFixed(1)} psi before the valve gets any. Use more pump head or cut the losses.` };
+  return { k, lift, loss, dp, pump: rest + dp, ft: (rest + dp) / k, share: dp / (dp + loss) * 100 };
+}
+
 function valve(v) {
   const [, FL, xT, list, curve] = valveData(v), p1 = v.p1 + 14.696, p2 = v.p2 + 14.696, dp = p1 - p2;
   if (dp <= 0) return { err: 'Outlet pressure must be below inlet pressure.' };
@@ -476,6 +484,6 @@ function elec(v) {
     start: big && xf ? big.a * (big.kind === 'vfd' ? 1 : 6) * R3 * V / 1000 / xf * v.z : 0 };
 }
 
-return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, pumpPower, shellF, hx, hxRegen, room, airH, tank, glycol, glycolSys, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
+return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, pumpPower, shellF, hx, hxRegen, room, airH, tank, glycol, glycolSys, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, valveDrop, atm };
 })();
 if (typeof module !== 'undefined') module.exports = Eng;

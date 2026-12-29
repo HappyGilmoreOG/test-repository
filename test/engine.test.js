@@ -118,3 +118,7 @@ test('glycol system by hand',()=>{
  const v={gf:'pg30',gs:28,gr:38,gh:100,ge:65,gp:5,th:22,U:450,over:0,nc:2,np:2,nsb:1,mat:'s40',len:600,vmax:8,dmax:3,dp:25,min:5,pct:30,loads:[{name:'a',tr:75,n:3},{name:'b',tr:25,n:1}]},r=E.glycolSys(v,100);
  near(r.tin,28+10*r.tr/100,.01);const l=(r.tin-28)/Math.log((r.tin-22)/6);near(r.area,r.tr*12000/450/l,.1);near(r.areaEach*2,r.area,.01);near(r.tank,r.gpm*5/.75,.1);near(r.bhpEach*2,r.bhp,.01);
  A.ok(r.main.v<=8&&r.main.dp<=3);near(r.head,(r.main.dp*6+25)*144/64.44,.3);near(r.branches[0].gpm*3+r.branches[1].gpm,r.gpm,.01);near(r.conc,(r.gpm*5+Math.PI/4*(r.main.id/12)**2*600*7.4805)*1.1*.3,.1)});
+test('valve drop worked out from the system',()=>{
+ const v={fluid:'water',temp:60,pe:5,hz:23.1,pl:8,el:10,sh:100/3,hd:120},d=E.valveDrop({...v,pm:'design'});
+ near(d.dp,9,.1);near(d.lift,10,.3);near(d.pump,42,.3);near(d.ft,97,.5);
+ const p=E.valveDrop({...v,pm:'pump'});near(p.dp,52-33,1);near(p.share,19/37*100,1);A.ok(E.valveDrop({...v,pm:'pump',hd:70}).err);near(E.valveDrop({...v,pm:'design',pl:0,el:1}).dp,5,.01)});
