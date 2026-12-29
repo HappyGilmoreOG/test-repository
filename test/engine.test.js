@@ -74,3 +74,11 @@ test('valve styles: sizes rise with Cv, every style sizes, linear travel, own da
  const v={svc:'liquid',fluid:'custom',sg:1,mu:1,cp:1,pv:.3,temp:60,gpm:5,p1:60,p2:35,turn:20};
  for(const k in E.VALVES){const L=E.VALVES[k][3];A.ok(L.every((x,i)=>!i||x[0]>L[i-1][0]&&x[1]>L[i-1][1]),k);const r=E.valve({...v,style:k});A.ok(r.best,k);near(r.cv,1,.2,k)}
  const o=E.valve({...v,style:'own',osize:'2',ocv:2,oFL:.9,oxT:.7,ochar:'lin'});near(o.rows[0].t,(.5-.02)/.98*100,.3);A.equal(o.best.n,2)});
+test('pasteurizer, CIP skid and case washer by hand',()=>{
+ near(one('boiler','past',{f:'water',gpm:100,a:40,b:160,regen:90,loss:0}).qty,100*496*120*.1/1000,1);
+ const c={gal:500,a:60,b:160,min:20,gpm:120,dt:10};near(one('boiler','cip',c).qty,25*496*100/1000,1);near(one('boiler','cip',{...c,min:120}).qty,120*8.0208*61*10/1000,1);
+ near(one('boiler','wash',{gpm:10,a:60,b:140,loss:25}).qty,10*498*80*1.25/1000,1);
+ const d=one('boiler','wash',{gpm:10,a:60,b:140,loss:25,by:'direct'});A.ok(d.open);near(d.qty,10*498*80*1.25/(1189.6-108),1)});
+test('exchanger types share one heat balance; older rows without a loss are unchanged',()=>{
+ const p={f:'water',gpm:100,a:60,b:140},g=one('boiler','hx',p).qty;near(one('boiler','hxp',p).qty/g,1.02,.01);near(one('boiler','hxs',p).qty/g,1.05,.01);
+ near(Q.toEngine('boiler',Q.migrate('boiler',{eq:'hx',...p,n:1,use:100}),{psig:100}).qty,g,.001)});

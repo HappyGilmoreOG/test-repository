@@ -18,6 +18,13 @@ const motor = (id, label, hp, kind) => [id, label, 'Motors', [['size', 'Motor si
 const PSI = { min: 0, max: 2000 }, GPM = { min: .1, max: 1e5 }, sq = (r, v) => (v.gpm / r.q) ** 2, sg = v => E.liquid(v.fluid, v.temp, v).rho / 62.37;
 const rated = (id, label, q, dp, word = 'Rated drop, psi') => [id, label, 'Equipment, from its data sheet', [['q', 'Rated flow, gpm', q, GPM], ['dp', word, dp, PSI]], (r, v) => ({ psi: r.dp * sq(r, v) }), { rated: 1 }];
 
+// Process heat in Btu/h, by coil or exchanger (condensate returns) or by steam blown into water ending at temperature out
+const HEATBY = ['by', 'Heated by', 'coil', [['coil', 'Coil or HX'], ['direct', 'Direct steam']]], LOSS = { min: 0, max: 200 };
+const heat = (r, btu, out) => r.by === 'direct' ? { lbw: btu, out } : { mbh: btu / 1000 };
+
+const exch = (id, label, loss) => [id, label, 'Equipment', [['f', 'Liquid', 'water', LIQ], ['gpm', 'Flow, gpm', 100, pos], ['a', 'In, °F', 60, T], ['b', 'Out, °F', 140, T], ['loss', 'Heat losses, %', loss, LOSS]],
+  r => r.b > r.a ? { mbh: lbh(r.gpm, r.f, r.a, r.b) * cp(r.f, r.a, r.b) * (r.b - r.a) * (1 + (r.loss || 0) / 100) / 1000 } : { e: warm }];
+
 const CAT = {
 pump: [
   rated('phe', 'Plate heat exchanger', 150, 10), rated('tub', 'Tubular heat exchanger', 150, 15), rated('fil', 'Filter or strainer', 150, 5, 'Drop when dirty, psi'), rated('met', 'Flow meter', 150, 2), rated('spray', 'Spray ball or nozzle', 60, 25, 'Pressure it needs, psi'), rated('oth', 'Other, from a data sheet', 150, 5),
@@ -26,9 +33,15 @@ pump: [
     (r, v) => { const d = r.a - r.b - r.h * sg(v) / 2.309; return d >= 0 ? { psi: d * sq(r, v) } : { e: 'the gauge after reads higher than the gauge before, so there is no drop to add' }; }],
   ['psi', 'Known drop at design flow', 'Other ways to find it', [['dp', 'Drop, psi', 5, PSI]], r => ({ psi: r.dp })]],
 boiler: [
+  ['past', 'Pasteurizer (HTST)', 'Equipment', [['f', 'Product', 'raw', LIQ], ['gpm', 'Flow, gpm', 100, pos], ['a', 'Product in, °F', 38, T], ['b', 'Pasteurizing, °F', 165, T], ['regen', 'Regeneration, %', 90, { min: 0, max: 98 }], ['loss', 'Heat losses, %', 5, LOSS], HEATBY],
+    r => r.b > r.a ? heat(r, lbh(r.gpm, r.f, r.a, r.b) * cp(r.f, r.a, r.b) * (r.b - r.a) * (1 - r.regen / 100) * (1 + r.loss / 100), r.b) : { e: 'pasteurizing must be warmer than product in' }],
+  ['cip', 'CIP skid', 'Equipment', [['gal', 'Solution, gal', 500, pos], ['a', 'From, °F', 60, T], ['b', 'Wash, °F', 165, T], ['min', 'Heat-up time, min', 20, { min: 1, max: 1440 }], ['gpm', 'Circulating, gpm', 120, pos], ['dt', 'Drop in circuit, °F', 10, { min: 0, max: 150 }], HEATBY],
+    r => r.b > r.a ? heat(r, Math.max(lbh(r.gal / r.min, 'water', r.a, r.b) * (r.b - r.a), lbh(r.gpm, 'water', r.b, r.b) * r.dt), r.b) : { e: 'wash temperature must be warmer than the start' }],
+  ['wash', 'Case washer', 'Equipment', [['gpm', 'Fresh water, gpm', 15, pos], ['a', 'Water in, °F', 60, T], ['b', 'Wash, °F', 140, T], ['loss', 'Case and vent losses, %', 25, LOSS], HEATBY],
+    r => r.b > r.a ? heat(r, lbh(r.gpm, 'water', r.a, r.b) * (r.b - r.a) * (1 + r.loss / 100), r.b) : { e: 'wash temperature must be warmer than the water in' }],
   ['hose', 'Steam hose, live steam', 'Equipment', [['d', 'Nozzle opening', '.25', HOLE], ['p', 'Pressure at hose, psig', 60, { min: 15, max: 300 }]], r => ({ lb: 51.43 * area(r.d) * (r.p + 14.696) * .97 }), { open: 1 }],
   ['mix', 'Hose station, steam and water', 'Equipment', [['gpm', 'Hose size', '8', list([3, 5, 8, 10, 15, 20], 'gpm')], ['a', 'Cold water, °F', 55, T], ['b', 'Hose water, °F', 140, T]], r => r.b > r.a ? { lbw: lbh(r.gpm, 'water', r.a, r.b) * (r.b - r.a), out: r.b } : { e: warm }, { open: 1 }],
-  ['hx', 'Heat exchanger', 'Equipment', [['f', 'Liquid', 'water', LIQ], ['gpm', 'Flow, gpm', 100, pos], ['a', 'In, °F', 60, T], ['b', 'Out, °F', 140, T]], r => r.b > r.a ? { mbh: lbh(r.gpm, r.f, r.a, r.b) * cp(r.f, r.a, r.b) * (r.b - r.a) / 1000 } : { e: warm }],
+  exch('hx', 'Heat exchanger, generic', 0), exch('hxp', 'Heat exchanger, plate and frame', 2), exch('hxs', 'Heat exchanger, shell and tube', 5),
   ['heater', 'Room heater, steam unit heater', 'Equipment', [['mbh', 'Heater size', '100', list([25, 40, 60, 80, 100, 125, 150, 200, 250, 300, 400, 500], 'MBH')]], r => ({ mbh: r.mbh })],
   ['inj', 'Steam injection process', 'Equipment', [['f', 'Product', 'milk', LIQ], ['gpm', 'Flow, gpm', 30, pos], ['a', 'In, °F', 165, T], ['b', 'Out, °F', 200, T]], r => r.b > r.a ? { lbw: lbh(r.gpm, r.f, r.a, r.b) * cp(r.f, r.a, r.b) * (r.b - r.a), out: r.b } : { e: warm }, { open: 1 }],
   ['tank', 'Tank or kettle heat-up', 'Equipment', [['f', 'Liquid', 'water', LIQ], ['gal', 'Batch, gal', 1000, pos], ['a', 'From, °F', 60, T], ['b', 'To, °F', 160, T], ['min', 'Heat-up time, min', 45, { min: 1, max: 1440 }]], r => r.b > r.a ? { mbh: lbh(r.gal / r.min, r.f, r.a, r.b) * cp(r.f, r.a, r.b) * (r.b - r.a) / 1000 } : { e: warm }],
