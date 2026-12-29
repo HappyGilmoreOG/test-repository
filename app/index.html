@@ -48,6 +48,7 @@ textarea{font:inherit;color:inherit;background:var(--field);border:1px solid var
 th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:14px;font-weight:600;color:var(--mut);vertical-align:bottom}
 th:first-child,td:first-child{text-align:left;font-weight:600}tr.p td{background:var(--pick)}
 .help{margin:0 0 12px;color:var(--mut);font-size:15px}
+.gl{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:0 14px;margin:0 0 28px}.gl dt,.gl dd{margin:0;padding:7px 0;border-bottom:1px solid var(--line)}.gl dt{font-weight:700}#gall{height:min(52vh,440px);overflow-y:auto;align-content:start;margin:12px 0}#gq{width:100%}
 #checks{list-style:none;padding:0;margin:0 0 28px}#checks li{padding:9px 0;border-bottom:1px solid var(--line)}#checks b{margin-right:6px}
 .ok b{color:var(--good)}.no b,.er{color:var(--bad)}.wa b{color:light-dark(#a04400,#ffb07c)}
 #basis{padding-left:20px;margin:0;color:var(--mut)}#basis li{margin-bottom:6px}
@@ -55,15 +56,16 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mut)
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(520px,92vw);padding:22px}dialog::backdrop{background:#0008}
 .pj{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0}.pj span{flex:1;overflow-wrap:anywhere}.pj small{display:block;color:var(--mut)}
 @media(max-width:860px){.hero,main{grid-template-columns:minmax(0,1fr)}.hero{padding-block:20px 12px}}
-@media(max-width:600px){nav .in{flex-wrap:nowrap;overflow-x:auto}nav a{flex:none}#pname{flex:1 1 150px}header h1{flex-basis:100%}th,td{padding:8px 7px;font-size:14px}.f{grid-template-columns:minmax(0,1fr) 150px}}
+@media(max-width:600px){.gl{grid-template-columns:minmax(0,6.2em) minmax(0,1fr)}nav .in{flex-wrap:nowrap;overflow-x:auto}nav a{flex:none}#pname{flex:1 1 150px}header h1{flex-basis:100%}th,td{padding:8px 7px;font-size:14px}.f{grid-template-columns:minmax(0,1fr) 150px}}
 </style></head><body>
-<header><div class="in"><h1>Plant sizing tools</h1><input id="pname" aria-label="Project name" placeholder="Project name" maxlength="80"><button id="save">Save</button><button id="open">Open</button><button id="copy">Copy calc sheet</button><div id="msg" role="status"></div></div></header>
+<header><div class="in"><h1>Plant sizing tools</h1><input id="pname" aria-label="Project name" placeholder="Project name" maxlength="80"><button id="save">Save</button><button id="open">Open</button><button id="copy">Copy calc sheet</button><button id="abbr">Abbreviations</button><div id="msg" role="status"></div></div></header>
 <div id="band"><nav aria-label="Tools"><div class="in" id="nav"></div></nav>
 <div class="in"><div class="hero"><div><h2 id="ttl"></h2><div class="big" id="big"></div><div id="sub"></div></div><div id="pic"></div></div><dl id="figs"></dl></div></div>
 <div id="strip" hidden></div>
 <main class="in"><section><h3>Design inputs</h3><form id="form"></form></section>
-<section><h3>Checks</h3><ul id="checks"></ul><div id="tables"></div><h3>How it is calculated</h3><ul id="basis"></ul></section></main>
+<section><h3>Checks</h3><ul id="checks"></ul><div id="tables"></div><h3>What the abbreviations mean</h3><dl id="gl" class="gl"></dl><h3>How it is calculated</h3><ul id="basis"></ul></section></main>
 <footer><div class="in"><p>Starting values are examples; replace them with your design conditions. Results are for preliminary sizing. Confirm final selections with manufacturer ratings and the codes your site has adopted (such as IIAR 2, ASME B31.3, B31.5 and Section VIII, and the NEC), and have a licensed engineer review them before purchase or construction.</p></div></footer>
+<dialog id="gdlg" aria-labelledby="gt"><h3 id="gt">Abbreviations and terms</h3><label for="gq">Search</label><input id="gq" type="search" autocomplete="off" placeholder="TR, psig, Cv"><dl id="gall" class="gl"></dl><div class="acts"><button id="gclose">Close</button></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><h3 id="dt">Saved projects</h3><div id="list"></div><div class="acts"><button id="close">Close</button></div></dialog>
 <dialog id="mdlg" aria-labelledby="mt"><h3 id="mt">My equipment</h3><div id="mlist"></div>
 <form id="mform"><label for="mname" id="mnl">Equipment name</label><input id="mname" maxlength="60" autocomplete="off">
@@ -72,5 +74,5 @@ dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);colo
 <label for="muse">Usual use, %</label><input id="muse" inputmode="decimal" value="100"></div>
 <div id="mliq" hidden><label for="ml-sg">Specific gravity</label><input id="ml-sg" inputmode="decimal"><label for="ml-cp">Specific heat, Btu/lb·°F</label><input id="ml-cp" inputmode="decimal"><label for="ml-mu">Viscosity at working temperature, cP</label><input id="ml-mu" inputmode="decimal"><label for="ml-pv">Vapor pressure, psia<small>Use 0.5 for a mostly-water liquid near 80 °F</small></label><input id="ml-pv" inputmode="decimal" value="0.5"></div><p id="merr" role="alert"></p>
 <div class="acts"><button class="go" id="msave">Save equipment</button><button type="button" id="mclear">Clear</button><button type="button" id="mclose">Close</button></div></form><div id="mnote" role="status"></div></dialog>
-<script src="props.js"></script><script src="engine.js"></script><script src="equipment.js"></script><script src="tools.js"></script><script src="app.js"></script>
+<script src="props.js"></script><script src="engine.js"></script><script src="equipment.js"></script><script src="tools.js"></script><script src="glossary.js"></script><script src="app.js"></script>
 </body></html>

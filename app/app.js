@@ -38,6 +38,8 @@ function compute(id) {
 }
 
 // ---------- results ----------
+let legend = [];
+const terms = a => a.map(g => `<dt>${esc(g.term)}</dt><dd>${esc(g.text)}</dd>`).join('');
 function show() {
   const T = byId(S.tool); out = compute(S.tool);
   const fail = out.bad || out.err, W = Math.max($('pic').clientWidth, 280);
@@ -52,6 +54,7 @@ function show() {
   if (T.rows) { const got = fail ? [] : T.rows.from(out.raw); S.v[S.tool].rows.forEach((r, i) => { const e = $('o-r' + i); if (e) e.textContent = got[i] ? 'Adds ' + T.rows.out(got[i]) : ''; }); }
   document.querySelectorAll('#form .bad').forEach(e => e.classList.remove('bad'));
   (out.bad || []).forEach(([k]) => { const e = $('i-' + k); e?.closest('.f,label')?.classList.add('bad'); });
+  legend = glossaryFor([T.name, ...['ttl', 'big', 'sub', 'figs', 'form', 'checks', 'tables', 'basis'].map(k => $(k).innerText)].join('\n')); $('gl').innerHTML = terms(legend);
   store(); window.claude?.hot?.snapshot?.(() => S);
 }
 function curve() {
@@ -109,6 +112,10 @@ $('form').addEventListener('click', e => {
   }
 });
 
+// ---------- abbreviations ----------
+const findTerms = () => { const q = $('gq').value.trim().toLowerCase(), a = [...GLOSSARY].sort((x, y) => (y.term.toLowerCase() === q) - (x.term.toLowerCase() === q) || x.term.localeCompare(y.term)), hit = a.filter(g => g.term.toLowerCase().includes(q)), more = q.length > 2 ? a.filter(g => !hit.includes(g) && g.text.toLowerCase().includes(q)) : []; $('gall').innerHTML = terms([...hit, ...more]) || '<dd style="grid-column:1/-1">No match. Try a shorter word.</dd>'; };
+$('gq').oninput = findTerms; $('abbr').onclick = () => { $('gq').value = ''; findTerms(); $('gdlg').showModal(); }; $('gclose').onclick = () => $('gdlg').close();
+
 // ---------- navigation ----------
 $('nav').innerHTML = TOOLS.map(T => `<a href="#${T.id}" data-t="${T.id}">${T.name}</a>`).join('');
 const route = () => { const h = location.hash.slice(1); if (byId(h) && h !== S.tool) { S.tool = h; say(''); form(); document.querySelector('#nav [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
@@ -124,7 +131,7 @@ function sheet() {
   fields(T).filter(f => vis(f, v)).forEach(f => L.push(`  ${f[1]}: ${f[4].opts ? opts(f, v).find(o => o[0] === String(v[f[0]]))?.[1] : v[f[0]] + ' ' + unit(f, v)}`));
   L.push('', 'RESULT', '  ' + out.big, '  ' + out.sub, ...out.figs.map(f => `  ${f[0]}: ${f[1]} ${f[2]}`));
   out.tables.forEach(q => L.push('', q.cap.toUpperCase(), q.head.join('\t'), ...q.rows.map((r, i) => r.join('\t') + (i === q.pick ? '\t<' : ''))));
-  L.push('', 'CHECKS', ...out.checks.map(c => '  ' + { ok: 'Good', wa: 'Note', no: 'Problem' }[c[0]] + ': ' + c[1]), '', 'BASIS', ...T.basis.map(b => '  ' + b), '', 'Preliminary sizing. Confirm with manufacturer ratings and adopted codes.');
+  L.push('', 'CHECKS', ...out.checks.map(c => '  ' + { ok: 'Good', wa: 'Note', no: 'Problem' }[c[0]] + ': ' + c[1]), '', 'BASIS', ...T.basis.map(b => '  ' + b), '', 'ABBREVIATIONS', ...legend.map(g => `  ${g.term}: ${g.text}`), '', 'Preliminary sizing. Confirm with manufacturer ratings and adopted codes.');
   return L.filter(x => x !== '' || true).filter(x => x !== false && x != null).join('\n');
 }
 $('copy').onclick = async () => { if (!out.big) return say('Fix the inputs first, then copy.'); try { await navigator.clipboard.writeText(sheet()); say('Calc sheet copied. Paste it into Word, Excel or email.'); } catch { say('Your browser blocked copying.'); } };

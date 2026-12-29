@@ -94,3 +94,7 @@ test('regeneration on a cooler and on a heater cuts the outside duty by its shar
  const c={use:'cool',rg:'yes',reg:50,hf:'water',hg:100,h1:100,h2:40,cf:'pg30',cg:250,c1:28,solve:'c2',U:550,Ur:600,over:0,plate:5};
  const a=E.hxRegen(c);near(a.sec('Cooling').Q,100*498*30,1);near(a.out,70,.01);near(a.sec('Regeneration').dt,30,.01);
  const h=E.hxRegen({...c,use:'heat',hf:'water',hg:150,h1:180,cf:'water',cg:100,c1:40,c2:120,solve:'h2'});near(h.sec('Heating').Q,100*495*40,1.2);near(h.out,80,.01)});
+const Gl=require('../app/glossary.js');
+test('legend finds real uses only',()=>{const has=(s,t)=>Gl.glossaryFor(s).some(g=>g.term===t);
+ A.ok(has('Low load\n89 TR','TR'));A.ok(!has('TRAVEL','TR'));A.ok(has('Electricity\n$/kWh','kWh'));A.ok(has('80% travel at design','Travel'));A.ok(!has('Travel is credited up to five times','Travel'));A.ok(!has('scfm','cfm'));A.ok(!has('hp/TR','TR'));
+ A.equal(new Set(Gl.GLOSSARY.map(g=>g.term)).size,Gl.GLOSSARY.length)});
