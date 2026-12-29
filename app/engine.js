@@ -318,12 +318,25 @@ function nline(v) {
 }
 
 // ---------- control valves ----------
-const VALVES = {                                                       // label, FL, xT, typical full-open Cv by size
-  globe: ['Globe, equal percentage', .9, .7, [[.5, 4], [.75, 8], [1, 15], [1.5, 34], [2, 58], [2.5, 95], [3, 135], [4, 220], [6, 400], [8, 800]]],
-  vball: ['Segmented ball', .75, .4, [[1, 25], [1.5, 75], [2, 140], [3, 320], [4, 550], [6, 1100], [8, 1900]]],
-  bfly: ['Butterfly', .65, .35, [[2, 90], [3, 230], [4, 450], [6, 1100], [8, 2000], [10, 3200], [12, 4600]]] };
+const zc = o => Object.entries(o).map(([k, x]) => [+k, x]).sort((a, b) => a[0] - b[0]);
+const VALVES = {                                                       // label, FL, xT, typical full-open Cv by size, travel curve, group. Not from one maker.
+  globe: ['Globe, equal percentage', .9, .7, zc({ .5: 4, .75: 8, 1: 15, 1.5: 34, 2: 58, 2.5: 95, 3: 135, 4: 220, 6: 400, 8: 800 }), 'eq', 'Globe and angle'],
+  globel: ['Globe, linear', .9, .7, zc({ .5: 4.5, .75: 9, 1: 17, 1.5: 38, 2: 65, 2.5: 105, 3: 145, 4: 235, 6: 430, 8: 850 }), 'lin', 'Globe and angle'],
+  angle: ['Angle, equal percentage', .9, .72, zc({ 1: 17, 1.5: 38, 2: 65, 3: 150, 4: 240, 6: 450, 8: 880 }), 'eq', 'Globe and angle'],
+  trim: ['Globe, low-noise or anti-cavitation trim', .97, .8, zc({ 1: 7, 1.5: 17, 2: 30, 3: 70, 4: 120, 6: 250, 8: 450 }), 'lin', 'Globe and angle'],
+  needle: ['Needle, small flows', .95, .8, zc({ .5: .8, .75: 1.8, 1: 3 }), 'lin', 'Globe and angle'],
+  vball: ['Segmented (V-port) ball', .75, .4, zc({ 1: 25, 1.5: 75, 2: 140, 3: 320, 4: 550, 6: 1100, 8: 1900 }), 'eq', 'Rotary'],
+  ball: ['Full-port ball', .74, .15, zc({ .5: 20, .75: 45, 1: 85, 1.5: 230, 2: 420, 3: 1100, 4: 2100, 6: 5000, 8: 9500 }), 'eq', 'Rotary'],
+  plug: ['Eccentric plug', .85, .6, zc({ 1: 14, 1.5: 30, 2: 50, 3: 115, 4: 195, 6: 400, 8: 750 }), 'lin', 'Rotary'],
+  bfly: ['Butterfly, standard', .65, .35, zc({ 2: 90, 3: 230, 4: 450, 6: 1100, 8: 2000, 10: 3200, 12: 4600 }), 'eq', 'Rotary'],
+  hpbf: ['Butterfly, high performance', .67, .35, zc({ 3: 190, 4: 380, 6: 900, 8: 1750, 10: 2900, 12: 4200 }), 'eq', 'Rotary'],
+  sseat: ['Sanitary seat, control plug', .9, .7, zc({ 1: 12, 1.5: 30, 2: 55, 2.5: 90, 3: 130, 4: 220 }), 'eq', 'Sanitary'],
+  sdia: ['Sanitary diaphragm, weir', .8, .5, zc({ .5: 3, .75: 6, 1: 12, 1.5: 30, 2: 55, 2.5: 80, 3: 120, 4: 210 }), 'lin', 'Sanitary'],
+  sbf: ['Sanitary butterfly', .65, .35, zc({ 1: 20, 1.5: 55, 2: 110, 2.5: 190, 3: 290, 4: 550 }), 'eq', 'Sanitary'],
+  pinch: ['Pinch, for slurry', .7, .3, zc({ 1: 20, 1.5: 55, 2: 105, 3: 260, 4: 480, 6: 1150 }), 'eq', 'Slurry'] };
+const valveData = v => v.style === 'own' ? ['', v.oFL, v.oxT, [[+v.osize, v.ocv]], v.ochar] : VALVES[v.style];
 function valve(v) {
-  const [, FL, xT, list] = VALVES[v.style], p1 = v.p1 + 14.696, p2 = v.p2 + 14.696, dp = p1 - p2;
+  const [, FL, xT, list, curve] = valveData(v), p1 = v.p1 + 14.696, p2 = v.p2 + 14.696, dp = p1 - p2;
   if (dp <= 0) return { err: 'Outlet pressure must be below inlet pressure.' };
   let cv, choked, flash, cav, rho1, rho2, lbh, pv, dpm, x;
   if (v.svc === 'liquid' || v.svc === 'nh3l') {
@@ -346,7 +359,7 @@ function valve(v) {
     const xc = k / 1.4 * xT; x = dp / p1; choked = x >= xc; const xe = Math.min(x, xc);
     cv = lbh / (63.3 * (1 - xe / (3 * xc)) * Math.sqrt(xe * p1 * rho1)); rho2 = rho1 * p2 / p1; dpm = xc * p1;
   }
-  const trav = (c, max) => c >= max ? 100 : Math.max(100 * (1 + Math.log(c / max) / Math.log(50)), 0);
+  const trav = (c, max) => c >= max ? 100 : Math.max(100 * (curve === 'lin' ? (c / max - .02) / .98 : 1 + Math.log(c / max) / Math.log(50)), 0);
   const rows = list.map(([n, c]) => { const t = trav(cv, c), lo = trav(cv * v.turn / 100, c), id = PIPES.s40[2].find(z => z[0] === n)[1];
     return { n, c, t, lo, over: cv > c, vel: rho2 ? lbh / 3600 / rho2 / (PI / 4 * (id / 12) ** 2) : null, ok: cv <= c && t <= 85 }; });
   return { cv, choked, flash, cav, dp, dpm, x, lbh, rho1, pv, rows, best: rows.find(r => r.ok) };

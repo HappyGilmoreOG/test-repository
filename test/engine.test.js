@@ -70,3 +70,7 @@ test('own liquids: usable, and a deleted one still calculates in old projects',(
 test('equipment pressure drop three ways',()=>{const v={gpm:200,fluid:'custom',sg:1,mu:1,cp:1,pv:.3,temp:60};
  near(one('pump','phe',{q:100,dp:5},v).psi,20,.01);near(one('pump','cv',{cv:100},v).psi,4,.01);near(one('pump','gauge',{a:50,b:35,q:200,h:23.09},v).psi,5,.1);A.ok(one('pump','gauge',{a:30,b:35},v).e)});
 test('pump with head entered: 200 gpm at 100 ft, 65%',()=>{const r=E.pumpPower({fluid:'custom',sg:1,mu:1,cp:1,pv:.3,temp:60,gpm:200,head:100,eff:65});near(r.bhp,200*100/3960/.65,.1);A.equal(r.motor,10);near(r.psi,43.3,.1)});
+test('valve styles: sizes rise with Cv, every style sizes, linear travel, own data',()=>{
+ const v={svc:'liquid',fluid:'custom',sg:1,mu:1,cp:1,pv:.3,temp:60,gpm:5,p1:60,p2:35,turn:20};
+ for(const k in E.VALVES){const L=E.VALVES[k][3];A.ok(L.every((x,i)=>!i||x[0]>L[i-1][0]&&x[1]>L[i-1][1]),k);const r=E.valve({...v,style:k});A.ok(r.best,k);near(r.cv,1,.2,k)}
+ const o=E.valve({...v,style:'own',osize:'2',ocv:2,oFL:.9,oxT:.7,ochar:'lin'});near(o.rows[0].t,(.5-.02)/.98*100,.3);A.equal(o.best.n,2)});
