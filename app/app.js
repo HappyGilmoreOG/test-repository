@@ -10,6 +10,7 @@ function fill(s) {
   if (s.v?.pump && !s.v.pump.rows) s.v.pump.rows = [];                 // saved before pump equipment existed: its drop is in the single field
   const v = {}; TOOLS.forEach(T => v[T.id] = { ...defaults(T), ...(s.v?.[T.id] || {}) }); TOOLS.forEach(T => { if (T.rows) v[T.id].rows = v[T.id].rows.map(r => Equip.migrate(T.id, r)); }); return { tool: byId(s.tool) ? s.tool : 'pipe', name: s.name || '', id: s.id || '', saved: s.saved || '', v }; }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const hasRows = (T, v) => T.rows && (!T.rows.show || T.rows.show(v));
 const vis = (f, v) => !f[4].show || f[4].show(v), unit = (f, v) => typeof f[2] === 'function' ? f[2](v) : f[2], opts = (f, v) => typeof f[4].opts === 'function' ? f[4].opts(v) : f[4].opts;
 const num = x => typeof x === 'number' ? x : x == null || String(x).trim() === '' ? NaN : +String(x).replace(/,/g, '');
 
@@ -22,7 +23,7 @@ function compute(id) {
     if (!vis(f, v)) { if (!isFinite(n)) c[f[0]] = f[3]; continue; }
     if (!(n >= f[4].min && n <= f[4].max) || (f[4].int && n % 1)) bad.push([f[0], `${f[1]}: enter ${f[4].int ? 'a whole number' : 'a number'} from ${nf(f[4].min)} to ${nf(f[4].max)}.`]);
   }
-  if (T.rows) c.rows = v.rows.map((r, i) => {
+  if (T.rows && !hasRows(T, v)) c.rows = []; else if (T.rows) c.rows = v.rows.map((r, i) => {
     const o = { ...r };
     Equip.inputs(id, r).forEach(([k, l, , q]) => {
       const n = num(r[k]); if (Array.isArray(q)) { if (isFinite(n)) o[k] = n; return; }
@@ -70,10 +71,10 @@ function form() {
     const gone = o.some(q => q[0] === String(val)) ? '' : `<option value="${esc(val)}" selected>Choose again</option>`;
     return `<select id="${id}" ${k}>${gone}${[...g].map(([n, q]) => n ? `<optgroup label="${n}">${q.map(one).join('')}</optgroup>` : q.map(one).join('')).join('')}</select>`; };
   const pulls = (T.pulls || []).map((p, i) => `<button type="button" data-pull="${i}">${p[0]}</button>`).join('');
-  const rows = T.rows ? `<fieldset><legend>${T.rows.h}</legend>${T.rows.help ? `<p class="help">${T.rows.help}</p>` : ''}<div class="add"><label for="eqpick">Pick equipment to add</label>${picker(S.tool)}<button type="button" class="go" data-add>Add</button></div><div class="acts"><button type="button" data-mine>Create my own equipment</button></div>${v.rows.map((r, i) => `<div class="row"><label class="l">${esc(Equip.item(S.tool, r).label)}<input id="i-r${i}name" data-r="${i}" data-k="name" maxlength="60" value="${esc(r.name)}"></label>${Equip.inputs(S.tool, r).map(([k, l, , q]) => `<label>${l}${Array.isArray(q) ? sel('i-r' + i + k, q, r[k], `data-r="${i}" data-k="${k}"`) : `<input id="i-r${i}${k}" data-r="${i}" data-k="${k}" inputmode="${q.min < 0 ? 'text' : 'decimal'}" value="${esc(r[k])}">`}</label>`).join('')}<output id="o-r${i}"></output><button type="button" data-del="${i}" aria-label="Remove ${esc(r.name)}">Remove</button></div>`).join('')}</fieldset>` : '';
-  $('form').innerHTML = (pulls ? `<div class="acts">${pulls}</div>` : '') + rows + T.groups.map(([h, fs]) => { const q = fs.filter(f => vis(f, v)); return q.length ? `<fieldset><legend>${h}</legend>${q.map(f => {
+  const rows = hasRows(T, v) ? `<fieldset><legend>${T.rows.h}</legend>${T.rows.help ? `<p class="help">${T.rows.help}</p>` : ''}<div class="add"><label for="eqpick">Pick equipment to add</label>${picker(S.tool)}<button type="button" class="go" data-add>Add</button></div><div class="acts"><button type="button" data-mine>Create my own equipment</button></div>${v.rows.map((r, i) => `<div class="row"><label class="l">${esc(Equip.item(S.tool, r).label)}<input id="i-r${i}name" data-r="${i}" data-k="name" maxlength="60" value="${esc(r.name)}"></label>${Equip.inputs(S.tool, r).map(([k, l, , q]) => `<label>${l}${Array.isArray(q) ? sel('i-r' + i + k, q, r[k], `data-r="${i}" data-k="${k}"`) : `<input id="i-r${i}${k}" data-r="${i}" data-k="${k}" inputmode="${q.min < 0 ? 'text' : 'decimal'}" value="${esc(r[k])}">`}</label>`).join('')}<output id="o-r${i}"></output><button type="button" data-del="${i}" aria-label="Remove ${esc(r.name)}">Remove</button></div>`).join('')}</fieldset>` : '';
+  $('form').innerHTML = (pulls ? `<div class="acts">${pulls}</div>` : '') + (T.rows?.after ? '' : rows) + T.groups.map(([h, fs], gi) => { const q = fs.filter(f => vis(f, v)), tail = T.rows?.after === gi + 1 ? rows : ''; return (q.length ? `<fieldset><legend>${h}</legend>${q.map(f => {
     const id = 'i-' + f[0], hint = f[4].hint ? `<small>${f[4].hint}</small>` : '';
-    return f[4].opts ? `<div class="f w"><label for="${id}">${f[1]}${hint}</label>${sel(id, opts(f, v), v[f[0]], `data-f="${f[0]}"`)}</div>` : `<div class="f"><label for="${id}">${f[1]}${hint}</label><div class="u"><input id="${id}" data-f="${f[0]}" inputmode="${f[4].min < 0 ? 'text' : 'decimal'}" value="${esc(v[f[0]])}"><span>${unit(f, v)}</span></div></div>`; }).join('')}</fieldset>` : ''; }).join('') + '<div class="acts">' + (LIQ_TOOLS.includes(S.tool) ? '<button type="button" data-liq>Create my own liquid</button>' : '') + '<button type="button" data-reset>Reset this tool to the example</button></div>';
+    return f[4].opts ? `<div class="f w"><label for="${id}">${f[1]}${hint}</label>${sel(id, opts(f, v), v[f[0]], `data-f="${f[0]}"`)}</div>` : `<div class="f"><label for="${id}">${f[1]}${hint}</label><div class="u"><input id="${id}" data-f="${f[0]}" inputmode="${f[4].min < 0 ? 'text' : 'decimal'}" value="${esc(v[f[0]])}"><span>${unit(f, v)}</span></div></div>`; }).join('')}</fieldset>` : '') + tail; }).join('') + '<div class="acts">' + (LIQ_TOOLS.includes(S.tool) ? '<button type="button" data-liq>Create my own liquid</button>' : '') + '<button type="button" data-reset>Reset this tool to the example</button></div>';
   if (a && a.startsWith('i-')) $(a)?.focus();
   show();
 }
@@ -117,7 +118,7 @@ let lastW = 0; const ro = new ResizeObserver(() => { const w = $('pic').clientWi
 // ---------- calc sheet ----------
 function sheet() {
   const T = byId(S.tool), v = S.v[S.tool], L = [T.title, S.name && 'Project: ' + S.name, 'Date: ' + new Date().toLocaleDateString(), '', 'INPUTS'];
-  if (T.rows) v.rows.forEach((r, i) => L.push(`  ${r.name} (${Equip.item(S.tool, r).label}) | ` + Equip.inputs(S.tool, r).map(([k, l, , q]) => `${l}: ${Array.isArray(q) ? q.find(o => o[0] === String(r[k]))?.[1] : r[k]}`).join(' | ') + ' | Adds ' + T.rows.out(T.rows.from(out.raw)[i])));
+  if (hasRows(T, v)) v.rows.forEach((r, i) => L.push(`  ${r.name} (${Equip.item(S.tool, r).label}) | ` + Equip.inputs(S.tool, r).map(([k, l, , q]) => `${l}: ${Array.isArray(q) ? q.find(o => o[0] === String(r[k]))?.[1] : r[k]}`).join(' | ') + ' | Adds ' + T.rows.out(T.rows.from(out.raw)[i])));
   fields(T).filter(f => vis(f, v)).forEach(f => L.push(`  ${f[1]}: ${f[4].opts ? opts(f, v).find(o => o[0] === String(v[f[0]]))?.[1] : v[f[0]] + ' ' + unit(f, v)}`));
   L.push('', 'RESULT', '  ' + out.big, '  ' + out.sub, ...out.figs.map(f => `  ${f[0]}: ${f[1]} ${f[2]}`));
   out.tables.forEach(q => L.push('', q.cap.toUpperCase(), q.head.join('\t'), ...q.rows.map((r, i) => r.join('\t') + (i === q.pick ? '\t<' : ''))));

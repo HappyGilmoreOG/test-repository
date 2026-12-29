@@ -139,6 +139,11 @@ function pump(v) {
     curve: Array.from({ length: 25 }, (_, i) => { const q = v.gpm * 1.4 * i / 24; return [q, at(q).h * (1 + v.margin / 100)]; }) };
 }
 
+function pumpPower(v) {                                                // head already known
+  const f = liquid(v.fluid, v.temp, v), whp = v.gpm * v.head * f.rho / 62.37 / 3960, bhp = whp / (v.eff / 100);
+  return { f, whp, bhp, motor: pick(MOTORS, bhp * 1.15), psi: v.head * f.rho / 144 };
+}
+
 // ---------- heat exchanger ----------
 function hx(v) {
   const err = m => ({ err: m }), steamHot = v.hf === 'steam', evap = v.cf === 'nh3', cu = () => v;
@@ -390,6 +395,6 @@ function elec(v) {
     start: big && xf ? big.a * (big.kind === 'vfd' ? 1 : 6) * R3 * V / 1000 / xf * v.z : 0 };
 }
 
-return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, hx, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
+return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, pumpPower, hx, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
 })();
 if (typeof module !== 'undefined') module.exports = Eng;

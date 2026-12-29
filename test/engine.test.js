@@ -69,3 +69,4 @@ test('slurry density by mass balance, and every liquid works in every liquid too
 test('own liquids: usable, and a deleted one still calculates in old projects',()=>{E.setLiquids([{id:'a',name:'Syrup',sg:1.2,cp:.7,mu:30,pv:.4,del:1}],()=>false);near(E.liquid('my-a',60).rho,1.2*62.37,.01);A.ok(!E.LIQUIDS.some(x=>x[0]==='my-a'));E.setLiquids()});
 test('equipment pressure drop three ways',()=>{const v={gpm:200,fluid:'custom',sg:1,mu:1,cp:1,pv:.3,temp:60};
  near(one('pump','phe',{q:100,dp:5},v).psi,20,.01);near(one('pump','cv',{cv:100},v).psi,4,.01);near(one('pump','gauge',{a:50,b:35,q:200,h:23.09},v).psi,5,.1);A.ok(one('pump','gauge',{a:30,b:35},v).e)});
+test('pump with head entered: 200 gpm at 100 ft, 65%',()=>{const r=E.pumpPower({fluid:'custom',sg:1,mu:1,cp:1,pv:.3,temp:60,gpm:200,head:100,eff:65});near(r.bhp,200*100/3960/.65,.1);A.equal(r.motor,10);near(r.psi,43.3,.1)});
