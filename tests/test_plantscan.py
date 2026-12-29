@@ -7,7 +7,7 @@ import threading
 import pytest
 from fakes import click_modbus, click_udp, host_eng, http, identity, logix, mitsubishi, modicon, nbstat, serve_tcp, serve_udp, siemens
 
-from plantscan import engine, industrial, net, office
+from plantscan import engine, industrial, net, office, storage
 from plantscan.model import PLC, SERVER, Device
 
 T = 0.5
@@ -228,7 +228,7 @@ def test_whole_scan_and_window(tmp_path):
     from plantscan.gui import MainWindow
     QSettings.setPath(QSettings.Format.NativeFormat, QSettings.Scope.UserScope, str(tmp_path))
     QApplication.instance() or QApplication([])
-    window = MainWindow()
+    window = MainWindow(tmp_path / "scans", tmp_path / "last.json")
     window.range.setEditText("127.0.0.21-23")
     window.start()
     loop = QEventLoop()
@@ -242,6 +242,50 @@ def test_whole_scan_and_window(tmp_path):
         rows = list(csv.DictReader(f))
     assert [(r["Type"], r["Project"] or r["Name"]) for r in rows] == [
         (PLC, "Filler"), (PLC, "SKID"), (SERVER, "SQLSRV01")]
+    # The finished scan comes back when the program is opened again.
+    again = MainWindow(tmp_path / "scans", tmp_path / "last.json")
+    assert again.filter.rowCount() == 3 and "Your last scan" in again.banner.text()
+
+
+# ------------------------------------------------------------ saved scans
+
+def test_save_and_open_without_a_network(tmp_path, monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication, QInputDialog
+
+    from plantscan.gui import MainWindow
+    QApplication.instance() or QApplication([])
+    window = MainWindow(tmp_path / "scans", tmp_path / "last.json")
+    window.taken, window.scanned_range = "2026-01-31 14:05", "10.0.0.0/24"
+    plc = Device("10.0.0.5", kind=PLC, model="1756-L83E/B", project="HTST", details=[("Slot 0", "1756-L83E/B")])
+    window.put(plc)
+    window.put(Device("10.0.0.9", kind=SERVER, name="Zoë"))
+    window.search.setText("HTST")  # a filter must not cut devices from the file
+    monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: ("Plant 1: Filler/HTST", True))
+    window.save_scan()
+
+    other = MainWindow(tmp_path / "scans", tmp_path / "last.json")
+    path, = storage.saved(tmp_path / "scans")
+    other.open_scan(path)
+    assert other.current_scan() == window.current_scan()
+    assert other.range.currentText() == "10.0.0.0/24" and "2026-01-31 14:05" in other.banner.text()
+    other.fill_saved_menu()
+    assert "Plant 1- Filler-HTST" in [a.text() for a in other.saved_menu.actions()]
+
+
+@pytest.mark.parametrize("text", ["", "[]", "{}", '{"format": 2}',
+                                  '{"format":1,"range":"","taken":"","devices":[{"ip":"calc.exe"}]}'])
+def test_bad_scan_files_are_refused(tmp_path, text):
+    path = tmp_path / "x.json"
+    path.write_text(text)
+    with pytest.raises(ValueError, match="not a saved scan"):
+        storage.load(path)
+
+
+def test_scan_file_names():
+    assert storage.file_name("CON") == "_CON.plantscan.json"
+    with pytest.raises(ValueError):
+        storage.file_name(" . ")
 
 
 def test_stop_ends_the_scan():

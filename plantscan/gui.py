@@ -9,17 +9,18 @@ import subprocess
 import sys
 import threading
 from importlib import resources
+from pathlib import Path
 
-from PySide6.QtCore import QSettings, QSortFilterProxyModel, Qt, QThread, QUrl, Signal
+from PySide6.QtCore import QSettings, QSortFilterProxyModel, QStandardPaths, Qt, QThread, QUrl, Signal
 from PySide6.QtGui import QAction, QColor, QDesktopServices, QIcon, QStandardItem, QStandardItemModel
 from PySide6.QtNetwork import QAbstractSocket, QNetworkInterface
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QComboBox, QFileDialog, QHBoxLayout, QHeaderView, QLabel,
+    QAbstractItemView, QApplication, QComboBox, QFileDialog, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
     QLineEdit, QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton, QSplitter, QTableView,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from . import __version__
+from . import __version__, storage
 from .engine import Options, scan
 from .model import PLC, SERVER, UNKNOWN, WINDOWS, Device
 from .net import parse_targets
@@ -95,8 +96,15 @@ class Filter(QSortFilterProxyModel):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, scans: Path | None = None, last_scan: Path | None = None):
         super().__init__()
+        places = QStandardPaths.StandardLocation
+        self.scans = scans or Path(
+            QStandardPaths.writableLocation(places.DocumentsLocation)) / "Plant Network Scanner"
+        self.last_scan = last_scan or Path(
+            QStandardPaths.writableLocation(places.GenericDataLocation)) / "PlantNetworkScanner" / "last scan.json"
+        self.taken = ""
+        self.scanned_range = ""
         self.setWindowTitle(f"Plant Network Scanner {__version__}")
         self.resize(1400, 760)
         self.settings = QSettings("PlantNetworkScanner", "PlantNetworkScanner")
@@ -122,6 +130,10 @@ class MainWindow(QMainWindow):
         self.button.clicked.connect(self.toggle)
         self.export = QPushButton("Export…")
         self.export.clicked.connect(self.export_csv)
+        self.saved = QPushButton("Saved scans")
+        self.saved_menu = QMenu(self.saved)
+        self.saved_menu.aboutToShow.connect(self.fill_saved_menu)
+        self.saved.setMenu(self.saved_menu)
         top = QHBoxLayout()
         top.addWidget(QLabel("Scan range"))
         top.addWidget(self.range, 1)
@@ -129,6 +141,7 @@ class MainWindow(QMainWindow):
             top.addWidget(QLabel(label))
             top.addWidget(widget)
         top.addWidget(self.button)
+        top.addWidget(self.saved)
         top.addWidget(self.export)
 
         self.search = QLineEdit(placeholderText="Filter by anything: name, model, project, serial…",
@@ -167,16 +180,26 @@ class MainWindow(QMainWindow):
         split.addWidget(self.details)
         split.setSizes([470, 200])
 
+        self.banner = QLabel(textFormat=Qt.TextFormat.PlainText)
+        self.banner.setStyleSheet("background: #fff3cd; color: #5c4400; padding: 6px; border-radius: 4px;")
+        self.banner.hide()
+
         body = QWidget()
         layout = QVBoxLayout(body)
         layout.addLayout(top)
         layout.addLayout(second)
+        layout.addWidget(self.banner)
         layout.addWidget(split, 1)
         self.setCentralWidget(body)
         self.bar = QProgressBar(maximumWidth=260)
         self.bar.hide()
         self.statusBar().addPermanentWidget(self.bar)
         self.statusBar().showMessage("Ready. Only scan networks you are responsible for.")
+        if self.last_scan.exists():
+            try:
+                self.show_scan(storage.load(self.last_scan), "Your last scan")
+            except (OSError, ValueError):
+                pass  # a convenience only; never stop the app from opening
 
     # ---------------------------------------------------------- scanning
     def toggle(self):
@@ -198,9 +221,9 @@ class MainWindow(QMainWindow):
         for key, value in (("range", self.range.currentText()), ("speed", self.speed.currentText()),
                            ("community", self.community.text())):
             self.settings.setValue(key, value)
-        self.model.removeRows(0, self.model.rowCount())
-        self.rows.clear()
-        self.details.clear()
+        self.clear()
+        self.taken, self.scanned_range = storage.now(), self.range.currentText()
+        self.saved.setEnabled(False)
         options = Options(workers=SPEEDS[self.speed.currentText()], snmp_community=self.community.text().strip())
         self.thread = ScanThread(targets, options, self)
         self.thread.device.connect(self.put)
@@ -210,6 +233,14 @@ class MainWindow(QMainWindow):
         self.button.setText("Stop")
         self.bar.show()
         self.thread.start()
+
+    def clear(self):
+        self.model.removeRows(0, self.model.rowCount())
+        self.rows.clear()
+        self.details.clear()
+        self.banner.hide()
+        while self.kinds.count() > 1:
+            self.kinds.removeItem(1)
 
     def on_progress(self, label: str, done: int, total: int):
         self.bar.setMaximum(total)
@@ -223,6 +254,12 @@ class MainWindow(QMainWindow):
         self.button.setText("Scan")
         self.button.setEnabled(True)
         self.bar.hide()
+        self.saved.setEnabled(True)
+        if self.rows and not stopped:
+            try:
+                storage.save(self.last_scan, self.current_scan())
+            except OSError:
+                pass
         known = sum(item.data(Qt.ItemDataRole.UserRole).kind != UNKNOWN for item in self.rows.values())
         self.statusBar().showMessage(
             f"{'Stopped' if stopped else 'Done'}: {len(self.rows)} devices found, {known} identified")
@@ -246,6 +283,74 @@ class MainWindow(QMainWindow):
             self.kinds.addItem(dev.kind, dev.kind)
         if (current := self.selected()) and current.ip == dev.ip:
             self.show_details()
+
+    # ------------------------------------------------------- saved scans
+    def current_scan(self) -> storage.SavedScan:
+        """Every device, whatever the filter is showing."""
+        devices = [item.data(Qt.ItemDataRole.UserRole) for item in self.rows.values()]
+        return storage.SavedScan(self.scanned_range, self.taken, devices)
+
+    def fill_saved_menu(self):
+        menu = self.saved_menu
+        menu.clear()
+        menu.addAction("Save this scan…", self.save_scan).setEnabled(bool(self.rows))
+        menu.addSeparator()
+        paths = storage.saved(self.scans)
+        for path in paths:
+            name = path.name.removesuffix(storage.SUFFIX)
+            menu.addAction(name.replace("&", "&&"), lambda path=path: self.open_scan(path))
+        if not paths:
+            menu.addAction("No saved scans yet").setEnabled(False)
+        menu.addSeparator()
+        menu.addAction("Open a scan file…", self.browse_scan)
+        menu.addAction("Show the folder (rename, delete, share)", self.show_folder)
+
+    def save_scan(self):
+        name, accepted = QInputDialog.getText(self, "Save this scan", "Name, such as the plant or line:",
+                                              text=f"Scan {self.taken.replace(':', '.')}")
+        if not accepted:
+            return
+        try:
+            path = self.scans / storage.file_name(name)
+            if path.exists() and QMessageBox.question(
+                    self, "Save this scan", f"Replace the saved scan “{name}”?") != QMessageBox.StandardButton.Yes:
+                return
+            storage.save(path, self.current_scan())
+        except (OSError, ValueError) as err:
+            QMessageBox.warning(self, "Save this scan", f"Could not save it:\n{err}")
+            return
+        self.statusBar().showMessage(f"Saved. Reopen it any time from Saved scans. File: {path}")
+
+    def browse_scan(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Open a scan", str(self.scans), "Saved scans (*.json)")
+        if path:
+            self.open_scan(Path(path))
+
+    def open_scan(self, path: Path):
+        try:
+            self.show_scan(storage.load(path), path.name.removesuffix(storage.SUFFIX))
+        except (OSError, ValueError) as err:
+            QMessageBox.warning(self, "Open a scan", f"Could not open {path.name}:\n{err}")
+
+    def show_scan(self, scan: storage.SavedScan, name: str):
+        self.clear()
+        self.search.clear()
+        self.taken, self.scanned_range = scan.taken, scan.range
+        self.range.setEditText(scan.range)
+        for dev in scan.devices:
+            self.put(dev)
+        self.banner.setText(f"{name}: scanned {scan.taken}. This is what was found then, not what is online now. "
+                            "Press Scan to check again.")
+        self.banner.show()
+        self.statusBar().showMessage(f"{len(self.rows)} devices in this saved scan")
+
+    def show_folder(self):
+        try:
+            self.scans.mkdir(parents=True, exist_ok=True)
+        except OSError as err:
+            QMessageBox.warning(self, "Saved scans", str(err))
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.scans)))
 
     # ----------------------------------------------------------- viewing
     def refilter(self):
@@ -278,7 +383,8 @@ class MainWindow(QMainWindow):
         add("Copy row", lambda: QApplication.clipboard().setText(
             "\t".join(getattr(dev, field) for _, field in COLUMNS)))
         menu.addSeparator()
-        page = next((v for k, v in dev.details if k == "Web page"), f"http://{dev.ip}/")
+        page = next((v for k, v in dev.details if k == "Web page" and v.startswith(("http://", "https://"))),
+                    f"http://{dev.ip}/")
         add("Open web page", lambda: QDesktopServices.openUrl(QUrl(page)))
         if sys.platform == "win32":
             add("Remote Desktop", lambda: subprocess.Popen(["mstsc", f"/v:{dev.ip}"]))

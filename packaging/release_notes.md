@@ -10,6 +10,8 @@ AutomationDirect PLCs, Windows computers and servers, Ignition, SQL Server and
 SNMP devices. Project names come from ControlLogix, CompactLogix and Unity-era
 Modicon PLCs.
 
+**Saved scans:** save a scan under a name and reopen it later, even offline.
+
 **Early version:** tested on simulated devices, not yet on real PLCs. It only
 reads identification data, but use the **Gentle** speed on control networks and
 try one non-critical device first. Only scan networks you are responsible for.

@@ -18,6 +18,11 @@ Your own network is filled in already. Press **Scan**. Click a device for
 everything it said, right-click for its web page or Remote Desktop, and
 **Export** saves the list for Excel.
 
+**Saved scans → Save this scan** keeps the whole list under a name, and the same
+menu reopens it later with no network needed. Scans are files in *Documents\Plant
+Network Scanner*, so you can copy one to another PC. The last finished scan also
+comes back by itself when you open the app.
+
 From source: `pip install .` then `python -m plantscan` (Python 3.10+).
 
 ## What it can identify
