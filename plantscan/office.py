@@ -172,7 +172,7 @@ class _SameHostOnly(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def _get(url: str, timeout: float) -> tuple[str, str]:
+def http_get(url: str, timeout: float) -> tuple[str, str]:
     """(Server header, first 64 KB of the page). Ignores any system proxy."""
     opener = urllib.request.build_opener(
         urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=_tls()), _SameHostOnly())
@@ -185,7 +185,7 @@ def _get(url: str, timeout: float) -> tuple[str, str]:
 
 
 def web(dev: Device, timeout: float, port: int = 80, scheme: str = "http") -> None:
-    server, page = _get(f"{scheme}://{dev.ip}:{port}/", timeout)
+    server, page = http_get(f"{scheme}://{dev.ip}:{port}/", timeout)
     title = re.search(r"<title[^>]*>(.*?)</title>", page, re.I | re.S)
     dev.add("Web page", f"{scheme}://{dev.ip}:{port}/")
     dev.add("Web page title", html.unescape(title[1]) if title else "")
@@ -194,7 +194,7 @@ def web(dev: Device, timeout: float, port: int = 80, scheme: str = "http") -> No
 
 def ignition(dev: Device, timeout: float, port: int = 8088) -> None:
     """Ignition's gateway info page, a list of Key=Value pairs."""
-    _, page = _get(f"http://{dev.ip}:{port}/system/gwinfo", timeout)
+    _, page = http_get(f"http://{dev.ip}:{port}/system/gwinfo", timeout)
     info = dict(p.split("=", 1) for p in re.split(r"[;\r\n]+", page) if "=" in p)
     if "ContextStatus" not in info:
         return
@@ -315,7 +315,7 @@ HINTS = [
     (r"Synology|QNAP|DiskStation|TrueNAS", "File server (Linux / NAS)"),
     (r"Moxa|Lantronix|Digi (One|Connect)|Anybus", "Serial / protocol gateway"),
     (r"Mitsubishi Electric|Rockwell|Allen-Brad|Siemens AG|Schneider|Telemecanique|Omron|Beckhoff|WAGO|Phoenix Contact"
-     r"|AutomationDirect|Host Engineering|FACTS Engineering|JTEKT Electronics",
+     r"|AutomationDirect|Host Engineering|FACTS Engineering|JTEKT Electronics|ifm electronic",
      "Industrial device"),
     (r"Linux|Ubuntu|Debian|OpenSSH", "Linux device"),
 ]

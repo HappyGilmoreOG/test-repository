@@ -43,6 +43,7 @@ From source: `pip install .` then `python -m plantscan` (Python 3.10+).
 | AutomationDirect Do-more, BRX, DirectLOGIC Ethernet modules | As that family; exact model only if EtherNet/IP is on | No |
 | AutomationDirect CLICK | As "CLICK", plus firmware over Modbus | No |
 | AutomationDirect Productivity | Exact model only if EtherNet/IP is on, otherwise "probably", from its network card | No |
+| ifm IO-Link masters (AL1xxx) | Yes, plus serial, application tag, and the **sensor on each port** | n/a |
 | Windows PCs and servers | Computer name, domain, Windows version | n/a |
 | Ignition, SQL Server | Version | Gateway / instance name |
 | Switches, printers, UPSes | From SNMP or their web page | n/a |
@@ -57,6 +58,10 @@ Mitsubishi "Industrial device". Add the port to `SLMP_PORTS` in
 
 **AutomationDirect:** the Do-more / BRX reply is also what Host Engineering's
 remote I/O bases and drive interfaces send, so those show as this PLC family too.
+
+**ifm:** sensor names come from the master's web interface (IoT Core). If that is
+password protected, or on a port the PC cannot reach, only the EtherNet/IP
+versions still give their model.
 
 **Through a router**, network card makers are not visible, and a device that
 blocks everything will not appear.

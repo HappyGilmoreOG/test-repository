@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import io
+import json
 import os
 import struct
 import sys
@@ -166,6 +167,35 @@ def test_automationdirect_questions_are_not_sent_to_other_brands():
     port = serve_udp(asked.append)
     assert not industrial.automation_direct(Device("127.0.0.1", mac_vendor="Dell Inc."), 0.2, port, port)
     assert not asked
+
+
+# ------------------------------------------------------------------- ifm
+
+def iot_core():
+    def page(code, value=None):
+        return json.dumps({"cid": -1, "data": {"value": value}, "code": code} if code == 200 else
+                          {"cid": -1, "code": code})
+    port = "iolinkmaster/port[{}]/iolinkdevice/{}".format
+    points = {"deviceinfo/productcode": page(200, "AL1322"), "deviceinfo/serialnumber": page(200, "000201234567"),
+              "deviceinfo/swrevision": page(200, "3.1.29"), "devicetag/applicationtag": page(200, "CIP skid 2"),
+              port(1, "productname"): page(200, "TV7105"), port(1, "serial"): page(200, "123"),
+              port(1, "applicationspecifictag"): page(200, "***"), port(2, "productname"): page(503),
+              port(3, "productname"): page(200, "PI2794"), port(3, "applicationspecifictag"): page(200, "LT-101"),
+              port(4, "productname"): page(400)}
+    return http({f"/{path}/getdata": body for path, body in points.items()})
+
+
+def test_ifm_master_lists_its_sensors():
+    d = Device("127.0.0.1", mac_vendor="ifm electronic gmbh")
+    assert industrial.ifm_io_link(d, T, serve_tcp(iot_core()))
+    assert (d.kind, d.model, d.name, d.firmware) == ("IO-Link master", "AL1322", "CIP skid 2", "3.1.29")
+    assert [x for x in d.details if x[0].startswith("Port")] == [
+        ("Port 1", "TV7105, s/n 123"), ("Port 2", "No IO-Link device"), ("Port 3", "PI2794, tag LT-101")]
+
+
+def test_other_web_servers_are_not_ifm():
+    assert not industrial.ifm_io_link(dev(), T, serve_tcp(http({"/": "<title>Line 1</title>"})))
+    assert not industrial.ifm_io_link(Device("127.0.0.1", mac_vendor="Dell Inc."), T, serve_tcp(iot_core()))
 
 
 # ------------------------------------------------------- computers, SNMP

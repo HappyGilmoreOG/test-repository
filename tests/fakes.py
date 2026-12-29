@@ -131,7 +131,10 @@ def nbstat(name: str, domain: str, dc=False):
 
 def http(pages: dict[str, str], server="test"):
     def handler(sock):
-        path = sock.recv(4096).split(b" ")[1].decode()
+        request = sock.recv(4096)
+        if not request:  # just checking that the port is open
+            return
+        path = request.split(b" ")[1].decode()
         body = pages.get(path, "").encode()
         status = "200 OK" if path in pages else "404 Not Found"
         sock.sendall(f"HTTP/1.0 {status}\r\nServer: {server}\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body)

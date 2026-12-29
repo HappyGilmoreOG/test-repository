@@ -1,5 +1,5 @@
 """Industrial probes: EtherNet/IP (Allen-Bradley), Modbus (Modicon), Siemens S7,
-Mitsubishi MELSEC, AutomationDirect.
+Mitsubishi MELSEC, AutomationDirect, ifm IO-Link masters.
 
 Every request here is a read of identification data. Nothing writes to a
 device, changes its mode, or opens an I/O connection.
@@ -7,6 +7,7 @@ device, changes its mode, or opens an I/O connection.
 
 from __future__ import annotations
 
+import json
 import re
 import socket
 import struct
@@ -15,6 +16,7 @@ from pycomm3.cip.status_info import PRODUCT_TYPES, VENDORS
 
 from .model import PLC, Device, clean
 from .net import recv_exact, tcp_state, udp_ask
+from .office import http_get
 
 # --------------------------------------------------------------- EtherNet/IP
 
@@ -526,8 +528,63 @@ def automation_direct(dev: Device, timeout: float, hap_port: int = 28784, click_
     return False
 
 
+# -------------------------------------------------------- ifm IO-Link masters
+
+IOT_CORE_OK = (200, 230, 231, 232, 233)  # the 23x codes are "OK, but..." remarks
+IOT_CORE_NO_DEVICE = 503
+
+
+def ifm_io_link(dev: Device, timeout: float, port: int = 80) -> bool:
+    """The master's own web interface (IoT Core). Only its 'getdata' reads are used."""
+    maker = f"{dev.vendor} {dev.mac_vendor}".strip()
+    if maker and not re.search(r"\bifm\b", maker, re.I) or tcp_state(dev.ip, port, timeout) != "open":
+        return False
+
+    def read(path: str) -> tuple[int, str]:
+        """(code, value); code 0 when the answer makes no sense."""
+        try:
+            _, body = http_get(f"http://{dev.ip}:{port}/{path}/getdata", timeout)
+            reply = json.loads(body)
+            return int(reply["code"]), clean(str((reply.get("data") or {}).get("value", "")))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return 0, ""
+
+    def text(path: str) -> str:
+        code, value = read(path)
+        return value if code in IOT_CORE_OK else ""
+
+    product = text("deviceinfo/productcode")
+    if not product:
+        return False
+    dev.kind, dev.model, dev.ot_identified = "IO-Link master", product, True
+    dev.vendor = text("deviceinfo/vendor") or "ifm electronic"
+    dev.serial = text("deviceinfo/serialnumber") or dev.serial
+    dev.firmware = text("deviceinfo/swrevision") or dev.firmware
+    dev.add("Found with", "ifm IoT Core")
+    dev.add("Fieldbus", text("deviceinfo/fieldbustype"))
+    tag = text("devicetag/applicationtag")
+    dev.add("Application tag", tag)
+    if tag != product:  # the factory setting is just the model
+        dev.fill(name=tag)
+    for number in range(1, 9):
+        base = f"iolinkmaster/port[{number}]/iolinkdevice"
+        code, name = read(f"{base}/productname")
+        if code == IOT_CORE_NO_DEVICE or code in IOT_CORE_OK and not name:
+            dev.add(f"Port {number}", "No IO-Link device")
+        elif code in IOT_CORE_OK:
+            serial, label = text(f"{base}/serial"), text(f"{base}/applicationspecifictag").strip("* ")
+            dev.add(f"Port {number}", name + (f", s/n {serial}" if serial else "") + (f", tag {label}" if label else ""))
+        else:  # this master has no such port
+            break
+    return True
+
+
 def probe(dev: Device, timeout: float) -> None:
-    if ethernet_ip(dev, timeout) or siemens_s7(dev, timeout) or melsec(dev, timeout):
+    if ethernet_ip(dev, timeout):
+        if re.search(r"\bifm\b", dev.vendor, re.I):
+            ifm_io_link(dev, timeout)
+        return
+    if ifm_io_link(dev, timeout) or siemens_s7(dev, timeout) or melsec(dev, timeout):
         return
     modbus(dev, timeout)
     if not dev.ot_identified:

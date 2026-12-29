@@ -29,7 +29,7 @@ COLUMNS = [("IP address", "ip"), ("Type", "kind"), ("Name", "name"), ("Model", "
            ("Project", "project"), ("Manufacturer", "vendor"), ("Firmware", "firmware"),
            ("Serial", "serial"), ("MAC address", "mac")]
 WIDTHS = [115, 155, 160, 250, 170, 190, 95, 95, 130]
-KIND_COLORS = {PLC: "#1b7f3b", "Remote I/O rack": "#1b7f3b", "I/O": "#1b7f3b", "HMI": "#7a3fb0",
+KIND_COLORS = {PLC: "#1b7f3b", "Remote I/O rack": "#1b7f3b", "I/O": "#1b7f3b", "IO-Link master": "#1b7f3b", "HMI": "#7a3fb0",
                SERVER: "#1a5fb4", WINDOWS: "#1a5fb4", UNKNOWN: "#888888"}
 SPEEDS = {"Gentle": 6, "Normal": 32, "Fast": 96}
 SORT_ROLE = Qt.ItemDataRole.UserRole + 1
