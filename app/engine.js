@@ -44,13 +44,38 @@ function compress(p1, sh, p2, eff) {                                   // isentr
 
 // ---------- liquids ----------
 const MILK = [[35, 64.5, .93, 3.3], [68, 64.2, .93, 2.0], [100, 63.7, .93, 1.3], [140, 63.0, .94, .8], [165, 62.5, .94, .65], [200, 61.6, .95, .5]];
-const FLUIDS = { water: ['Water', P.water], milk: ['Whole milk', MILK], pg30: ['30% propylene glycol', P.pg30], pg40: ['40% propylene glycol', P.pg40],
-  pg50: ['50% propylene glycol', P.pg50], eg30: ['30% ethylene glycol', P.eg30], custom: ['Other liquid', null] };
+// Dairy tables are typical values: degF, lb/ft3, Btu/lb-F, cP. Cream and mixes thin with shear, so viscosity is approximate.
+const RAW = [[35, 64.5, .93, 3.0], [68, 64.2, .93, 1.9], [100, 63.7, .93, 1.25], [140, 63.0, .94, .8], [165, 62.5, .94, .65], [200, 61.6, .95, .5]];
+const SKIM = [[35, 64.8, .95, 2.8], [68, 64.5, .95, 1.7], [100, 64.0, .95, 1.1], [140, 63.4, .96, .7], [165, 62.9, .96, .57], [200, 62.0, .96, .45]];
+const TWO = [[35, 64.65, .94, 3.0], [68, 64.35, .94, 1.85], [100, 63.85, .94, 1.2], [140, 63.2, .95, .75], [165, 62.7, .95, .61], [200, 61.8, .955, .48]];
+const CREAM = [[35, 62.9, .82, 35], [68, 62.0, .85, 15], [100, 61.2, .8, 8], [140, 60.2, .8, 5], [165, 59.6, .8, 4], [200, 58.6, .81, 3]];
+const MIX = [[35, 68.7, .78, 200], [68, 68.3, .78, 80], [100, 67.6, .79, 40], [140, 66.7, .8, 20], [165, 66.1, .8, 14], [200, 65.2, .81, 10]];
+const FLUIDS = { water: ['Water', P.water, 'Water and glycol'], pg30: ['30% propylene glycol', P.pg30, 'Water and glycol'], pg40: ['40% propylene glycol', P.pg40, 'Water and glycol'],
+  pg50: ['50% propylene glycol', P.pg50, 'Water and glycol'], eg30: ['30% ethylene glycol', P.eg30, 'Water and glycol'],
+  raw: ['Raw milk', RAW, 'Raw milk'], skim: ['Skim milk', SKIM, 'Finished product'], two: ['2% milk', TWO, 'Finished product'], milk: ['Whole milk', MILK, 'Finished product'], cream: ['Heavy cream, 40% fat', CREAM, 'Finished product'], mix: ['Ice cream mix', MIX, 'Finished product'],
+  sugar: ['Liquid sugar', null, 'Sugar and slurry'], slurry: ['Slurry', null, 'Sugar and slurry'], custom: ['Other liquid', null, 'Other'] };
+// Choice lists shared by every tool. setLiquids() refills them in place when the person adds a liquid of their own.
+const LIQUIDS = [], LIQ_EQUIP = [], MINE = {};
+function setLiquids(items = [], used = () => false) {
+  Object.keys(MINE).forEach(k => delete MINE[k]); items.forEach(x => MINE['my-' + x.id] = x);
+  const std = Object.entries(FLUIDS).map(([k, x]) => [k, x[0], x[2]]), mine = Object.entries(MINE).filter(([k, x]) => !x.del || used(k)).map(([k, x]) => [k, x.name, 'My liquids']);
+  LIQUIDS.splice(0, LIQUIDS.length, ...std.slice(0, -1), ...mine, ...std.slice(-1));
+  LIQ_EQUIP.splice(0, LIQ_EQUIP.length, ...std.slice(0, -1).map(([k, l, g]) => [k, k === 'sugar' ? 'Liquid sugar, 67.5 °Brix' : k === 'slurry' ? 'Slurry, 20% solids' : l, g]), ...mine);
+}
+setLiquids();
+function sucrose(B, t) {                                               // degrees Brix, degF
+  const c = (t - 32) / 1.8, w = u => interp(P.water, Math.max(u, 35), 1), x = B / (1900 - 18 * B), phi = (30 - c) / (91 + c);
+  return { rho: (1 + B / (258.6 - B / 258.2 * 227.1)) * 62.32 * w(t) / w(68), cp: 1 - (.632 - .001 * c) * B / 100,
+    mu: 10 ** (22.46 * x - .114 + phi * (1.1 + 43.1 * x ** 1.25)) };    // Mathlouthi and Genotelle
+}
 function liquid(id, t, c = {}) {
+  const pv = interp(P.water, Math.max(t, 35), 4, 0, true), m = MINE[id];
+  if (m) return { rho: m.sg * 62.37, cp: m.cp, mu: m.mu, pv: m.pv, ok: true };
   if (id === 'custom') return { rho: c.sg * 62.37, cp: c.cp, mu: c.mu, pv: c.pv ?? 0, ok: true };
+  if (id === 'sugar') return { ...sucrose(c.brix ?? 67.5, t), pv, ok: t >= 32 && t <= 212 };
+  if (id === 'slurry') { const s = (c.sol ?? 20) / 100, w = interp(P.water, Math.max(t, 35), 1); return { rho: 1 / (s / ((c.ssg ?? 1.5) * 62.37) + (1 - s) / w), cp: 1 - .65 * s, mu: c.smu ?? 50, pv, ok: t >= 32 }; }
   const r = FLUIDS[id][1];
-  return { rho: interp(r, t, 1), cp: interp(r, t, 2), mu: interp(r, t, 3, 0, true), pv: interp(P.water, Math.max(t, 35), 4, 0, true),
-    ok: t >= r[0][0] - 3 && t <= r[r.length - 1][0] + 3 };
+  return { rho: interp(r, t, 1), cp: interp(r, t, 2), mu: interp(r, t, 3, 0, true), pv, ok: t >= r[0][0] - 3 && t <= r[r.length - 1][0] + 3 };
 }
 const steam = psia => ({ t: interp(P.steam, psia, 1), hf: interp(P.steam, psia, 2), hg: interp(P.steam, psia, 3),
   rv: interp(P.steam, psia, 4), mv: interp(P.steam, psia, 5), rl: interp(P.steam, psia, 6) });
@@ -116,7 +141,7 @@ function pump(v) {
 
 // ---------- heat exchanger ----------
 function hx(v) {
-  const err = m => ({ err: m }), steamHot = v.hf === 'steam', evap = v.cf === 'nh3', cu = k => ({ sg: v.sg, cp: v.cp, mu: v.mu });
+  const err = m => ({ err: m }), steamHot = v.hf === 'steam', evap = v.cf === 'nh3', cu = () => v;
   let h1 = v.h1, h2 = v.h2, c1 = v.c1, c2 = v.c2, Q, st, am;
   if (steamHot) { st = steam(v.hp + 14.696); h1 = h2 = st.t; }
   if (evap) { am = nh3(v.ct); c1 = c2 = v.ct; }
@@ -150,7 +175,7 @@ function hx(v) {
   }
   const area = Q / (v.U * F * lmtd) * (1 + v.over / 100);
   return { Q, h1, h2, c1, c2, hg, cg, lmtd, F, area, plates: Math.ceil(area / v.plate) + 2, app: Math.min(d1, d2),
-    ntu: Math.max(h1 - h2, c2 - c1) / (F * lmtd), stLb: st && Q / (st.hg - st.hf), tr: Q / 12000, nhLb: am && Q / (am.hg - am.hf), am };
+    ntu: Math.max(h1 - h2, c2 - c1) / (F * lmtd), visc: Math.max(steamHot ? 0 : liquid(v.hf, (h1 + h2) / 2, v).mu, evap ? 0 : liquid(v.cf, (c1 + c2) / 2, v).mu), stLb: st && Q / (st.hg - st.hf), tr: Q / 12000, nhLb: am && Q / (am.hg - am.hf), am };
 }
 
 // ---------- boiler ----------
@@ -365,6 +390,6 @@ function elec(v) {
     start: big && xf ? big.a * (big.kind === 'vfd' ? 1 : 6) * R3 * V / 1000 / xf * v.z : 0 };
 }
 
-return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, hx, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
+return { flc, wire, vdrop, elec, nh3, nh3T, nh3v, compress, liquid, LIQUIDS, LIQ_EQUIP, setLiquids, steam, FLUIDS, PIPES, FIT, friction, line, pipe, pump, hx, boiler, air, comp, hrf, cond, vessel, NLINES, nline, VALVES, valve, atm };
 })();
 if (typeof module !== 'undefined') module.exports = Eng;

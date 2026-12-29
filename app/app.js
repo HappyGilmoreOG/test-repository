@@ -4,8 +4,11 @@ const $ = i => document.getElementById(i), KEY = 'plant-sizing-1', clone = o => 
 const fields = T => T.groups.flatMap(g => g[1]);
 const defaults = T => ({ ...Object.fromEntries(fields(T).map(f => [f[0], f[3]])), ...(T.rows ? { rows: clone(T.rows.def) } : {}) });
 const byId = id => TOOLS.find(x => x.id === id);
-let S = fill({}), out = {};
-function fill(s) { const v = {}; TOOLS.forEach(T => v[T.id] = { ...defaults(T), ...(s.v?.[T.id] || {}) }); return { tool: byId(s.tool) ? s.tool : 'pipe', name: s.name || '', id: s.id || '', saved: s.saved || '', v }; }
+let S = fill({}), out = {}, lib = [], lastPick = '';
+const LIQ_TOOLS = ['pipe', 'pump', 'hx', 'valve', 'boiler', 'comp'];
+function fill(s) {
+  if (s.v?.pump && !s.v.pump.rows) s.v.pump.rows = [];                 // saved before pump equipment existed: its drop is in the single field
+  const v = {}; TOOLS.forEach(T => v[T.id] = { ...defaults(T), ...(s.v?.[T.id] || {}) }); TOOLS.forEach(T => { if (T.rows) v[T.id].rows = v[T.id].rows.map(r => Equip.migrate(T.id, r)); }); return { tool: byId(s.tool) ? s.tool : 'pipe', name: s.name || '', id: s.id || '', saved: s.saved || '', v }; }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const vis = (f, v) => !f[4].show || f[4].show(v), unit = (f, v) => typeof f[2] === 'function' ? f[2](v) : f[2], opts = (f, v) => typeof f[4].opts === 'function' ? f[4].opts(v) : f[4].opts;
 const num = x => typeof x === 'number' ? x : x == null || String(x).trim() === '' ? NaN : +String(x).replace(/,/g, '');
@@ -14,12 +17,20 @@ const num = x => typeof x === 'number' ? x : x == null || String(x).trim() === '
 function compute(id) {
   const T = byId(id), v = S.v[id], c = { ...v }, bad = [];
   for (const f of fields(T)) {
-    if (f[4].opts) continue;
+    if (f[4].opts) { if (vis(f, v) && !opts(f, v).some(o => o[0] === String(v[f[0]]))) bad.push([f[0], `${f[1]}: pick a choice from the list.`]); continue; }
     const n = num(v[f[0]]); c[f[0]] = n;
     if (!vis(f, v)) { if (!isFinite(n)) c[f[0]] = f[3]; continue; }
     if (!(n >= f[4].min && n <= f[4].max) || (f[4].int && n % 1)) bad.push([f[0], `${f[1]}: enter ${f[4].int ? 'a whole number' : 'a number'} from ${nf(f[4].min)} to ${nf(f[4].max)}.`]);
   }
-  if (T.rows) c.rows = v.rows.map((r, i) => { const o = { ...r }; T.rows.cols.forEach(([k, l, x]) => { if (k === 'name' || Array.isArray(x)) return; o[k] = num(r[k]); if (typeof x === 'function' && !x(r)) { if (!isFinite(o[k])) o[k] = 0; return; } if (!(o[k] >= 0 && o[k] < 1e7) || ((k === 'n' || k === 'run') && o[k] % 1) || (k === 'use' && o[k] > 200)) bad.push(['r' + i + k, `${r.name || 'Row ' + (i + 1)}, ${l.toLowerCase()}: enter a valid number.`]); }); return o; });
+  if (T.rows) c.rows = v.rows.map((r, i) => {
+    const o = { ...r };
+    Equip.inputs(id, r).forEach(([k, l, , q]) => {
+      const n = num(r[k]); if (Array.isArray(q)) { if (isFinite(n)) o[k] = n; return; }
+      o[k] = n; if (!(n >= q.min && n <= q.max) || (q.int && n % 1)) bad.push(['r' + i + k, `${r.name || 'Row ' + (i + 1)}, ${l}: enter ${q.int ? 'a whole number' : 'a number'} from ${nf(q.min)} to ${nf(q.max)}.`]);
+    });
+    return o;
+  });
+  if (T.rows && !bad.length) c.rows = c.rows.map((r, i) => { const o = Equip.toEngine(id, r, c); if (o.e) bad.push(['r' + i + 'b', `${r.name || 'Row ' + (i + 1)}: ${o.e}.`]); return o; });
   if (bad.length) return { bad };
   try { return T.run(c); } catch (e) { console.error(e); return { err: 'These inputs could not be calculated. Check for a value that does not fit the others.' }; }
 }
@@ -36,6 +47,7 @@ function show() {
   $('checks').innerHTML = (out.bad ? out.bad.map(b => ['no', b[1]]) : out.err ? [['no', out.err]] : out.checks).map(([k, s]) => `<li class="${k}"><b>${mark[k]}</b>${esc(s)}</li>`).join('');
   $('tables').innerHTML = fail ? '' : (out.curve ? '<h3>System curve</h3><div id="curve" class="scroll"></div>' : '') + out.tables.map(q => `<h3>${esc(q.cap)}</h3><div class="scroll" tabindex="0" role="region" aria-label="${esc(q.cap)}"><table><thead><tr>${q.head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${q.rows.map((r, i) => `<tr${i === q.pick ? ' class="p"' : ''}>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
   if (!fail && out.curve) curve();
+  if (T.rows) { const got = fail ? [] : T.rows.from(out.raw); S.v[S.tool].rows.forEach((r, i) => { const e = $('o-r' + i); if (e) e.textContent = got[i] ? 'Adds ' + T.rows.out(got[i]) : ''; }); }
   document.querySelectorAll('#form .bad').forEach(e => e.classList.remove('bad'));
   (out.bad || []).forEach(([k]) => { const e = $('i-' + k); e?.closest('.f,label')?.classList.add('bad'); });
   store(); window.claude?.hot?.snapshot?.(() => S);
@@ -53,17 +65,21 @@ function form() {
   const T = byId(S.tool), v = S.v[S.tool], a = document.activeElement?.id;
   $('ttl').textContent = T.title; $('basis').innerHTML = T.basis.map(b => `<li>${esc(b)}</li>`).join('');
   document.querySelectorAll('#nav a').forEach(e => e.dataset.t === S.tool ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'));
-  const sel = (id, o, val, k) => `<select id="${id}" ${k}>${o.map(([x, l]) => `<option value="${x}"${String(val) === x ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const sel = (id, o, val, k) => {                                      // choices may carry a group name
+    const one = ([x, l]) => `<option value="${esc(x)}"${String(val) === x ? ' selected' : ''}>${esc(l)}</option>`, g = new Map(); o.forEach(q => g.set(q[2], [...(g.get(q[2]) || []), q]));
+    const gone = o.some(q => q[0] === String(val)) ? '' : `<option value="${esc(val)}" selected>Choose again</option>`;
+    return `<select id="${id}" ${k}>${gone}${[...g].map(([n, q]) => n ? `<optgroup label="${n}">${q.map(one).join('')}</optgroup>` : q.map(one).join('')).join('')}</select>`; };
   const pulls = (T.pulls || []).map((p, i) => `<button type="button" data-pull="${i}">${p[0]}</button>`).join('');
-  const rows = T.rows ? `<fieldset><legend>${T.rows.h}</legend>${v.rows.map((r, i) => `<div class="row">${T.rows.cols.map(([k, l, x]) => typeof x === 'function' && !x(r) ? '' : `<label class="${k === 'name' ? 'l' : ''}">${l}${Array.isArray(x) ? sel('i-r' + i + k, x, r[k], `data-r="${i}" data-k="${k}"`) : `<input id="i-r${i}${k}" data-r="${i}" data-k="${k}" ${k === 'name' ? 'maxlength="60"' : 'inputmode="decimal"'} value="${esc(r[k])}">`}</label>`).join('')}<button type="button" data-del="${i}" aria-label="Remove ${esc(r.name)}">Remove</button></div>`).join('')}<div class="acts"><button type="button" data-add>Add a row</button></div></fieldset>` : '';
+  const rows = T.rows ? `<fieldset><legend>${T.rows.h}</legend>${T.rows.help ? `<p class="help">${T.rows.help}</p>` : ''}<div class="add"><label for="eqpick">Pick equipment to add</label>${picker(S.tool)}<button type="button" class="go" data-add>Add</button></div><div class="acts"><button type="button" data-mine>Create my own equipment</button></div>${v.rows.map((r, i) => `<div class="row"><label class="l">${esc(Equip.item(S.tool, r).label)}<input id="i-r${i}name" data-r="${i}" data-k="name" maxlength="60" value="${esc(r.name)}"></label>${Equip.inputs(S.tool, r).map(([k, l, , q]) => `<label>${l}${Array.isArray(q) ? sel('i-r' + i + k, q, r[k], `data-r="${i}" data-k="${k}"`) : `<input id="i-r${i}${k}" data-r="${i}" data-k="${k}" inputmode="${q.min < 0 ? 'text' : 'decimal'}" value="${esc(r[k])}">`}</label>`).join('')}<output id="o-r${i}"></output><button type="button" data-del="${i}" aria-label="Remove ${esc(r.name)}">Remove</button></div>`).join('')}</fieldset>` : '';
   $('form').innerHTML = (pulls ? `<div class="acts">${pulls}</div>` : '') + rows + T.groups.map(([h, fs]) => { const q = fs.filter(f => vis(f, v)); return q.length ? `<fieldset><legend>${h}</legend>${q.map(f => {
     const id = 'i-' + f[0], hint = f[4].hint ? `<small>${f[4].hint}</small>` : '';
-    return f[4].opts ? `<div class="f w"><label for="${id}">${f[1]}${hint}</label>${sel(id, opts(f, v), v[f[0]], `data-f="${f[0]}"`)}</div>` : `<div class="f"><label for="${id}">${f[1]}${hint}</label><div class="u"><input id="${id}" data-f="${f[0]}" inputmode="${f[4].min < 0 ? 'text' : 'decimal'}" value="${esc(v[f[0]])}"><span>${unit(f, v)}</span></div></div>`; }).join('')}</fieldset>` : ''; }).join('') + '<div class="acts"><button type="button" data-reset>Reset this tool to the example</button></div>';
+    return f[4].opts ? `<div class="f w"><label for="${id}">${f[1]}${hint}</label>${sel(id, opts(f, v), v[f[0]], `data-f="${f[0]}"`)}</div>` : `<div class="f"><label for="${id}">${f[1]}${hint}</label><div class="u"><input id="${id}" data-f="${f[0]}" inputmode="${f[4].min < 0 ? 'text' : 'decimal'}" value="${esc(v[f[0]])}"><span>${unit(f, v)}</span></div></div>`; }).join('')}</fieldset>` : ''; }).join('') + '<div class="acts">' + (LIQ_TOOLS.includes(S.tool) ? '<button type="button" data-liq>Create my own liquid</button>' : '') + '<button type="button" data-reset>Reset this tool to the example</button></div>';
   if (a && a.startsWith('i-')) $(a)?.focus();
   show();
 }
 $('form').addEventListener('submit', e => e.preventDefault());
 $('form').addEventListener('input', e => {
+  if (e.target.id === 'eqpick') { lastPick = e.target.value; return; }
   const d = e.target.dataset, v = S.v[S.tool], isSel = e.target.tagName === 'SELECT';
   if (d.f) {
     v[d.f] = e.target.value;
@@ -75,7 +91,9 @@ let undo = null;
 const say = (s, act) => { $('msg').textContent = s; if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.style.marginLeft = '10px'; b.onclick = () => { S.v[act.t] = act.v; undo = null; say(''); form(); }; $('msg').append(b); } };
 $('form').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const T = byId(S.tool), v = S.v[S.tool], d = b.dataset, old = { t: S.tool, v: clone(v) };
-  if ('add' in d) { v.rows.push(clone(T.rows.add)); form(); $('i-r' + (v.rows.length - 1) + 'name').select(); }
+  if ('add' in d) { const p = $('eqpick').value; if (!p) { say('Pick a type from the list first.'); return $('eqpick').focus(); } const m = p.startsWith('my:') && lib.find(x => x.id === p.slice(3)); v.rows.push(m ? Equip.make(S.tool, 'my', clone(m)) : Equip.make(S.tool, p)); lastPick = p; form(); $('i-r' + (v.rows.length - 1) + 'name').select(); say(''); }
+  else if ('mine' in d) openMine(S.tool);
+  else if ('liq' in d) openMine('liquid');
   else if (d.del) { const [r] = v.rows.splice(+d.del, 1); form(); say(`Removed ${r.name || 'row'}.`, old); }
   else if ('reset' in d) { S.v[S.tool] = defaults(T); form(); say(`${T.name} is back to the example.`, old); }
   else if (d.pull) {
@@ -99,7 +117,7 @@ let lastW = 0; const ro = new ResizeObserver(() => { const w = $('pic').clientWi
 // ---------- calc sheet ----------
 function sheet() {
   const T = byId(S.tool), v = S.v[S.tool], L = [T.title, S.name && 'Project: ' + S.name, 'Date: ' + new Date().toLocaleDateString(), '', 'INPUTS'];
-  if (T.rows) v.rows.forEach(r => L.push('  ' + T.rows.cols.filter(c => typeof c[2] !== 'function' || c[2](r)).map(([k, l, x]) => k === 'name' ? r.name : `${l}: ${Array.isArray(x) ? x.find(o => o[0] === r[k])?.[1] : r[k]}`).join(' | ')));
+  if (T.rows) v.rows.forEach((r, i) => L.push(`  ${r.name} (${Equip.item(S.tool, r).label}) | ` + Equip.inputs(S.tool, r).map(([k, l, , q]) => `${l}: ${Array.isArray(q) ? q.find(o => o[0] === String(r[k]))?.[1] : r[k]}`).join(' | ') + ' | Adds ' + T.rows.out(T.rows.from(out.raw)[i])));
   fields(T).filter(f => vis(f, v)).forEach(f => L.push(`  ${f[1]}: ${f[4].opts ? opts(f, v).find(o => o[0] === String(v[f[0]]))?.[1] : v[f[0]] + ' ' + unit(f, v)}`));
   L.push('', 'RESULT', '  ' + out.big, '  ' + out.sub, ...out.figs.map(f => `  ${f[0]}: ${f[1]} ${f[2]}`));
   out.tables.forEach(q => L.push('', q.cap.toUpperCase(), q.head.join('\t'), ...q.rows.map((r, i) => r.join('\t') + (i === q.pick ? '\t<' : ''))));
@@ -107,6 +125,63 @@ function sheet() {
   return L.filter(x => x !== '' || true).filter(x => x !== false && x != null).join('\n');
 }
 $('copy').onclick = async () => { if (!out.big) return say('Fix the inputs first, then copy.'); try { await navigator.clipboard.writeText(sheet()); say('Calc sheet copied. Paste it into Word, Excel or email.'); } catch { say('Your browser blocked copying.'); } };
+
+// ---------- my equipment: one list per person, used by every project ----------
+// Items: {id, tool, name, unit, use, sizes:[[label, load]], at, del}. A row keeps its own copy, so old projects never lose it.
+function picker(tool) {
+  const g = {}; Equip.CAT[tool].forEach(([id, l, grp]) => (g[grp] ??= []).push([id, l]));
+  const mine = lib.filter(x => x.tool === tool && !x.del).map(x => ['my:' + x.id, x.name]);
+  const o = a => a.map(([k, l]) => `<option value="${esc(k)}"${k === lastPick ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  return `<select id="eqpick"><option value="">Choose a type</option>${mine.length ? `<optgroup label="My equipment">${o(mine)}</optgroup>` : ''}${Object.entries(g).map(([k, a]) => `<optgroup label="${k}">${o(a)}</optgroup>`).join('')}</select>`;
+}
+const LKEY = 'plant-sizing-equipment'; let editId = '', mode = 'boiler';
+const LP = [['sg', 'Specific gravity', .3, 3], ['cp', 'Specific heat', .1, 2], ['mu', 'Viscosity', .05, 50000], ['pv', 'Vapor pressure', 0, 500]];
+function loadLib() { try { const a = JSON.parse(localStorage.getItem(LKEY)); if (Array.isArray(a)) lib = a.filter(okItem); } catch {} liquids(); }
+const okItem = x => x && x.id && (x.tool === 'liquid' ? [x.sg, x.cp, x.mu, x.pv].every(isFinite) : Array.isArray(x.sizes) && Equip.UNITS[x.tool]);
+const liquids = () => Eng.setLiquids(lib.filter(x => x.tool === 'liquid'), k => JSON.stringify(S.v).includes(k));
+const merge = more => { const m = new Map(lib.map(x => [x.id, x])); more.forEach(x => { if (okItem(x) && !(m.get(x.id)?.at >= x.at)) m.set(x.id, clone(x)); }); lib = [...m.values()]; liquids(); try { localStorage.setItem(LKEY, JSON.stringify(lib)); } catch {} };
+let syncing = Promise.resolve(true);
+const sync = () => syncing = syncing.then(async () => {                // read, merge newest of each item, write back if changed
+  const c = await limit(db()); if (!c) return false;
+  const ref = c.d.doc(c.path + '/equipment'), s = await limit(ref.get()); if (s.metadata?.fromCache) return false;
+  const was = s.exists ? s.data().items : '[]', before = JSON.stringify(lib); merge(JSON.parse(was));
+  if (JSON.stringify(lib) !== before && !$('form').contains(document.activeElement)) form();
+  if (lib.length && JSON.stringify(lib) !== was) await limit(ref.set({ items: JSON.stringify(lib) }));
+  return true;
+}).catch(() => false);
+const noteSync = async () => { $('mnote').textContent = 'Saving…'; $('mnote').textContent = await sync() ? 'Saved to your account.' : 'Saved in this browser only. Sign in to Claude to keep it on every device.'; };
+function drawMine() {
+  $('mt').textContent = mode === 'liquid' ? 'My liquids' : 'My equipment: ' + byId(mode).name; const a = lib.filter(x => x.tool === mode && !x.del);
+  $('mlist').innerHTML = a.map(x => `<div class="pj"><span>${esc(x.name)}<small>${esc(x.tool === 'liquid' ? `Specific gravity ${x.sg}, specific heat ${x.cp}, ${x.mu} cP` : x.sizes.map(s => `${s[0]}: ${nf(s[1])} ${Equip.SHORT[x.unit]}`).join('; '))}</small></span><button data-ed="${esc(x.id)}">Edit</button><button data-rm="${esc(x.id)}">Delete</button></div>`).join('');
+}
+function clearMine() { editId = ''; $('mform').reset(); const lq = mode === 'liquid'; $('meq').hidden = lq; $('mliq').hidden = !lq; $('mnl').textContent = lq ? 'Liquid name' : 'Equipment name'; if (!lq) $('munit').innerHTML = Equip.UNITS[mode].map(([k, l]) => `<option value="${k}">${l}</option>`).join(''); $('merr').textContent = ''; $('msave').textContent = lq ? 'Save liquid' : 'Save equipment'; }
+function openMine(m) { mode = m; clearMine(); drawMine(); $('mnote').textContent = ''; $('mdlg').showModal(); $('mname').focus(); }
+$('mclear').onclick = clearMine; $('mclose').onclick = () => $('mdlg').close();
+$('mlist').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const x = lib.find(q => q.id === (b.dataset.ed || b.dataset.rm)); if (!x) return;
+  if (b.dataset.ed) { clearMine(); editId = x.id; $('mname').value = x.name; if (mode === 'liquid') LP.forEach(([k]) => $('ml-' + k).value = x[k]); else { $('munit').value = x.unit; $('msizes').value = x.sizes.map(s => `${s[0]} = ${s[1]}`).join('\n'); $('muse').value = x.use; } $('msave').textContent = 'Save changes'; $('mname').focus(); }
+  else if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Really delete?'; }
+  else { merge([{ ...x, del: 1, at: Date.now() }]); if (editId === x.id) clearMine(); drawMine(); form(); noteSync(); }
+};
+$('mform').onsubmit = e => {
+  e.preventDefault(); const name = $('mname').value.trim(), use = num($('muse').value), unit = $('munit').value, sizes = [], err = s => { $('merr').textContent = s; };
+  if (!name) return err('Enter a name.');
+  const base = { id: editId || 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tool: mode, name, at: Date.now() };
+  if (mode === 'liquid') {
+    const x = { ...base }; for (const [k, l, lo, hi] of LP) { x[k] = num($('ml-' + k).value); if (!(x[k] >= lo && x[k] <= hi)) return err(`${l}: enter a number from ${nf(lo)} to ${nf(hi)}.`); }
+    merge([x]); clearMine(); drawMine(); form(); return noteSync();
+  }
+  for (const l of $('msizes').value.split('\n').map(s => s.trim()).filter(Boolean)) {
+    const i = l.lastIndexOf('='), n = num(l.slice(i + 1)); if (!(n > 0 && n < 1e7)) return err(`“${l}” needs a load above zero, such as: Small = 350`);
+    sizes.push([(i < 0 ? '' : l.slice(0, i).trim()) || `${nf(n)} ${Equip.SHORT[unit]}`, n]);
+  }
+  if (!sizes.length) return err('Add at least one size.'); if (!(use >= 0 && use <= 200)) return err('Usual use must be from 0 to 200%.');
+  const x = { ...base, unit, use, sizes };
+  merge([x]);
+  // An edit also updates rows already using this item in the open project.
+  if (editId) S.v[S.tool].rows.forEach(r => { if (r.eq === 'my' && r.def.id === x.id) { if (r.name === r.def.name) r.name = name; const old = r.def.sizes[+r.sz]?.[0], k = sizes.findIndex(s => s[0] === old); r.sz = String(k < 0 ? Math.min(+r.sz, sizes.length - 1) : k); r.def = clone(x); } });
+  lastPick = 'my:' + x.id; clearMine(); drawMine(); form(); noteSync();
+};
 
 // ---------- saved projects (private to each signed-in person) ----------
 let conn; const db = () => conn ??= (async () => { const d = await window.claude?.use?.('db'), u = await window.claude?.use?.('user'); if (!d || !u) return null; const id = await u.id(); return id ? { d, path: 'data/users/' + id } : null; })().catch(() => null).then(r => { if (!r) conn = null; return r; });
@@ -119,7 +194,7 @@ $('save').onclick = async () => {
   try {
     const c = await limit(db()); if (!c) return say(NOSAVE);
     const id = S.id && S.saved === name ? S.id : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    await limit(c.d.doc(c.path + '/' + id).set({ name, at: Date.now(), state: JSON.stringify({ v: S.v, tool: S.tool }) }));
+    await limit(c.d.doc(c.path + '/' + id).set({ name, at: Date.now(), state: JSON.stringify({ v: S.v, tool: S.tool, liq: lib.filter(x => x.tool === 'liquid' && JSON.stringify(S.v).includes('my-' + x.id)) }) }));
     S.id = id; S.saved = name; store(); say(`Saved “${name}” with all ${TOOLS.length} tools. Change the name to save a separate copy.`);
   } catch { say('Could not save. Check your connection and try again.'); } finally { $('save').disabled = false; }
 };
@@ -130,7 +205,7 @@ $('open').onclick = async () => {
     const s = await limit(c.d.collection(c.path).get()), docs = s.docs.map(x => ({ id: x.id, ...x.data() })).filter(x => x.state).sort((a, b) => b.at - a.at);
     $('list').textContent = docs.length ? '' : 'Nothing saved yet. Name your project at the top of the page and press Save.';
     docs.forEach(p => { const r = document.createElement('div'); r.className = 'pj'; r.innerHTML = `<span>${esc(p.name)}<small>${esc(new Date(p.at).toLocaleString())}</small></span><button>Open</button><button>Delete</button>`; const [o, x] = r.querySelectorAll('button');
-      o.onclick = () => { S = fill({ ...JSON.parse(p.state), name: p.name, saved: p.name, id: p.id }); $('pname').value = S.name; $('dlg').close(); form(); say(`Opened “${p.name}”.`); };
+      o.onclick = () => { const st = JSON.parse(p.state); merge(st.liq || []); S = fill({ ...st, name: p.name, saved: p.name, id: p.id }); $('pname').value = S.name; $('dlg').close(); liquids(); form(); say(`Opened “${p.name}”.`); };
       x.onclick = async () => { if (x.dataset.sure) { x.disabled = true; try { await limit(c.d.doc(c.path + '/' + p.id).delete()); r.remove(); if (S.id === p.id) { S.id = S.saved = ''; store(); } } catch { x.disabled = false; x.textContent = 'Try again'; } } else { x.dataset.sure = 1; x.textContent = 'Really delete?'; } };
       $('list').append(r); });
   } catch { $('list').textContent = 'Could not load your projects. Close this and try again.'; }
@@ -138,7 +213,7 @@ $('open').onclick = async () => {
 $('close').onclick = () => $('dlg').close();
 
 // ---------- start ----------
-function start(d) { let s = d && d.v ? d : null; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch {} S = fill(s || {}); const h = location.hash.slice(1); if (byId(h)) S.tool = h; $('pname').value = S.name; form(); }
-start();
+function start(d) { let s = d && d.v ? d : null; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch {} Eng.setLiquids(lib.filter(x => x.tool === 'liquid'), () => true); S = fill(s || {}); liquids(); const h = location.hash.slice(1); if (byId(h)) S.tool = h; $('pname').value = S.name; form(); }
+loadLib(); start(); sync();
 window.claude?.hot?.ready?.(d => { if (d?.v) start(d); });
 }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Plant sizing tools</title>
-<meta name="claude:search" content="Engineering sizing calculators for process and refrigeration plants: pipe, pumps, heat exchangers, control valves, boilers, compressed air, ammonia compressors, condensers, vessels and lines, and electrical load. Enter design conditions and read the selected size, live diagram, checks and size table. Blue and white page with an orange accent. Also a plant utility calculator or NH3 refrigeration sizing app.">
+<meta name="claude:search" content="Engineering sizing calculators for process and refrigeration plants: pipe, pumps, heat exchangers, valves, boilers, compressed air, ammonia compressors, condensers, vessels and lines, and electrical load. Pick end-user equipment such as steam hoses, heaters, air cylinders, evaporators and motors, choose sizes or define your own equipment and liquids, and loads add up to the equipment needed. Blue and white page with live diagrams, checks and size tables. Also a plant utility calculator or NH3 refrigeration sizing app.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1120);--ink:light-dark(#11162a,#eef1fb);--mut:light-dark(#525a72,#a8b1cc);--line:light-dark(#d5d9e6,#2b3454);--field:light-dark(#fff,#151c33);--band:light-dark(#1740c4,#12308f);--deep:light-dark(#0f2f98,#0b2270);--hot:#ff7a29;--pick:light-dark(#ffe6d6,#4a2a16);--link:light-dark(#1740c4,#9db4ff);--good:light-dark(#11734a,#6fd6a5);--bad:light-dark(#b3201f,#ff9d93)}
@@ -40,11 +40,14 @@ fieldset{border:0;padding:0;margin:0 0 26px}legend{font:600 19px "Barlow Semi Co
 select{width:100%}
 .row{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .row label{font-size:14px;color:var(--mut);grid-column:span 2}.row label.l{grid-column:span 4}.row input,.row select{width:100%;color:var(--ink);font-size:16px;padding:8px}
-.row button{grid-column:span 2;align-self:end}
+.row button{grid-column:span 2;align-self:end}.row output{grid-column:span 4;align-self:center;font-weight:600}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:8px}.add label{grid-column:1/-1;font-size:14px;color:var(--mut)}
+textarea{font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:8px 12px;width:100%;min-height:104px}#mform label{display:block;margin-top:12px;font-weight:500}#mform input{width:100%}#mform small{display:block;color:var(--mut);font-weight:400;font-size:14px}#merr{color:var(--bad);margin:10px 0 0}#merr:empty{display:none}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 22px}
 .scroll{overflow-x:auto;margin-bottom:26px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:14px;font-weight:600;color:var(--mut);vertical-align:bottom}
 th:first-child,td:first-child{text-align:left;font-weight:600}tr.p td{background:var(--pick)}
+.help{margin:0 0 12px;color:var(--mut);font-size:15px}
 #checks{list-style:none;padding:0;margin:0 0 28px}#checks li{padding:9px 0;border-bottom:1px solid var(--line)}#checks b{margin-right:6px}
 .ok b{color:var(--good)}.no b,.er{color:var(--bad)}.wa b{color:light-dark(#a04400,#ffb07c)}
 #basis{padding-left:20px;margin:0;color:var(--mut)}#basis li{margin-bottom:6px}
@@ -62,5 +65,12 @@ dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);colo
 <section><h3>Checks</h3><ul id="checks"></ul><div id="tables"></div><h3>How it is calculated</h3><ul id="basis"></ul></section></main>
 <footer><div class="in"><p>Starting values are examples; replace them with your design conditions. Results are for preliminary sizing. Confirm final selections with manufacturer ratings and the codes your site has adopted (such as IIAR 2, ASME B31.3, B31.5 and Section VIII, and the NEC), and have a licensed engineer review them before purchase or construction.</p></div></footer>
 <dialog id="dlg" aria-labelledby="dt"><h3 id="dt">Saved projects</h3><div id="list"></div><div class="acts"><button id="close">Close</button></div></dialog>
-<script src="props.js"></script><script src="engine.js"></script><script src="tools.js"></script><script src="app.js"></script>
+<dialog id="mdlg" aria-labelledby="mt"><h3 id="mt">My equipment</h3><div id="mlist"></div>
+<form id="mform"><label for="mname" id="mnl">Equipment name</label><input id="mname" maxlength="60" autocomplete="off">
+<div id="meq"><label for="munit">Load measured in</label><select id="munit"></select>
+<label for="msizes">Sizes, one per line<small>Write the size, an equals sign, then the load of one unit. Example: Small = 350</small></label><textarea id="msizes"></textarea>
+<label for="muse">Usual use, %</label><input id="muse" inputmode="decimal" value="100"></div>
+<div id="mliq" hidden><label for="ml-sg">Specific gravity</label><input id="ml-sg" inputmode="decimal"><label for="ml-cp">Specific heat, Btu/lb·°F</label><input id="ml-cp" inputmode="decimal"><label for="ml-mu">Viscosity at working temperature, cP</label><input id="ml-mu" inputmode="decimal"><label for="ml-pv">Vapor pressure, psia<small>Use 0.5 for a mostly-water liquid near 80 °F</small></label><input id="ml-pv" inputmode="decimal" value="0.5"></div><p id="merr" role="alert"></p>
+<div class="acts"><button class="go" id="msave">Save equipment</button><button type="button" id="mclear">Clear</button><button type="button" id="mclose">Close</button></div></form><div id="mnote" role="status"></div></dialog>
+<script src="props.js"></script><script src="engine.js"></script><script src="equipment.js"></script><script src="tools.js"></script><script src="app.js"></script>
 </body></html>

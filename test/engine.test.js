@@ -45,3 +45,27 @@ test('electrical: NEC 430.24 feeder by hand',()=>{
  const r=E.elec({volt:'480',adj:100,pfo:90,grow:0,len:200,z:5.75,pft:95,rows:[{kind:'mot',size:100,n:2,run:1,use:100},{kind:'mot',size:50,n:1,run:1,use:100},{kind:'mot',size:10,n:3,run:3,use:100}]});
  near(r.amps,124*1.25+65+42,.01);A.equal(r.rows[0].br,350);A.equal(r.w.label,'300 kcmil');A.equal(r.maxOc,450);A.equal(r.rows[1].w.label,'4 AWG')});
 test('electrical: 1000 kVA, 480 V, 5.75% gives 20.9 kA; over 500 kcmil goes parallel',()=>{const r=E.elec({volt:'480',adj:100,pfo:90,grow:0,len:100,z:5.75,pft:95,rows:[{kind:'kw',size:700,n:1,run:1,use:100}]});A.equal(r.xf,1000);near(r.isc,20.9,.5);near(r.kva,777.8,.1);A.equal(E.wire(700).n,2);near(E.flc(600,480),1.18*600,6)});
+const Q=require('../app/equipment.js');
+const one=(tool,eq,p,v={psig:100})=>Q.toEngine(tool,Object.fromEntries(Object.entries({...Q.make(tool,eq),...p}).map(([k,x])=>[k,k!=='eq'&&k!=='name'&&isFinite(x)?+x:x])),v);
+test('steam equipment by hand',()=>{
+ near(one('boiler','hose',{d:.25,p:100}).qty,51.43*.04909*114.696*.97,.1);
+ near(one('boiler','hx',{gpm:100,a:60,b:140}).qty,100*500*80/1000,1.5);
+ near(one('boiler','inj',{f:'water',gpm:10,a:60,b:160}).qty,10*498*100/(1189.6-128),1.5);
+ near(one('boiler','tank',{gal:1000,a:60,b:160,min:60}).qty,1000*8.3*100/1000,1);
+ near(one('boiler','heater',{mbh:100,n:6}).qty,600,.01);A.ok(one('boiler','hx',{a:140,b:60}).e)});
+test('air equipment by hand',()=>{near(one('air','cyl',{d:2,s:6,c:20,p:80}).scfm,2*3.1416*6*20/1728*6.517,.2);near(one('air','blow',{d:.25,p:100}).scfm,104*.97,2)});
+test('ammonia equipment by hand',()=>{near(one('comp','freeze',{f:'water',m:1000,a:42,b:22}).tr,1000*(10+144+5)/12000,.1);near(one('comp','ice',{q:1,a:32}).tr,149*2000*1.15/288000,.1);
+ near(one('comp','chill',{f:'water',gpm:24,a:54,b:44}).tr,10,1)});
+test('every item in every catalog gives a positive load',()=>{for(const t in Q.CAT)for(const c of Q.CAT[t]){const r=one(t,c[0],{},{psig:100,gpm:150,fluid:'water',temp:60});const x=r.psi??r.qty??r.scfm??r.tr??r.size;A.ok(x>0&&isFinite(x),t+' '+c[0]+' '+JSON.stringify(r));if(t==='elec'&&r.kind!=='kw')A.ok(['mot','vfd'].includes(r.kind))}});
+test('older saved rows keep the same load',()=>{
+ const m=(t,r)=>{const o=Q.migrate(t,r);return Q.toEngine(t,o,{psig:100})};
+ near(m('boiler',{name:'a',kind:'liq',qty:120,dt:60,use:70}).qty*1000,120*8.0208*62*60,.01);A.equal(m('boiler',{kind:'lb',qty:1200,use:100}).qty,1200);
+ A.equal(m('air',{scfm:60,n:4,use:80}).scfm,60);A.equal(m('comp',{lvl:'lo',tr:90,use:100}).tr,90);
+ const e=m('elec',{kind:'mot',size:300,n:2,run:2,use:85});A.equal(e.size,300);A.equal(e.kind,'mot');A.equal(m('elec',{kind:'kw',size:90,n:1,run:1,use:80}).size,90)});
+test('liquid sugar matches published sucrose data at 68F',()=>{
+ const a=E.liquid('sugar',68,{brix:20}),b=E.liquid('sugar',68,{brix:65});near(a.rho/62.32,1.0829,.2);near(a.mu,1.945,3);near(b.rho/62.32,1.3190,.3);near(b.mu,147,6);A.ok(E.liquid('sugar',120).mu<E.liquid('sugar',68).mu)});
+test('slurry density by mass balance, and every liquid works in every liquid tool',()=>{near(E.liquid('slurry',60,{sol:20,ssg:2.5}).rho/62.37,1/(.2/2.5+.8),.1);
+ for(const [k] of E.LIQUIDS){const p=E.liquid(k,60,{sg:1,cp:1,mu:1,pv:.3});A.ok([p.rho,p.cp,p.mu].every(x=>x>0&&isFinite(x)),k)}});
+test('own liquids: usable, and a deleted one still calculates in old projects',()=>{E.setLiquids([{id:'a',name:'Syrup',sg:1.2,cp:.7,mu:30,pv:.4,del:1}],()=>false);near(E.liquid('my-a',60).rho,1.2*62.37,.01);A.ok(!E.LIQUIDS.some(x=>x[0]==='my-a'));E.setLiquids()});
+test('equipment pressure drop three ways',()=>{const v={gpm:200,fluid:'custom',sg:1,mu:1,cp:1,pv:.3,temp:60};
+ near(one('pump','phe',{q:100,dp:5},v).psi,20,.01);near(one('pump','cv',{cv:100},v).psi,4,.01);near(one('pump','gauge',{a:50,b:35,q:200,h:23.09},v).psi,5,.1);A.ok(one('pump','gauge',{a:30,b:35},v).e)});
