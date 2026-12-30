@@ -587,7 +587,7 @@ def test_second_look_waits_for_a_dozing_samsung_tv(monkeypatch):
 def test_silent_samsung_says_so(monkeypatch):
     monkeypatch.setattr(announce, "ask", lambda *a: None)
     d = dev(mac_vendor="Samsung Electronics Co.,Ltd")
-    office.second_look(d, announce.Heard(), 0.2, (1,))
+    office.second_look(d, announce.Heard(), 4.0, (1,))  # Windows needs 2 s to report a refusal
     assert d.kind == office.SAMSUNG
     assert ("Home device check", "1 refused") in d.details
 
