@@ -8,6 +8,7 @@ import ipaddress
 import subprocess
 import sys
 import threading
+from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
@@ -35,24 +36,35 @@ SPEEDS = {"Gentle": 6, "Normal": 32, "Fast": 96}
 SORT_ROLE = Qt.ItemDataRole.UserRole + 1
 
 
-def local_ranges() -> list[str]:
-    """This computer's own networks, as ranges to offer."""
-    ranges = []
+@dataclass
+class LocalNetwork:
+    adapter: str
+    address: str  # this computer's own
+    range: str
+    partial: bool  # the network is bigger than what we offer to scan
+
+
+def nearby(address: str, prefix: int) -> tuple[str, bool] | None:
+    """The range to scan around an address, at most 1022 addresses of it."""
+    ip = ipaddress.IPv4Address(address)
+    if ip.is_link_local or ip.is_loopback or not 0 < prefix <= 30:
+        return None  # no real network, or a one-to-one link such as some VPNs
+    return str(ipaddress.IPv4Network(f"{address}/{max(prefix, 22)}", strict=False)), prefix < 22
+
+
+def local_networks() -> list[LocalNetwork]:
+    """The networks this computer is connected to right now."""
+    networks = []
     for nic in QNetworkInterface.allInterfaces():
-        flags = nic.flags()
-        if not flags & QNetworkInterface.InterfaceFlag.IsRunning or flags & QNetworkInterface.InterfaceFlag.IsLoopBack:
+        if not nic.flags() & QNetworkInterface.InterfaceFlag.IsRunning:
             continue
         for entry in nic.addressEntries():
             if entry.ip().protocol() != QAbstractSocket.NetworkLayerProtocol.IPv4Protocol:
                 continue
             address = entry.ip().toString()
-            if address.startswith("169.254."):
-                continue
-            prefix = max(entry.prefixLength(), 22)  # offer only the nearby part of a huge network
-            text = str(ipaddress.IPv4Network(f"{address}/{prefix}", strict=False))
-            if text not in ranges:
-                ranges.append(text)
-    return ranges
+            if (found := nearby(address, entry.prefixLength())) and found[0] not in [n.range for n in networks]:
+                networks.append(LocalNetwork(nic.humanReadableName(), address, *found))
+    return networks
 
 
 def csv_safe(value: str) -> str:
@@ -116,7 +128,7 @@ class MainWindow(QMainWindow):
         self.rows: dict[str, QStandardItem] = {}
 
         self.range = QComboBox(editable=True)
-        self.range.addItems(local_ranges())
+        self.range.addItems([n.range for n in local_networks()])
         if saved := self.settings.value("range", ""):
             self.range.setEditText(saved)
         self.range.lineEdit().setPlaceholderText("192.168.1.0/24, 10.0.0.10-50")
@@ -132,6 +144,11 @@ class MainWindow(QMainWindow):
         self.button = QPushButton("Scan")
         self.button.setMinimumWidth(100)
         self.button.clicked.connect(self.toggle)
+        self.mine = QPushButton("My network")
+        self.mine.setToolTip("Find the network this computer is on and scan it")
+        self.mine_menu = QMenu(self.mine)
+        self.mine_menu.aboutToShow.connect(self.fill_network_menu)
+        self.mine.setMenu(self.mine_menu)
         self.export = QPushButton("Export…")
         self.export.clicked.connect(self.export_csv)
         self.saved = QPushButton("Saved scans")
@@ -139,6 +156,7 @@ class MainWindow(QMainWindow):
         self.saved_menu.aboutToShow.connect(self.fill_saved_menu)
         self.saved.setMenu(self.saved_menu)
         top = QHBoxLayout()
+        top.addWidget(self.mine)
         top.addWidget(QLabel("Scan range"))
         top.addWidget(self.range, 1)
         for label, widget in (("Speed", self.speed), ("SNMP", self.community)):
@@ -235,6 +253,7 @@ class MainWindow(QMainWindow):
         self.clear()
         self.taken, self.scanned_range = storage.now(), self.range.currentText()
         self.saved.setEnabled(False)
+        self.mine.setEnabled(False)
         options = Options(workers=SPEEDS[self.speed.currentText()], snmp_community=self.community.text().strip())
         self.thread = ScanThread(targets, options, self)
         self.thread.device.connect(self.put)
@@ -244,6 +263,24 @@ class MainWindow(QMainWindow):
         self.button.setText("Stop")
         self.bar.show()
         self.thread.start()
+
+    def fill_network_menu(self):
+        """Looked up each time: the cable or Wi-Fi may have changed since."""
+        menu = self.mine_menu
+        menu.clear()
+        networks = local_networks()
+        for n in networks:
+            text = f"Scan {n.adapter}: {n.range}  (this PC is {n.address})" + ("  nearby part only" if n.partial else "")
+            menu.addAction(text.replace("&", "&&"), lambda n=n: self.scan_range(n.range))
+        if len(networks) > 1:
+            menu.addSeparator()
+            menu.addAction("Scan all of them", lambda: self.scan_range(", ".join(n.range for n in networks)))
+        if not networks:
+            menu.addAction("Not connected to a network").setEnabled(False)
+
+    def scan_range(self, text: str):
+        self.range.setEditText(text)
+        self.start()
 
     def clear(self):
         self.model.removeRows(0, self.model.rowCount())
@@ -266,6 +303,7 @@ class MainWindow(QMainWindow):
         self.button.setEnabled(True)
         self.bar.hide()
         self.saved.setEnabled(True)
+        self.mine.setEnabled(True)
         if self.rows and not stopped:
             try:
                 storage.save(self.last_scan, self.current_scan())
@@ -353,6 +391,7 @@ class MainWindow(QMainWindow):
             self.update_ready.emit(path, error)
 
         self.updater.setEnabled(False)
+        self.mine.setEnabled(False)
         self.button.setEnabled(False)  # no scan while the program is being replaced
         self.in_background(work)
 
@@ -369,6 +408,7 @@ class MainWindow(QMainWindow):
                 error = str(err)
         self.updater.setText(f"Update to {self.available.version}")
         self.updater.setEnabled(True)
+        self.mine.setEnabled(True)
         self.button.setEnabled(True)
         QMessageBox.warning(self, "Updates", f"The update did not work. Nothing was changed.\n\n{error}")
 

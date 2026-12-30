@@ -1,8 +1,8 @@
 Scans a network and tells you what each device is: PLC model and project name,
 server names, drives, HMIs, switches and printers.
 
-**New in 0.5.0:** ifm IO-Link masters (AL1xxx) show their model, serial number,
-firmware and name tag. Click one to see the sensor on each port.
+**New in 0.6.0:** the **My network** button shows the networks your PC is on and
+scans the one you pick.
 
 **Install:** download `PlantNetworkScanner-Setup-*.exe` below and run it. No
 administrator rights needed. It is not code-signed, so Windows may warn you:

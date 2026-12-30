@@ -305,6 +305,38 @@ def test_save_and_open_without_a_network(tmp_path, monkeypatch):
     assert "Plant 1- Filler-HTST" in [a.text() for a in other.saved_menu.actions()]
 
 
+def test_nearby_ranges():
+    from plantscan.gui import nearby
+    assert nearby("192.168.1.50", 24) == ("192.168.1.0/24", False)
+    assert nearby("10.20.30.40", 8) == ("10.20.28.0/22", True)
+    assert nearby("169.254.3.4", 16) is nearby("127.0.0.1", 8) is nearby("10.8.0.2", 32) is None
+
+
+def test_my_network_menu(tmp_path, monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+
+    from plantscan import gui
+    QApplication.instance() or QApplication([])
+    window = gui.MainWindow(tmp_path / "scans", tmp_path / "last.json")
+    scanned = []
+    monkeypatch.setattr(window, "start", lambda: scanned.append(window.range.currentText()))
+
+    def entries(*networks):
+        monkeypatch.setattr(gui, "local_networks", lambda: list(networks))
+        window.fill_network_menu()
+        return [a for a in window.mine_menu.actions() if a.text()]
+
+    assert [a.isEnabled() for a in entries()] == [False]
+    wired = gui.LocalNetwork("Ethernet", "192.168.1.50", "192.168.1.0/24", False)
+    wifi = gui.LocalNetwork("Wi-Fi", "10.0.0.7", "10.0.0.0/22", True)
+    only, = entries(wired)
+    assert "Ethernet" in only.text() and "192.168.1.50" in only.text()
+    only.trigger()
+    entries(wired, wifi)[-1].trigger()
+    assert scanned == ["192.168.1.0/24", "192.168.1.0/24, 10.0.0.0/22"]
+
+
 @pytest.mark.parametrize("text", ["", "[]", "{}", '{"format": 2}',
                                   '{"format":1,"range":"","taken":"","devices":[{"ip":"calc.exe"}]}'])
 def test_bad_scan_files_are_refused(tmp_path, text):

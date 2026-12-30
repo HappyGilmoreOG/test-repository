@@ -17,7 +17,8 @@ protected your PC"*: **More info â†’ Run anyway**. To remove it, use *Settings â
 at the bottom right turns green; click it and the app updates and reopens. (From
 0.3.0 or older, run the new installer over the old one once.)
 
-Your own network is filled in already. Press **Scan**. Click a device for
+Click **My network** and pick the connection to scan: it shows every network this
+PC is on right now. Or type a range and press **Scan**. Click a device for
 everything it said, right-click for its web page or Remote Desktop, and
 **Export** saves the list for Excel.
 
