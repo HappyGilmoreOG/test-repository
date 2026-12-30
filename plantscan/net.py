@@ -12,6 +12,7 @@ from functools import lru_cache
 from importlib import resources
 
 MAX_ADDRESSES = 4096
+PRIVATE_MAC = "(randomized or virtual address)"
 WINDOWS = sys.platform == "win32"
 _NO_WINDOW = 0x08000000 if WINDOWS else 0
 
@@ -93,7 +94,7 @@ def mac_vendor(mac: str) -> str:
     if len(digits) != 12:
         return ""
     if int(digits[:2], 16) & 2:
-        return "(randomized or virtual address)"
+        return PRIVATE_MAC
     return next((v for n in (9, 7, 6) if (v := _mac_vendors().get(digits[:n]))), "")
 
 

@@ -456,3 +456,40 @@ def test_what_gets_started_on_windows(monkeypatch):
     monkeypatch.setattr(connect, "find_program", lambda *a: None)
     with pytest.raises(ValueError, match="VNC viewer"):
         go("vnc")
+
+
+# -------------------------------------------------------- consoles, phones
+
+def test_consoles():
+    silent = serve_udp(lambda data: None)
+    ps5 = serve_udp(lambda data: b"HTTP/1.1 620 Server Standby\nhost-id:0011\nhost-type:PS5\nhost-name:Break Room\n"
+                    if b"protocol-version:00030010" in data else None)
+    xbox = serve_udp(lambda data: b"\xdd\x01\x00\x20\x00\x02" + b"\0\0\0\0\0\x01" + b"\0\x07XboxOne\0"
+                     if data == office.XBOX_QUERY else None)
+    d = dev()
+    office.console(d, 0.2, ps5, silent, silent)
+    assert (d.kind, d.name, d.model) == (office.CONSOLE, "Break Room", "PlayStation 5")
+    assert ("Power", "Resting") in d.details
+    d = dev()
+    office.console(d, 0.2, silent, silent, xbox)
+    assert (d.kind, d.name, d.model) == (office.CONSOLE, "XboxOne", "Xbox")
+
+
+@pytest.mark.parametrize("about, kind", [
+    ({"mac_vendor": "Nintendo Co.,Ltd"}, office.CONSOLE),
+    ({"details": [("DNS name", "Joes-iPhone.lan")]}, office.PHONE),
+    ({"mac_vendor": net.PRIVATE_MAC}, "Probably a phone or tablet"),
+    ({"mac_vendor": net.PRIVATE_MAC, "details": [("Web page title", "Batch viewer")]}, "Unknown"),
+    ({"mac_vendor": "Rockwell Automation"}, "Industrial device")])
+def test_phones_and_consoles_by_other_signs(about, kind):
+    d = Device("10.0.0.5", **about)
+    office.classify(d)
+    assert d.kind == kind
+
+
+def test_industrial_makers_are_not_asked_about_games(monkeypatch):
+    asked = []
+    for name in ("television", "console", "apple_mobile"):
+        monkeypatch.setattr(office, name, lambda *a: asked.append(a))
+    office.home_devices(Device("10.0.0.5", mac_vendor="Rockwell Automation"), T)
+    assert not asked

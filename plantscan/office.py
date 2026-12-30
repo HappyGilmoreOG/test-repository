@@ -13,7 +13,7 @@ import urllib.parse
 import urllib.request
 
 from .model import SERVER, UNKNOWN, WINDOWS, Device, clean
-from .net import recv_exact, tcp_state, udp_ask
+from .net import PRIVATE_MAC, recv_exact, tcp_state, udp_ask
 
 # ------------------------------------------------------------------- NetBIOS
 
@@ -346,6 +346,57 @@ def television(dev: Device, timeout: float, samsung: int = 8001, roku: int = 806
         dev.fill(name=str(name or ""), model=str(model), vendor=str(vendor or ""))
 
 
+CONSOLE = "Game console"
+PHONE = "Phone / tablet"
+XBOX_QUERY = bytes.fromhex("dd00000a0000" "00000000" "0008" "0000" "0002")
+
+
+def parse_xbox(reply: bytes) -> str | None:
+    """The console's name from a SmartGlass discovery answer; None if it is not one."""
+    if reply[:2] != b"\xdd\x01" or len(reply) < 14:
+        return None
+    size = struct.unpack_from(">H", reply, 12)[0]
+    return clean(reply[14:14 + size].decode("utf-8", "replace"))
+
+
+def console(dev: Device, timeout: float, ps5: int = 9302, ps4: int = 987, xbox: int = 5050) -> None:
+    """The 'who is there?' messages of the PlayStation and Xbox phone apps."""
+    for port, version in ((ps5, "00030010"), (ps4, "00020020")):
+        try:
+            ask = f"SRCH * HTTP/1.1\ndevice-discovery-protocol-version:{version}\n".encode()
+            reply = udp_ask(dev.ip, port, ask, timeout).decode("utf-8", "replace")
+        except OSError:
+            continue
+        info = {k.strip().lower(): v.strip() for k, _, v in (line.partition(":") for line in reply.splitlines())}
+        if info.get("host-type", "").upper() in ("PS4", "PS5"):
+            dev.kind = CONSOLE
+            dev.fill(name=info.get("host-name", ""), model=f"PlayStation {info['host-type'][-1]}", vendor="Sony")
+            dev.add("Power", "Resting" if " 620 " in f" {reply.splitlines()[0]} " else "On")
+            return
+    try:
+        name = parse_xbox(udp_ask(dev.ip, xbox, XBOX_QUERY, timeout))
+    except OSError:
+        return
+    if name is not None:
+        dev.kind = CONSOLE
+        dev.fill(name=name, model="Xbox", vendor="Microsoft")
+
+
+def apple_mobile(dev: Device, timeout: float, port: int = 62078) -> None:
+    if tcp_state(dev.ip, port, timeout) == "open":  # iPhones and iPads sync over this
+        dev.kind = PHONE
+        dev.fill(model="iPhone or iPad", vendor="Apple")
+
+
+def home_devices(dev: Device, timeout: float) -> None:
+    """Only for what nothing else recognised, and never for industrial makers."""
+    if hint(dev.mac_vendor) == INDUSTRIAL:
+        return
+    for ask in (television, console, apple_mobile):
+        if dev.kind == UNKNOWN:
+            ask(dev, timeout)
+
+
 def dns_name(dev: Device) -> None:
     try:
         name = socket.gethostbyaddr(dev.ip)[0]
@@ -357,7 +408,10 @@ def dns_name(dev: Device) -> None:
 
 
 # (pattern over everything the device said, kind). First match wins.
+INDUSTRIAL = "Industrial device"
 HINTS = [
+    (r"Nintendo|Sony Interactive|Valve Corp", CONSOLE),
+    (r"\biPhone|\biPad|\bGalaxy[- ](S|A|Z|Note|Tab)|\bPixel[- ]?\d|^android[-_]|OnePlus|Motorola Mobility", PHONE),
     (r"iDRAC|Integrated Lights-Out|\biLO\b|IMM2|XClarity", "Server management card"),
     (r"VMware ESX|ESXi|Proxmox|Hyper-V", SERVER),
     (r"JetDirect|LaserJet|OfficeJet|printer|Zebra|Lexmark|Kyocera|Ricoh|Xerox|Brother NC|imageRUNNER|Videojet|Markem",
@@ -374,9 +428,13 @@ HINTS = [
     (r"Moxa|Lantronix|Digi (One|Connect)|Anybus", "Serial / protocol gateway"),
     (r"Mitsubishi Electric|Rockwell|Allen-Brad|Siemens AG|Schneider|Telemecanique|Omron|Beckhoff|WAGO|Phoenix Contact"
      r"|AutomationDirect|Host Engineering|FACTS Engineering|JTEKT Electronics|ifm electronic",
-     "Industrial device"),
+     INDUSTRIAL),
     (r"Linux|Ubuntu|Debian|OpenSSH", "Linux device"),
 ]
+
+
+def hint(text: str) -> str:
+    return next((kind for pattern, kind in HINTS if text and re.search(pattern, text, re.I)), "")
 
 
 def classify(dev: Device) -> None:
@@ -386,10 +444,12 @@ def classify(dev: Device) -> None:
     if dev.kind == UNKNOWN:
         said = " | ".join(v for k, v in dev.details if k not in ("SNMP location", "Web page"))
         for text in (said, dev.mac_vendor):
-            kind = next((k for pattern, k in HINTS if text and re.search(pattern, text, re.I)), "")
-            if kind:
+            if kind := hint(text):
                 dev.kind = kind
                 break
+    if dev.kind == UNKNOWN and dev.mac_vendor == PRIVATE_MAC and all(k == "DNS name" for k, _ in dev.details):
+        dev.kind = "Probably a phone or tablet"
+        dev.add("Why", "It hides its real network card address and answers no questions, as phones do")
     if dev.kind == WINDOWS and (re.search(r"SRV|SERVER|SVR", dev.name, re.I)
                                 or any(v.startswith("SQL Server") for _, v in dev.details)):
         dev.kind = SERVER
@@ -409,7 +469,7 @@ def probe(dev: Device, timeout: float, community: str) -> None:
         lambda: ssh(dev, timeout),
         lambda: vnc(dev, timeout),
         lambda: splashtop(dev, timeout),
-        lambda: television(dev, timeout) if dev.kind == UNKNOWN else None,
+        lambda: home_devices(dev, timeout),
     ]
     for step in steps:
         try:

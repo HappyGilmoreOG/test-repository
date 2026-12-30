@@ -48,6 +48,9 @@ From source: `pip install .` then `python -m plantscan` (Python 3.10+).
 | Windows PCs and servers | Computer name, domain, Windows version | n/a |
 | Ignition, SQL Server | Version | Gateway / instance name |
 | Switches, printers, UPSes | From SNMP or their web page | n/a |
+| PlayStation 4 and 5, Xbox | Which one, and the name its owner gave it | n/a |
+| Nintendo and Steam Deck | "Game console", from its network card | n/a |
+| iPhone, iPad, Android phones | "Phone / tablet", often without a model or name | n/a |
 
 Anything else still shows its network card's maker, DNS name and web page title.
 
@@ -63,6 +66,11 @@ remote I/O bases and drive interfaces send, so those show as this PLC family too
 **ifm:** sensor names come from the master's web interface (IoT Core). If that is
 password protected, or on a port the PC cannot reach, only the EtherNet/IP
 versions still give their model.
+
+**Phones** hide on purpose: most use a made-up network address and answer
+nothing, so some show only as "Probably a phone or tablet". That is a guess;
+virtual machines can look the same. A sleeping phone or a console that is
+switched off may not show at all.
 
 **Through a router**, network card makers are not visible, and a device that
 blocks everything will not appear.
