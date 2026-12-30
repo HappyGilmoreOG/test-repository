@@ -92,7 +92,7 @@ never stores passwords.
 | Remote Desktop | Windows PCs and servers | Remote Desktop turned on there |
 | View screen (VNC) | HMIs, panels and computers sharing their screen | A VNC viewer on your PC |
 | Splashtop | Windows PCs and servers | The Splashtop Business app. It opens with the computer's name copied; Splashtop has no way to start the connection for you |
-| Windows Cast | Smart TVs (Samsung, Roku, Google Cast) | A TV that accepts Miracast screen sharing |
+| Windows Cast | Smart TVs, and unidentified devices from a TV maker | A TV that accepts Miracast screen sharing |
 | Web page | Anything with one | |
 | Shared folders, SSH | Computers and network gear that offer them | |
 

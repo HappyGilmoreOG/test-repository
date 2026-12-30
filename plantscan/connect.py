@@ -14,12 +14,13 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from .model import SERVER, WINDOWS, Device
-from .office import SPLASHTOP, TV, VNC
+from .model import SERVER, UNKNOWN, WINDOWS, Device
+from .office import SAMSUNG, SPLASHTOP, TV, VNC
 
 VNC_VIEWERS = (r"TightVNC\tvnviewer.exe", r"RealVNC\VNC Viewer\vncviewer.exe", r"TigerVNC\vncviewer.exe",
                r"uvnc bvba\UltraVNC\vncviewer.exe", r"UltraVNC\vncviewer.exe")
 SPLASHTOP_APPS = (r"Splashtop\Splashtop Remote\Client for ST*\strwinclt.exe",)
+TV_MAKERS = r"Samsung Electronics|LG Electronics|LG Innotek|\bSony\b|Vizio|Hisense|\bTCL\b|Panasonic|Roku"
 CAST_PANEL = "ms-settings-connectabledevices:devicediscovery"  # the same as Windows key + K
 
 
@@ -42,8 +43,9 @@ def ways(dev: Device) -> list[Way]:
         found.append(Way("View screen (VNC)", "vnc", dev.ip))
     if SPLASHTOP in services or computer:
         found.append(Way("Splashtop", "splashtop", dev.name or dev.ip, SPLASHTOP in services))
-    if dev.kind == TV:
-        found.append(Way("Show my screen on it (Windows Cast)", "cast", dev.ip))
+    maybe_tv = dev.kind in (UNKNOWN, SAMSUNG) and re.search(TV_MAKERS, dev.mac_vendor)
+    if dev.kind == TV or maybe_tv:
+        found.append(Way("Show my screen on it (Windows Cast)", "cast", dev.ip, dev.kind == TV))
     for label, value in dev.details:
         if label == "Web page" and re.fullmatch(rf"https?://{re.escape(dev.ip)}:\d+/", value):
             found.append(Way(f"Web page  {value}", "web", value))

@@ -1,6 +1,9 @@
 Scans a network and tells you what each device is: PLC model and project name,
 server names, drives, HMIs, switches and printers.
 
+**New in 0.7.4:** **Connect** offers Windows Cast for Samsung and other TV makers'
+devices even when the scan could not tell that they are TVs.
+
 **New in 0.7.3:** takes a slower second look at devices it could not identify, so
 TVs that are slow to wake are recognized more often. A Samsung device that stays
 silent is listed as "Samsung device" instead of "Unknown".

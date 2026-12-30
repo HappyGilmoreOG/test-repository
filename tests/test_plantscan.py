@@ -431,6 +431,10 @@ def test_ways_to_connect():
     assert kinds(kind=SERVER, details=[("Service", "Remote Desktop")]) == [
         ("rdp", True), ("splashtop", False), ("folders", True)]
     assert kinds(kind=office.TV) == [("cast", True)]
+    for kind in ("Unknown", office.SAMSUNG):
+        assert kinds(kind=kind, mac_vendor="Samsung Electronics Co.,Ltd") == [("cast", False)]
+    assert kinds(kind=office.PHONE, mac_vendor="Samsung Electronics Co.,Ltd") == []
+    assert kinds(kind="Unknown", mac_vendor="Rockwell Automation") == []
     # A saved scan from somebody else must not open anything but the device's own page.
     assert kinds(details=[("Web page", "file:///c:/x.exe"), ("Web page", "http://evil.example/"),
                           ("Web page", "http://10.0.0.5:x@evil.example/")]) == []
