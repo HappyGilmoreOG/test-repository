@@ -12,6 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from .announce import Heard
 from .model import SERVER, UNKNOWN, WINDOWS, Device, clean
 from .net import PRIVATE_MAC, recv_exact, tcp_state, udp_ask
 
@@ -388,13 +389,54 @@ def apple_mobile(dev: Device, timeout: float, port: int = 62078) -> None:
         dev.fill(model="iPhone or iPad", vendor="Apple")
 
 
-def home_devices(dev: Device, timeout: float) -> None:
+def announced(dev: Device, timeout: float, heard: Heard) -> None:
+    """What the device said when asked 'who is here?'."""
+    facts = heard.facts
+    model = facts.get("_googlecast.md") or facts.get("_airplay.model") or ""
+    name = facts.get("_googlecast.fn") or facts.get("_amzn-wplay.n") or next(
+        (heard.names[s] for s in ("_androidtvremote2", "_airplay", "_viziocast") if s in heard.names), "")
+    vendor = facts.get("_airplay.manufacturer", "")
+    television = heard.dial or bool(heard.services & {"_googlecast", "_androidtvremote2", "_amzn-wplay", "_viziocast"})
+    if "_amzn-wplay" in heard.services:
+        vendor = vendor or "Amazon"
+    if "_airplay" in heard.services:  # Macs and iPads announce this as well as TVs
+        television = television or not re.match(r"Mac|iMac|iPad|iPhone|AudioAccessory", model)
+    phone = "_apple-mobdev2" in heard.services or re.match(r"iPad|iPhone", model)
+    for address in heard.pages:
+        try:
+            page = http_get(address, timeout)[1]
+        except (OSError, ValueError):
+            continue
+
+        def tag(key: str) -> str:
+            match = re.search(rf"<{key}>([^<]*)</{key}>", page)
+            return html.unescape(match[1]) if match else ""
+        name, vendor = name or tag("friendlyName"), vendor or tag("manufacturer")
+        model = model or " ".join(filter(None, (tag("modelName"), tag("modelNumber"))))
+        dev.add("Describes itself as", " / ".join(filter(None, (tag("friendlyName"), tag("manufacturer"),
+                                                                tag("modelName")))))
+        if "InternetGatewayDevice" in tag("deviceType"):
+            dev.kind = "Router / firewall"
+        elif re.search(r"\bTV\b|webOS|BRAVIA|television", f"{name} {model} {tag('modelDescription')}", re.I):
+            television = True
+    if dev.kind == UNKNOWN and (phone or television):
+        dev.kind = PHONE if phone else TV
+        vendor = vendor or ("Apple" if phone else "")
+        model = model or ("iPhone or iPad" if phone else "")
+    dev.fill(name=name, model=model, vendor=vendor)
+
+
+def home_devices(dev: Device, timeout: float, heard: Heard | None = None) -> None:
     """Only for what nothing else recognised, and never for industrial makers."""
     if hint(dev.mac_vendor) == INDUSTRIAL:
         return
-    for ask in (television, console, apple_mobile):
+    for ask in (television, console):
         if dev.kind == UNKNOWN:
             ask(dev, timeout)
+    if heard:
+        announced(dev, timeout, heard)
+    if dev.kind == UNKNOWN:
+        apple_mobile(dev, timeout)
 
 
 def dns_name(dev: Device) -> None:
@@ -410,6 +452,7 @@ def dns_name(dev: Device) -> None:
 # (pattern over everything the device said, kind). First match wins.
 INDUSTRIAL = "Industrial device"
 HINTS = [
+    (r"\bVizio|\bRoku\b|\bTCL\b|Hisense|Skyworth", TV),
     (r"Nintendo|Sony Interactive|Valve Corp", CONSOLE),
     (r"\biPhone|\biPad|\bGalaxy[- ](S|A|Z|Note|Tab)|\bPixel[- ]?\d|^android[-_]|OnePlus|Motorola Mobility", PHONE),
     (r"iDRAC|Integrated Lights-Out|\biLO\b|IMM2|XClarity", "Server management card"),
@@ -456,7 +499,7 @@ def classify(dev: Device) -> None:
     dev.fill(model=model)
 
 
-def probe(dev: Device, timeout: float, community: str) -> None:
+def probe(dev: Device, timeout: float, community: str, heard: Heard | None = None) -> None:
     steps = [
         lambda: netbios(dev, timeout),
         lambda: smb(dev, timeout),
@@ -469,7 +512,7 @@ def probe(dev: Device, timeout: float, community: str) -> None:
         lambda: ssh(dev, timeout),
         lambda: vnc(dev, timeout),
         lambda: splashtop(dev, timeout),
-        lambda: home_devices(dev, timeout),
+        lambda: home_devices(dev, timeout, heard),
     ]
     for step in steps:
         try:

@@ -259,7 +259,12 @@ class MainWindow(QMainWindow):
         self.taken, self.scanned_range = storage.now(), self.range.currentText()
         self.saved.setEnabled(False)
         self.mine.setEnabled(False)
-        options = Options(workers=SPEEDS[self.speed.currentText()], snmp_community=self.community.text().strip())
+        wanted = set(targets)
+        own = tuple(n.address for n in local_networks()
+                    if wanted & {str(ip) for ip in ipaddress.IPv4Network(n.range)})
+        options = Options(workers=SPEEDS[self.speed.currentText()], snmp_community=self.community.text().strip(),
+                          own_addresses=own)
+        self.scanned_own, self.scanned_count = bool(own), len(targets)
         self.thread = ScanThread(targets, options, self)
         self.thread.device.connect(self.put)
         self.thread.progress.connect(self.on_progress)
@@ -317,6 +322,10 @@ class MainWindow(QMainWindow):
         known = sum(item.data(Qt.ItemDataRole.UserRole).kind != UNKNOWN for item in self.rows.values())
         self.statusBar().showMessage(
             f"{'Stopped' if stopped else 'Done'}: {len(self.rows)} devices found, {known} identified")
+        if not stopped and self.scanned_own and self.scanned_count >= 100 and len(self.rows) <= 2:
+            self.banner.setText("Almost nothing answered. If this is Wi-Fi, it may be set to keep devices from seeing "
+                                "each other (common on guest networks). Try the main Wi-Fi or a network cable.")
+            self.banner.show()
 
     def put(self, dev: Device):
         first = self.rows.get(dev.ip)

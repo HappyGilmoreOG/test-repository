@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import copy
 import threading
+from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 
-from . import industrial, net, office
+from . import announce, industrial, net, office
 from .model import Device
 
 # Tried only when ping and ARP find nothing, for devices behind a router that
@@ -21,9 +22,11 @@ class Options:
     workers: int = 32
     timeout: float = 1.0
     snmp_community: str = "public"
+    # This computer's own addresses on the networks being scanned.
+    own_addresses: tuple[str, ...] = ()
 
 
-def identify(dev: Device, options: Options) -> Device:
+def identify(dev: Device, options: Options, heard: announce.Heard | None = None) -> Device:
     """One device, one question at a time, industrial protocols first."""
     try:
         industrial.probe(dev, options.timeout)
@@ -31,7 +34,7 @@ def identify(dev: Device, options: Options) -> Device:
         dev.add("Note", f"Unreadable reply ({type(err).__name__})")
     office.dns_name(dev)
     if not dev.ot_identified or dev.kind == "HMI":
-        office.probe(dev, options.timeout, options.snmp_community)
+        office.probe(dev, options.timeout, options.snmp_community, heard)
     elif dev.kind == "Network switch" and options.snmp_community:
         try:
             office.snmp(dev, options.timeout, options.snmp_community)
@@ -61,6 +64,11 @@ def scan(targets: list[str], options: Options, stop: threading.Event,
         return ip, net.ping(ip)
 
     def knock(ip: str) -> tuple[str, bool]:
+        mac = net.send_arp(ip)
+        if mac:
+            late[ip] = mac
+        if mac is not None:
+            return ip, False  # counted below, with the other late answers
         for port in WAKE_PORTS:
             if stop.is_set():
                 break
@@ -68,17 +76,27 @@ def scan(targets: list[str], options: Options, stop: threading.Event,
                 return ip, True
         return ip, False
 
+    late: dict[str, str] = {}
+    heard: dict[str, announce.Heard] = {}
+    listener = threading.Thread(target=lambda: heard.update(announce.listen(options.own_addresses, stop=stop)))
+    listener.start()
     found = {r[0] for r in run("Looking for devices", alive, targets) if r and r[1]}
     arp = net.arp_table()
     found |= set(arp) & set(targets)
     quiet = [ip for ip in targets if ip not in found]
     if quiet and not stop.is_set():
         found |= {r[0] for r in run("Checking quiet addresses", knock, quiet) if r and r[1]}
-        arp = net.arp_table()
+        # Slow answers to the pings and knocks have arrived by now.
+        arp = net.arp_table() | late
+        owners = Counter(arp[ip] for ip in quiet if ip in arp)
+        # Some routers answer for every address; those are not devices.
+        found |= {ip for ip in quiet if ip in arp and owners[arp[ip]] <= 10}
+    listener.join()
+    found |= set(heard) & set(targets)
 
     devices = [Device(ip, mac=arp.get(ip, ""), mac_vendor=net.mac_vendor(arp.get(ip, "")))
                for ip in targets if ip in found]
     for dev in devices:
         on_device(copy.deepcopy(dev))
-    run("Identifying", lambda d: on_device(identify(d, options)), devices)
+    run("Identifying", lambda d: on_device(identify(d, options, heard.get(d.ip))), devices)
     return len(devices)

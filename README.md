@@ -72,6 +72,11 @@ nothing, so some show only as "Probably a phone or tablet". That is a guess;
 virtual machines can look the same. A sleeping phone or a console that is
 switched off may not show at all.
 
+**TVs and phones** are also asked the way a phone looks for a TV to cast to, which
+only works on the network the PC itself is on. If a Wi-Fi scan finds almost
+nothing but the router, that Wi-Fi probably keeps its devices apart ("client
+isolation", normal on guest networks), and no scanner can see past that.
+
 **Through a router**, network card makers are not visible, and a device that
 blocks everything will not appear.
 

@@ -10,7 +10,7 @@ import threading
 import pytest
 from fakes import click_modbus, click_udp, host_eng, http, identity, logix, mitsubishi, modicon, nbstat, serve_tcp, serve_udp, siemens
 
-from plantscan import connect, engine, industrial, net, office, storage, updates
+from plantscan import announce, connect, engine, industrial, net, office, storage, updates
 from plantscan.model import PLC, SERVER, Device
 
 T = 0.5
@@ -493,3 +493,66 @@ def test_industrial_makers_are_not_asked_about_games(monkeypatch):
         monkeypatch.setattr(office, name, lambda *a: asked.append(a))
     office.home_devices(Device("10.0.0.5", mac_vendor="Rockwell Automation"), T)
     assert not asked
+
+
+# ------------------------------------------- slow answers and announcements
+
+def run_scan(monkeypatch, targets, late):
+    """Nobody answers a ping; `late` is the ARP table once the knocking is done."""
+    tables = iter([{}, late])
+    monkeypatch.setattr(net, "ping", lambda ip: False)
+    monkeypatch.setattr(net, "send_arp", lambda ip: None)
+    monkeypatch.setattr(net, "tcp_state", lambda *a: "silent")
+    monkeypatch.setattr(net, "arp_table", lambda: next(tables))
+    monkeypatch.setattr(engine, "identify", lambda dev, options, heard: dev)
+    found = {}
+    engine.scan(targets, engine.Options(), threading.Event(), lambda d: found.setdefault(d.ip, d.mac), lambda *a: None)
+    return found
+
+
+def test_a_phone_that_wakes_up_late_is_found(monkeypatch):
+    assert run_scan(monkeypatch, ["10.0.0.1", "10.0.0.2"], {"10.0.0.2": "02:00:00:00:00:05"}) == {
+        "10.0.0.2": "02:00:00:00:00:05"}
+
+
+def test_a_router_answering_for_everybody_is_not_250_devices(monkeypatch):
+    targets = [f"10.0.0.{n}" for n in range(1, 251)]
+    assert run_scan(monkeypatch, targets, dict.fromkeys(targets, "00:00:0C:11:22:33")) == {}
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+def test_windows_can_ask_the_network_directly():
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.connect(("192.0.2.1", 9))
+        mine = s.getsockname()[0]
+    assert len(net.send_arp(mine)) == 17  # our own address always has an answer
+    assert net.send_arp("192.0.2.77") is None  # not on our network
+
+
+def test_ssdp_reply_from_an_lg_tv():
+    page = ("<root><device><deviceType>urn:schemas-upnp-org:device:Basic:1</deviceType><friendlyName>[LG] webOS TV"
+            "</friendlyName><manufacturer>LG Electronics</manufacturer><modelName>OLED55C1</modelName></device></root>")
+    port = serve_tcp(http({"/d.xml": page}))
+    heard = announce.Heard()
+    for host in ("127.0.0.1", "10.9.9.9"):  # a page on another machine is ignored
+        announce.read_ssdp(f"HTTP/1.1 200 OK\r\nLOCATION: http://{host}:{port}/d.xml\r\n\r\n".encode(),
+                           "127.0.0.1", heard)
+    assert heard.pages == [f"http://127.0.0.1:{port}/d.xml"]
+    d = dev()
+    office.announced(d, T, heard)
+    assert (d.kind, d.name, d.model, d.vendor) == (office.TV, "[LG] webOS TV", "OLED55C1", "LG Electronics")
+
+
+def test_mdns_answer_and_a_malicious_loop():
+    owner = b"\x0e_apple-mobdev2\x04_tcp\x05local\0"
+    instance = b"\x03abc\xc0\x0c"
+    answer = (struct.pack(">HHHHHH", 0, 0x8400, 0, 1, 0, 0) + owner
+              + struct.pack(">HHIH", 12, 1, 10, len(instance)) + instance)
+    heard = announce.Heard()
+    announce.read_mdns(answer, heard)
+    d = dev()
+    office.announced(d, T, heard)
+    assert (d.kind, d.vendor) == (office.PHONE, "Apple")
+    with pytest.raises(ValueError):
+        announce.read_mdns(struct.pack(">HHHHHH", 0, 0x8400, 0, 1, 0, 0) + b"\xc0\x0c", heard)

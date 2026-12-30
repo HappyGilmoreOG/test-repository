@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import gzip
 import ipaddress
 import re
@@ -80,6 +81,21 @@ def arp_table() -> dict[str, str]:
             return parse_arp(f.read())
     except (OSError, subprocess.TimeoutExpired):
         return {}
+
+
+def send_arp(ip: str) -> str | None:
+    """Ask the local network directly who has this address. A device cannot
+    refuse to answer, and Windows keeps asking for about 3 seconds, long enough
+    for a sleeping phone. Returns the MAC, "" for nobody, or None when this
+    cannot be asked (not on our network, or not on Windows)."""
+    if not WINDOWS:
+        return None
+    mac, size = (ctypes.c_ubyte * 8)(), ctypes.c_ulong(8)
+    number = ctypes.c_ulong(int.from_bytes(socket.inet_aton(ip), "little"))
+    error = ctypes.windll.iphlpapi.SendARP(number, ctypes.c_ulong(0), mac, ctypes.byref(size))
+    if error == 0 and size.value == 6:
+        return ":".join(f"{b:02X}" for b in mac[:6])
+    return "" if error in (31, 1168) else None  # nobody answered
 
 
 @lru_cache(maxsize=1)
