@@ -1,6 +1,9 @@
 Scans a network and tells you what each device is: PLC model and project name,
 server names, drives, HMIs, switches and printers.
 
+**New in 0.7.2:** recognizes Ring and other home cameras and smart home devices,
+and finds more Samsung TVs.
+
 **New in 0.7.1:** finds phones and TVs that are slow to answer on Wi-Fi, and
 recognizes many more TVs, including LG, Sony, Vizio, Fire TV and Android TV.
 

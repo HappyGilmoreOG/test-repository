@@ -50,6 +50,8 @@ From source: `pip install .` then `python -m plantscan` (Python 3.10+).
 | Switches, printers, UPSes | From SNMP or their web page | n/a |
 | PlayStation 4 and 5, Xbox | Which one, and the name its owner gave it | n/a |
 | Nintendo and Steam Deck | "Game console", from its network card | n/a |
+| Ring, Blink, Wyze, Arlo and other home cameras | "Camera" and the brand, from the network card or name | n/a |
+| Echo, Nest, Sonos, smart plugs and similar | "Smart home device" and the maker | n/a |
 | iPhone, iPad, Android phones | "Phone / tablet", often without a model or name | n/a |
 
 Anything else still shows its network card's maker, DNS name and web page title.

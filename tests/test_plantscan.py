@@ -410,11 +410,16 @@ def test_televisions():
                             ((other, roku, closed), ("Bob & Al", "Roku Ultra", "Roku")),
                             ((closed, closed, cast), ("Lobby", "Smart TV", "TCL"))):
         d = dev()
-        office.television(d, T, *ports)
+        office.television(d, T, *ports, closed, closed)
         assert (d.kind, d.name, d.model, d.vendor) == (office.TV, *expected)
     d = dev()
-    office.television(d, T, other, other, other)
+    office.television(d, T, other, other, other, closed, other)
     assert d.kind == "Unknown"
+    older = serve_tcp(http({"/dmr": "<root><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>"
+                            "Den TV</friendlyName><manufacturer>Samsung Electronics</manufacturer>"
+                            "<modelName>UN40J5200</modelName></root>"}))
+    office.television(d, T, closed, closed, closed, closed, older)
+    assert (d.kind, d.name, d.model) == (office.TV, "Den TV", "UN40J5200")
 
 
 def test_ways_to_connect():
@@ -480,6 +485,10 @@ def test_consoles():
     ({"details": [("DNS name", "Joes-iPhone.lan")]}, office.PHONE),
     ({"mac_vendor": net.PRIVATE_MAC}, "Probably a phone or tablet"),
     ({"mac_vendor": net.PRIVATE_MAC, "details": [("Web page title", "Batch viewer")]}, "Unknown"),
+    ({"mac_vendor": "Ring LLC"}, "Camera"),
+    ({"mac_vendor": "Texas Instruments", "details": [("DNS name", "RingPro-7f.lan")]}, "Camera"),
+    ({"mac_vendor": "Texas Instruments", "details": [("DNS name", "Spring-7f.lan")]}, "Unknown"),
+    ({"mac_vendor": "Amazon Technologies Inc."}, "Smart home device"),
     ({"mac_vendor": "Rockwell Automation"}, "Industrial device")])
 def test_phones_and_consoles_by_other_signs(about, kind):
     d = Device("10.0.0.5", **about)

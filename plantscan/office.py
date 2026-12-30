@@ -307,13 +307,14 @@ def splashtop(dev: Device, timeout: float, port: int = 6783) -> None:
         dev.add("Service", SPLASHTOP)
 
 
-def television(dev: Device, timeout: float, samsung: int = 8001, roku: int = 8060, cast: int = 8008) -> None:
+def television(dev: Device, timeout: float, samsung: int = 8001, roku: int = 8060, cast: int = 8008,
+               samsung_tls: int = 8002, samsung_media: int = 9197) -> None:
     """Smart TVs and streaming boxes say who they are on their own small web pages."""
-    def page(port: int, path: str) -> str:
+    def page(port: int, path: str, scheme: str = "http") -> str:
         if tcp_state(dev.ip, port, timeout) != "open":
             return ""
         try:
-            return http_get(f"http://{dev.ip}:{port}{path}", timeout)[1]
+            return http_get(f"{scheme}://{dev.ip}:{port}{path}", timeout)[1]
         except (OSError, ValueError):
             return ""
 
@@ -325,9 +326,15 @@ def television(dev: Device, timeout: float, samsung: int = 8001, roku: int = 806
         return data if isinstance(data, dict) else {}
 
     name = model = vendor = ""
-    device = parsed(page(samsung, "/api/v2/")).get("device")
-    if isinstance(device, dict) and "Samsung" in str(device.get("type")):
-        name, model, vendor = device.get("name"), device.get("modelName"), "Samsung"
+    device = parsed(page(samsung, "/api/v2/") or page(samsung_tls, "/api/v2/", "https")).get("device")
+    if isinstance(device, dict) and ("Samsung" in str(device.get("type")) or device.get("modelName")):
+        name, model, vendor = device.get("name"), device.get("modelName") or "Samsung TV", "Samsung"
+    if not model:
+        text = page(samsung_media, "/dmr")
+        if "Samsung" in text and "MediaRenderer" in text:
+            found = {key: html.unescape(m[1]) for key in ("friendlyName", "modelName")
+                     if (m := re.search(rf"<{key}>([^<]*)</{key}>", text))}
+            name, model, vendor = found.get("friendlyName"), found.get("modelName") or "Samsung TV", "Samsung"
     if not model:
         text = page(roku, "/query/device-info")
         if "<device-info" in text:
@@ -465,6 +472,8 @@ HINTS = [
      "Router / firewall"),
     (r"access point|\bUniFi|AIR-(C|L)?AP|Aironet", "Wireless access point"),
     (r"American Power|\bAPC\b|Eaton.*UPS|\bUPS\b|Tripp Lite", "UPS / power"),
+    (r"\bRing LLC|\bRing(Pro|Doorbell|Stick\w*|Cam|Spotlight\w*|Floodlight\w*)?-[0-9a-f]{2,}\b|Blink by Amazon|\bWyze|"
+     r"Arlo Tech|Reolink|Amcrest|Ezviz|\bLorex Tech", "Camera"),
     (r"Hikvision|\bAXIS\b|Dahua|IP ?camera|Network Camera", "Camera"),
     (r"PanelView|Red Lion|\bHMI\b|Magelis|Maple Systems|C-more", "HMI"),
     (r"Synology|QNAP|DiskStation|TrueNAS", "File server (Linux / NAS)"),
@@ -472,6 +481,9 @@ HINTS = [
     (r"Mitsubishi Electric|Rockwell|Allen-Brad|Siemens AG|Schneider|Telemecanique|Omron|Beckhoff|WAGO|Phoenix Contact"
      r"|AutomationDirect|Host Engineering|FACTS Engineering|JTEKT Electronics|ifm electronic",
      INDUSTRIAL),
+    (r"Amazon Technologies|Nest Labs|\becobee|\bSonos,? Inc|Signify|Philips Lighting|Tuya Smart|Espressif|"
+     r"iRobot Corp|SimpliSafe|Chamberlain Group|Resideo|Belkin", "Smart home device"),
+    (r"^Apple, Inc", "Apple device"),
     (r"Linux|Ubuntu|Debian|OpenSSH", "Linux device"),
 ]
 
@@ -496,6 +508,8 @@ def classify(dev: Device) -> None:
     if dev.kind == WINDOWS and (re.search(r"SRV|SERVER|SVR", dev.name, re.I)
                                 or any(v.startswith("SQL Server") for _, v in dev.details)):
         dev.kind = SERVER
+    if re.search(r"\bRing LLC", dev.mac_vendor) and dev.kind == "Camera":
+        dev.fill(model="Ring camera or doorbell")
     dev.fill(model=model)
 
 
