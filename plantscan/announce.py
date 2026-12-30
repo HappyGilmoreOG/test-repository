@@ -98,8 +98,48 @@ def read_ssdp(data: bytes, ip: str, heard: Heard) -> None:
             pass
 
 
-def listen(addresses: Iterable[str], seconds: float = 4.0, stop=None) -> dict[str, Heard]:
-    """Ask on each of this computer's own addresses; collect the answers by sender."""
+def _read(data: bytes, ip: str, heard: Heard) -> None:
+    try:
+        if data[:5] == b"HTTP/":
+            read_ssdp(data, ip, heard)
+        else:
+            read_mdns(data, heard)
+    except (ValueError, IndexError, struct.error):
+        pass  # not a proper answer
+
+
+def ask(ip: str, seconds: float, heard: Heard, mdns: int = MDNS[1], ssdp: int = SSDP[1]) -> None:
+    """The same questions put to one device. A firewall that drops answers to a
+    broadcast lets these through."""
+    socks = []
+    try:
+        for port, packets in ((mdns, [mdns_query()]), (ssdp, [ssdp_query("upnp:rootdevice"), ssdp_query(DIAL)])):
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            socks.append(sock)
+            try:
+                sock.connect((ip, port))  # only accept replies from this device
+                for packet in packets:
+                    sock.send(packet)
+            except OSError:
+                continue
+        end = time.monotonic() + seconds
+        while (left := end - time.monotonic()) > 0:
+            for sock in select.select(socks, [], [], left)[0]:
+                try:
+                    _read(sock.recv(9000), ip, heard)
+                except OSError:  # refused: this one will never answer
+                    socks.remove(sock)
+                    sock.close()
+            if not socks:
+                break
+    finally:
+        for sock in socks:
+            sock.close()
+
+
+def listen(addresses: Iterable[str], seconds: float = 4.0, stop=None, done=None) -> dict[str, Heard]:
+    """Ask on each of this computer's own addresses; collect the answers by
+    sender, for at least `seconds` and until `done` is set."""
     sockets = []
     found: dict[str, Heard] = {}
     try:
@@ -113,8 +153,11 @@ def listen(addresses: Iterable[str], seconds: float = 4.0, stop=None) -> dict[st
             except OSError:
                 sockets.pop().close()
         begin, sent = time.monotonic(), 0
-        while sockets and (now := time.monotonic() - begin) < seconds and not (stop and stop.is_set()):
-            if sent < 2 and now >= sent * 1.2:  # twice: Wi-Fi often drops the first
+        while sockets and not (stop and stop.is_set()):
+            now = time.monotonic() - begin
+            if now >= seconds and (done is None or done.is_set()):
+                break
+            if now >= sent * 2:  # again and again: Wi-Fi drops some, and TVs doze
                 sent += 1
                 for sock in sockets:
                     for target, packet in ((MDNS, mdns_query()), (SSDP, ssdp_query("upnp:rootdevice")),
@@ -126,13 +169,9 @@ def listen(addresses: Iterable[str], seconds: float = 4.0, stop=None) -> dict[st
             for sock in select.select(sockets, [], [], 0.2)[0]:
                 try:
                     data, (ip, _) = sock.recvfrom(9000)
-                    heard = found.setdefault(ip, Heard())
-                    if data[:5] == b"HTTP/":
-                        read_ssdp(data, ip, heard)
-                    else:
-                        read_mdns(data, heard)
-                except (OSError, ValueError, IndexError, struct.error):
+                except OSError:
                     continue
+                _read(data, ip, found.setdefault(ip, Heard()))
     finally:
         for sock in sockets:
             sock.close()

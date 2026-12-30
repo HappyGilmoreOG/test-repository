@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 
 from . import announce, industrial, net, office
-from .model import Device
+from .model import UNKNOWN, Device
 
 # Tried only when ping and ARP find nothing, for devices behind a router that
 # blocks ping.
@@ -78,7 +78,9 @@ def scan(targets: list[str], options: Options, stop: threading.Event,
 
     late: dict[str, str] = {}
     heard: dict[str, announce.Heard] = {}
-    listener = threading.Thread(target=lambda: heard.update(announce.listen(options.own_addresses, stop=stop)))
+    swept = threading.Event()
+    listener = threading.Thread(target=lambda: heard.update(announce.listen(
+        options.own_addresses, stop=stop, done=swept)))
     listener.start()
     found = {r[0] for r in run("Looking for devices", alive, targets) if r and r[1]}
     arp = net.arp_table()
@@ -91,6 +93,7 @@ def scan(targets: list[str], options: Options, stop: threading.Event,
         owners = Counter(arp[ip] for ip in quiet if ip in arp)
         # Some routers answer for every address; those are not devices.
         found |= {ip for ip in quiet if ip in arp and owners[arp[ip]] <= 10}
+    swept.set()
     listener.join()
     found |= set(heard) & set(targets)
 
@@ -99,4 +102,15 @@ def scan(targets: list[str], options: Options, stop: threading.Event,
     for dev in devices:
         on_device(copy.deepcopy(dev))
     run("Identifying", lambda d: on_device(identify(d, options, heard.get(d.ip))), devices)
+
+    def again(dev: Device) -> None:
+        office.second_look(dev, heard.get(dev.ip) or announce.Heard())
+        if dev.kind not in (UNKNOWN, office.SAMSUNG):
+            dev.details = [d for d in dev.details if d[0] != "Why"]
+        dev.fill(vendor=dev.mac_vendor)
+        on_device(copy.deepcopy(dev))
+
+    puzzles = [d for d in devices if d.kind in (UNKNOWN, office.SAMSUNG) and not d.ot_identified]
+    if puzzles and options.own_addresses:
+        run("Second look at unidentified devices", again, puzzles)
     return len(devices)

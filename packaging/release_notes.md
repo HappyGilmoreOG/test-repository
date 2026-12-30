@@ -1,6 +1,10 @@
 Scans a network and tells you what each device is: PLC model and project name,
 server names, drives, HMIs, switches and printers.
 
+**New in 0.7.3:** takes a slower second look at devices it could not identify, so
+TVs that are slow to wake are recognized more often. A Samsung device that stays
+silent is listed as "Samsung device" instead of "Unknown".
+
 **New in 0.7.2:** recognizes Ring and other home cameras and smart home devices,
 and finds more Samsung TVs.
 

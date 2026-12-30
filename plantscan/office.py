@@ -12,6 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from . import announce
 from .announce import Heard
 from .model import SERVER, UNKNOWN, WINDOWS, Device, clean
 from .net import PRIVATE_MAC, recv_exact, tcp_state, udp_ask
@@ -422,6 +423,8 @@ def announced(dev: Device, timeout: float, heard: Heard) -> None:
         model = model or " ".join(filter(None, (tag("modelName"), tag("modelNumber"))))
         dev.add("Describes itself as", " / ".join(filter(None, (tag("friendlyName"), tag("manufacturer"),
                                                                 tag("modelName")))))
+        if "Samsung" in vendor and "MediaRenderer" in tag("deviceType"):
+            television = True
         if "InternetGatewayDevice" in tag("deviceType"):
             dev.kind = "Router / firewall"
         elif re.search(r"\bTV\b|webOS|BRAVIA|television", f"{name} {model} {tag('modelDescription')}", re.I):
@@ -444,6 +447,33 @@ def home_devices(dev: Device, timeout: float, heard: Heard | None = None) -> Non
         announced(dev, timeout, heard)
     if dev.kind == UNKNOWN:
         apple_mobile(dev, timeout)
+
+
+SAMSUNG = "Samsung device"
+HOME_PORTS = (8001, 8002, 9197, 8060, 8008, 62078)
+
+
+def second_look(dev: Device, heard: Heard, patience: float = 4.0, ports: tuple[int, ...] = HOME_PORTS) -> None:
+    """For what stayed unidentified: a dozing TV can take seconds to answer."""
+    if hint(dev.mac_vendor) == INDUSTRIAL:
+        return
+    dev.kind = UNKNOWN
+    states = {port: tcp_state(dev.ip, port, patience) for port in ports}
+    if "open" in states.values():
+        for step in (television, apple_mobile):
+            if dev.kind == UNKNOWN:
+                step(dev, patience)
+    if dev.kind == UNKNOWN:
+        announce.ask(dev.ip, patience, heard)
+        announced(dev, patience, heard)
+    if (dev.kind == UNKNOWN and dev.mac_vendor.startswith("Samsung Electronics")
+            and any(states.get(port) == "open" for port in (8001, 8002, 9197))):
+        dev.kind = TV  # some only give their details to devices they know
+        dev.fill(model="Samsung TV")
+    classify(dev)
+    if dev.kind in (UNKNOWN, SAMSUNG):
+        words = {"open": "open", "closed": "refused", "silent": "no answer"}
+        dev.add("Home device check", ", ".join(f"{port} {words[state]}" for port, state in states.items()))
 
 
 def dns_name(dev: Device) -> None:
@@ -505,6 +535,9 @@ def classify(dev: Device) -> None:
     if dev.kind == UNKNOWN and dev.mac_vendor == PRIVATE_MAC and all(k == "DNS name" for k, _ in dev.details):
         dev.kind = "Probably a phone or tablet"
         dev.add("Why", "It hides its real network card address and answers no questions, as phones do")
+    if dev.kind == UNKNOWN and dev.mac_vendor.startswith("Samsung Electronics"):
+        dev.kind = SAMSUNG
+        dev.add("Why", "Made by Samsung, but it did not say what it is: a TV in standby, a phone or an appliance")
     if dev.kind == WINDOWS and (re.search(r"SRV|SERVER|SVR", dev.name, re.I)
                                 or any(v.startswith("SQL Server") for _, v in dev.details)):
         dev.kind = SERVER

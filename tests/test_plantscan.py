@@ -16,8 +16,8 @@ from plantscan.model import PLC, SERVER, Device
 T = 0.5
 
 
-def dev():
-    return Device("127.0.0.1")
+def dev(**about):
+    return Device("127.0.0.1", **about)
 
 
 # ------------------------------------------------------------- addresses
@@ -565,3 +565,60 @@ def test_mdns_answer_and_a_malicious_loop():
     assert (d.kind, d.vendor) == (office.PHONE, "Apple")
     with pytest.raises(ValueError):
         announce.read_mdns(struct.pack(">HHHHHH", 0, 0x8400, 0, 1, 0, 0) + b"\xc0\x0c", heard)
+
+
+def test_second_look_waits_for_a_dozing_samsung_tv(monkeypatch):
+    import time
+    body = json.dumps({"device": {"type": "Samsung SmartTV", "name": "Den", "modelName": "UN55"}}).encode()
+
+    def slow(sock):
+        if sock.recv(4096):
+            time.sleep(2.5)
+            sock.sendall(b"HTTP/1.0 200 OK\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
+    port, real = serve_tcp(slow), office.television
+    monkeypatch.setattr(office, "television", lambda d, t: real(d, t, port, 1, 1, 1, 1))
+    d = dev(mac_vendor="Samsung Electronics Co.,Ltd")
+    office.television(d, T)
+    assert d.kind == "Unknown"  # the quick look gives up
+    office.second_look(d, announce.Heard(), 4.0, (port,))
+    assert (d.kind, d.name, d.model) == (office.TV, "Den", "UN55")
+
+
+def test_silent_samsung_says_so(monkeypatch):
+    monkeypatch.setattr(announce, "ask", lambda *a: None)
+    d = dev(mac_vendor="Samsung Electronics Co.,Ltd")
+    office.second_look(d, announce.Heard(), 0.2, (1,))
+    assert d.kind == office.SAMSUNG
+    assert ("Home device check", "1 refused") in d.details
+
+
+def test_asking_one_device_directly():
+    ssdp = serve_udp(lambda data: b"HTTP/1.1 200 OK\r\nST: " + announce.DIAL.encode() + b"\r\n\r\n"
+                     if b"M-SEARCH" in data else None)
+    heard = announce.Heard()
+    announce.ask("127.0.0.1", 0.5, heard, serve_udp(lambda data: None), ssdp)
+    d = dev()
+    office.announced(d, T, heard)
+    assert d.kind == office.TV
+
+
+def test_scan_takes_the_second_look_and_reports_it(monkeypatch):
+    monkeypatch.setattr(net, "ping", lambda ip: True)
+    monkeypatch.setattr(net, "arp_table", lambda: {"10.0.0.2": "28:07:08:00:00:01"})
+    monkeypatch.setattr(announce, "listen", lambda *a, **k: {})
+    monkeypatch.setattr(engine, "identify", lambda dev, options, heard: dev)
+    monkeypatch.setattr(office, "second_look", lambda dev, heard: setattr(dev, "kind", office.TV))
+    seen = []
+    engine.scan(["10.0.0.2"], engine.Options(own_addresses=("10.0.0.9",)), threading.Event(),
+                lambda d: seen.append(d.kind), lambda *a: None)
+    assert seen[-1] == office.TV
+
+
+def test_samsung_tv_that_refuses_to_give_details(monkeypatch):
+    monkeypatch.setattr(announce, "ask", lambda *a: None)
+    monkeypatch.setattr(office, "tcp_state", lambda ip, port, t: "open" if port == 9197 else "silent")
+    monkeypatch.setattr(office, "television", lambda *a: None)
+    for maker, kind in (("Samsung Electronics Co.,Ltd", office.TV), ("Acme", "Unknown")):
+        d = dev(mac_vendor=maker)
+        office.second_look(d, announce.Heard(), 0.2)
+        assert d.kind == kind
