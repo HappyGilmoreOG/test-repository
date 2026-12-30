@@ -1,8 +1,10 @@
 Scans a network and tells you what each device is: PLC model and project name,
 server names, drives, HMIs, switches and printers.
 
-**New in 0.6.0:** the **My network** button shows the networks your PC is on and
-scans the one you pick.
+**New in 0.7.0:** the **Connect** button opens the selected device with Remote
+Desktop, VNC, Splashtop, Windows Cast, its web page, shared folders or SSH,
+whichever fit. Smart TVs are now recognized. The **My network** button shows the
+networks your PC is on, Wi-Fi included, and scans the one you pick.
 
 **Install:** download `PlantNetworkScanner-Setup-*.exe` below and run it. No
 administrator rights needed. It is not code-signed, so Windows may warn you:

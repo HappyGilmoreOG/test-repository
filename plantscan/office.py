@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import json
 import re
 import socket
 import ssl
@@ -12,7 +13,7 @@ import urllib.parse
 import urllib.request
 
 from .model import SERVER, UNKNOWN, WINDOWS, Device, clean
-from .net import recv_exact, udp_ask
+from .net import recv_exact, tcp_state, udp_ask
 
 # ------------------------------------------------------------------- NetBIOS
 
@@ -288,6 +289,63 @@ def ssh(dev: Device, timeout: float, port: int = 22) -> None:
         dev.add("SSH", banner)
 
 
+VNC = "Screen sharing (VNC)"
+SPLASHTOP = "Splashtop"
+TV = "TV / streaming device"
+
+
+def vnc(dev: Device, timeout: float, port: int = 5900) -> None:
+    with socket.create_connection((dev.ip, port), timeout) as sock:
+        sock.settimeout(max(timeout, 2.0))
+        if recv_exact(sock, 4) == b"RFB ":  # it greets first
+            dev.add("Service", VNC)
+
+
+def splashtop(dev: Device, timeout: float, port: int = 6783) -> None:
+    if tcp_state(dev.ip, port, timeout) == "open":  # its port for direct local connections
+        dev.add("Service", SPLASHTOP)
+
+
+def television(dev: Device, timeout: float, samsung: int = 8001, roku: int = 8060, cast: int = 8008) -> None:
+    """Smart TVs and streaming boxes say who they are on their own small web pages."""
+    def page(port: int, path: str) -> str:
+        if tcp_state(dev.ip, port, timeout) != "open":
+            return ""
+        try:
+            return http_get(f"http://{dev.ip}:{port}{path}", timeout)[1]
+        except (OSError, ValueError):
+            return ""
+
+    def parsed(text: str) -> dict:
+        try:
+            data = json.loads(text)
+        except ValueError:
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    name = model = vendor = ""
+    device = parsed(page(samsung, "/api/v2/")).get("device")
+    if isinstance(device, dict) and "Samsung" in str(device.get("type")):
+        name, model, vendor = device.get("name"), device.get("modelName"), "Samsung"
+    if not model:
+        text = page(roku, "/query/device-info")
+        if "<device-info" in text:
+            def tag(key: str) -> str:
+                match = re.search(rf"<{key}>([^<]*)</{key}>", text)
+                return html.unescape(match[1]) if match else ""
+            name = tag("user-device-name") or tag("friendly-device-name")
+            model, vendor = tag("model-name") or "Roku", tag("vendor-name") or "Roku"
+    if not model:
+        info = parsed(page(cast, "/setup/eureka_info?options=detail&params=name,device_info"))
+        about = info.get("device_info")
+        if isinstance(about, dict):
+            name = info.get("name")
+            model, vendor = about.get("model_name") or "Google Cast device", about.get("manufacturer")
+    if model:
+        dev.kind = TV
+        dev.fill(name=str(name or ""), model=str(model), vendor=str(vendor or ""))
+
+
 def dns_name(dev: Device) -> None:
     try:
         name = socket.gethostbyaddr(dev.ip)[0]
@@ -349,6 +407,9 @@ def probe(dev: Device, timeout: float, community: str) -> None:
         lambda: web(dev, timeout),
         lambda: web(dev, timeout, 443, "https"),
         lambda: ssh(dev, timeout),
+        lambda: vnc(dev, timeout),
+        lambda: splashtop(dev, timeout),
+        lambda: television(dev, timeout) if dev.kind == UNKNOWN else None,
     ]
     for step in steps:
         try:

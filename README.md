@@ -19,7 +19,7 @@ at the bottom right turns green; click it and the app updates and reopens. (From
 
 Click **My network** and pick the connection to scan: it shows every network this
 PC is on right now. Or type a range and press **Scan**. Click a device for
-everything it said, right-click for its web page or Remote Desktop, and
+everything it said, select it and press **Connect** to open it, and
 **Export** saves the list for Excel.
 
 **Saved scans → Save this scan** keeps the whole list under a name, and the same
@@ -66,6 +66,20 @@ versions still give their model.
 
 **Through a router**, network card makers are not visible, and a device that
 blocks everything will not appear.
+
+## Connecting to a device
+
+**Connect** offers what fits the selected device. You sign in as usual; the app
+never stores passwords.
+
+| Choice | Offered for | Needs |
+|---|---|---|
+| Remote Desktop | Windows PCs and servers | Remote Desktop turned on there |
+| View screen (VNC) | HMIs, panels and computers sharing their screen | A VNC viewer on your PC |
+| Splashtop | Windows PCs and servers | The Splashtop Business app. It opens with the computer's name copied; Splashtop has no way to start the connection for you |
+| Windows Cast | Smart TVs (Samsung, Roku, Google Cast) | A TV that accepts Miracast screen sharing |
+| Web page | Anything with one | |
+| Shared folders, SSH | Computers and network gear that offer them | |
 
 ## Safety on a control network
 

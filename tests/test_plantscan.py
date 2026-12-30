@@ -10,7 +10,7 @@ import threading
 import pytest
 from fakes import click_modbus, click_udp, host_eng, http, identity, logix, mitsubishi, modicon, nbstat, serve_tcp, serve_udp, siemens
 
-from plantscan import engine, industrial, net, office, storage, updates
+from plantscan import connect, engine, industrial, net, office, storage, updates
 from plantscan.model import PLC, SERVER, Device
 
 T = 0.5
@@ -384,3 +384,75 @@ def test_damaged_update_is_thrown_away(monkeypatch):
         assert f.read() == b"installer"
     with pytest.raises(ValueError, match="damaged"):
         updates.download(updates.Update("1.0.0", "", "0" * 64), lambda *a: None)
+
+
+# ------------------------------------------------------------- connecting
+
+def test_vnc_is_only_reported_when_it_greets():
+    d = dev()
+    office.vnc(d, T, serve_tcp(lambda s: s.sendall(b"RFB 003.008\n")))
+    assert d.details == [("Service", office.VNC)]
+    d = dev()
+    office.vnc(d, T, serve_tcp(lambda s: s.sendall(b"hello there")))
+    assert not d.details
+
+
+def test_televisions():
+    closed = 1
+    samsung = serve_tcp(http({"/api/v2/": json.dumps({"device": {
+        "type": "Samsung SmartTV", "name": "Break room", "modelName": "UN55TU7000"}})}))
+    roku = serve_tcp(http({"/query/device-info": "<device-info><model-name>Roku Ultra</model-name>"
+                           "<user-device-name>Bob &amp; Al</user-device-name></device-info>"}))
+    cast = serve_tcp(http({"/setup/eureka_info?options=detail&params=name,device_info": json.dumps(
+        {"name": "Lobby", "device_info": {"manufacturer": "TCL", "model_name": "Smart TV"}})}))
+    other = serve_tcp(http({"/api/v2/": "[1]"}))
+    for ports, expected in (((samsung, closed, closed), ("Break room", "UN55TU7000", "Samsung")),
+                            ((other, roku, closed), ("Bob & Al", "Roku Ultra", "Roku")),
+                            ((closed, closed, cast), ("Lobby", "Smart TV", "TCL"))):
+        d = dev()
+        office.television(d, T, *ports)
+        assert (d.kind, d.name, d.model, d.vendor) == (office.TV, *expected)
+    d = dev()
+    office.television(d, T, other, other, other)
+    assert d.kind == "Unknown"
+
+
+def test_ways_to_connect():
+    def kinds(**about):
+        return [(w.kind, w.seen) for w in connect.ways(Device("10.0.0.5", **about))]
+    assert kinds(kind=PLC) == []
+    assert kinds(kind="HMI", details=[("Service", office.VNC), ("Web page", "http://10.0.0.5:80/")]) == [
+        ("vnc", True), ("web", True)]
+    assert kinds(kind=SERVER, details=[("Service", "Remote Desktop")]) == [
+        ("rdp", True), ("splashtop", False), ("folders", True)]
+    assert kinds(kind=office.TV) == [("cast", True)]
+    # A saved scan from somebody else must not open anything but the device's own page.
+    assert kinds(details=[("Web page", "file:///c:/x.exe"), ("Web page", "http://evil.example/"),
+                          ("Web page", "http://10.0.0.5:x@evil.example/")]) == []
+
+
+@pytest.mark.parametrize("user", ["", "-oProxyCommand=calc", "a b", "a&calc", 'a"'])
+def test_ssh_user_names_cannot_smuggle_commands(user):
+    with pytest.raises(ValueError):
+        connect.ssh_command("10.0.0.5", user)
+
+
+def test_what_gets_started_on_windows(monkeypatch):
+    started, opened, copied = [], [], []
+    monkeypatch.setattr(connect.sys, "platform", "win32")
+    monkeypatch.setattr(connect.subprocess, "CREATE_NEW_CONSOLE", 16, raising=False)
+    monkeypatch.setattr(connect.subprocess, "Popen", lambda args, **options: started.append(args))
+    monkeypatch.setattr(connect, "find_program", lambda *a: "found.exe")
+
+    def go(kind, target="10.0.0.5", user=""):
+        connect.open_way(connect.Way("", kind, target), opened.append, copied.append, user)
+    for kind in ("rdp", "folders", "vnc", "cast"):
+        go(kind)
+    go("ssh", user="admin")
+    go("splashtop", "OFFICE-PC")
+    assert started == [["mstsc", "/v:10.0.0.5"], ["explorer", r"\\10.0.0.5"], ["found.exe", "10.0.0.5"],
+                       ["cmd", "/k", "ssh", "admin@10.0.0.5"], ["found.exe"]]
+    assert opened == [connect.CAST_PANEL] and copied == ["OFFICE-PC"]
+    monkeypatch.setattr(connect, "find_program", lambda *a: None)
+    with pytest.raises(ValueError, match="VNC viewer"):
+        go("vnc")

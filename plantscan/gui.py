@@ -5,7 +5,6 @@ from __future__ import annotations
 import csv
 import ctypes
 import ipaddress
-import subprocess
 import sys
 import threading
 from dataclasses import dataclass
@@ -21,7 +20,7 @@ from PySide6.QtWidgets import (
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from . import __version__, storage, updates
+from . import __version__, connect, storage, updates
 from .engine import Options, scan
 from .model import PLC, SERVER, UNKNOWN, WINDOWS, Device
 from .net import parse_targets
@@ -151,6 +150,11 @@ class MainWindow(QMainWindow):
         self.mine.setMenu(self.mine_menu)
         self.export = QPushButton("Export…")
         self.export.clicked.connect(self.export_csv)
+        self.connector = QPushButton("Connect", enabled=False)
+        self.connector.setToolTip("Select a device in the list, then choose how to connect to it")
+        self.connect_menu = QMenu(self.connector)
+        self.connect_menu.aboutToShow.connect(self.fill_connect_menu)
+        self.connector.setMenu(self.connect_menu)
         self.saved = QPushButton("Saved scans")
         self.saved_menu = QMenu(self.saved)
         self.saved_menu.aboutToShow.connect(self.fill_saved_menu)
@@ -176,6 +180,7 @@ class MainWindow(QMainWindow):
         second = QHBoxLayout()
         second.addWidget(self.search, 1)
         second.addWidget(self.kinds)
+        second.addWidget(self.connector)
 
         self.model = QStandardItemModel(0, len(COLUMNS))
         self.model.setHorizontalHeaderLabels([title for title, _ in COLUMNS])
@@ -490,10 +495,38 @@ class MainWindow(QMainWindow):
 
     def show_details(self, *_):
         self.details.clear()
+        self.connector.setEnabled(self.selected() is not None)
         if dev := self.selected():
             pairs = [(title, getattr(dev, field)) for title, field in COLUMNS]
             pairs += [("Network card maker", dev.mac_vendor), *dev.details]
             self.details.addTopLevelItems([QTreeWidgetItem([k, v]) for k, v in pairs if v])
+
+    def fill_connect_menu(self):
+        self.connect_menu.clear()
+        if dev := self.selected():
+            self.add_ways(self.connect_menu, dev)
+
+    def add_ways(self, menu: QMenu, dev: Device):
+        found = connect.ways(dev)
+        for way in found:
+            text = way.label + ("" if way.seen else "  (not seen in the scan)")
+            menu.addAction(text.replace("&", "&&"), lambda way=way: self.connect_to(way))
+        if not found:
+            menu.addAction("This device offers nothing to connect to").setEnabled(False)
+
+    def connect_to(self, way: connect.Way):
+        user = ""
+        if way.kind == "ssh":
+            user, accepted = QInputDialog.getText(self, "Command line (SSH)", f"User name on {way.target}:")
+            if not accepted:
+                return
+        try:
+            message = connect.open_way(way, lambda url: QDesktopServices.openUrl(QUrl(url)),
+                                       QApplication.clipboard().setText, user.strip())
+        except (OSError, ValueError) as err:
+            QMessageBox.information(self, "Connect", str(err))
+            return
+        self.statusBar().showMessage(message)
 
     def menu(self, position):
         index = self.table.indexAt(position)
@@ -511,12 +544,7 @@ class MainWindow(QMainWindow):
         add("Copy row", lambda: QApplication.clipboard().setText(
             "\t".join(getattr(dev, field) for _, field in COLUMNS)))
         menu.addSeparator()
-        page = next((v for k, v in dev.details if k == "Web page" and v.startswith(("http://", "https://"))),
-                    f"http://{dev.ip}/")
-        add("Open web page", lambda: QDesktopServices.openUrl(QUrl(page)))
-        if sys.platform == "win32":
-            add("Remote Desktop", lambda: subprocess.Popen(["mstsc", f"/v:{dev.ip}"]))
-            add("Open shared folders", lambda: subprocess.Popen(["explorer", rf"\\{dev.ip}"]))
+        self.add_ways(menu, dev)
         menu.exec(self.table.viewport().mapToGlobal(position))
 
     def export_csv(self):
